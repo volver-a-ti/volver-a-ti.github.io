@@ -412,25 +412,26 @@ function enlazarClienta(m) {
 let AD = {};
 async function cargarAdam() {
   const desde = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-  const [clientas, emer, regs, an, ses, mot] = await Promise.all([
+  const [clientas, emer, regs, an, ses, mot, bib] = await Promise.all([
     q(sb.from("perfiles").select("*").neq("id", S.user.id).order("creado", { ascending: false })),
     q(sb.from("emergencias").select("*").eq("atendida", false).order("creado", { ascending: false })),
     q(sb.from("registros").select("clienta_id,dia").gte("dia", desde)),
     q(sb.from("animo").select("clienta_id,dia,nivel").gte("dia", desde)),
     q(sb.from("sesiones").select("*").eq("estado", "programada").gte("fecha", new Date(Date.now() - 36e5).toISOString()).order("fecha")),
-    q(sb.from("motivacion").select("*").order("dia", { ascending: false }).limit(10))
+    q(sb.from("motivacion").select("*").order("dia", { ascending: false }).limit(10)),
+    sb.from("biblioteca").select("*").order("titulo").then(r => r.data || [])
   ]);
-  AD = { clientas, emer, regs, an, ses, mot };
+  AD = { clientas, emer, regs, an, ses, mot, bib };
 }
 const nombreDe = id => AD.clientas.find(c => c.id === id)?.nombre || "Sin nombre";
 async function vistaAdam() {
   await cargarAdam();
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${S.vista !== "ajustes"}">Acompañamientos${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
+  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca de temas</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
-  S.vista === "ajustes" ? aAjustes() : aPanel();
+  S.vista === "ajustes" ? aAjustes() : S.vista === "biblioteca" ? aBiblioteca() : aPanel();
 }
 function aPanel() {
   const am = $("#am");
@@ -494,7 +495,15 @@ function dResumen(c) {
   ${DC.com.length ? `<div class="card"><p class="eyebrow">Alimentación (opcional)</p>${DC.com.slice(0, 6).map(x => `<p class="small">${esc(fCorta(x.dia))} · ${esc(x.texto)}${x.sentir ? " · " + esc(x.sentir) : ""}</p>`).join("")}</div>` : ""}`;
 }
 function dRuta() {
-  return `<div class="card"><p class="eyebrow">Abrir un tema nuevo</p><form id="fTema" class="stack"><input name="t" placeholder="Título del tema, p. ej. «Poner límites con amor»" required><textarea name="d" placeholder="Unas palabras para ella (opcional)"></textarea>
+  const bib = AD.bib || [];
+  return `<div class="card brown"><p class="eyebrow">Desde tu biblioteca</p>
+  ${bib.length ? `<form id="fBibAsig" class="stack"><select name="b" required><option value="">Elige un tema de tu biblioteca…</option>${bib.map(b => `<option value="${b.id}">${esc(b.titulo)}</option>`).join("")}</select>
+  <div id="bibPrev" class="stack hidden"><label style="color:#fff">Título para ella<input name="t" required></label><label style="color:#fff">Palabras para ella (puedes personalizarlas)<textarea name="d"></textarea></label>
+  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select>
+  <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="p" checked style="width:auto"> <span id="bibPrN">Asignarle también sus prácticas</span></label>
+  <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500" id="bibEnl"><input type="checkbox" name="l" checked style="width:auto"> Enviarle también el audio o enlace del tema</label>
+  <button class="btn light">Añadir a su ruta</button></div></form>` : `<p class="small">Crea temas en «Biblioteca de temas» (arriba) y aquí podrás asignarlos con un toque.</p>`}</div>
+  <div class="card"><p class="eyebrow">O escribir un tema solo para ella</p><form id="fTema" class="stack"><input name="t" placeholder="Título del tema, p. ej. «Poner límites con amor»" required><textarea name="d" placeholder="Unas palabras para ella (opcional)"></textarea>
   <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><button class="btn">Añadir a su ruta</button></form></div>
   <div class="card"><p class="eyebrow">Su ruta</p>${DC.temas.map(t => `<div class="item"><div class="grow stack" style="gap:6px"><b>${esc(t.titulo)}</b>${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}
   <div class="row" style="justify-content:flex-start"><select data-tema="${t.id}" style="width:auto">${Object.entries(TEMA_ESTADO).map(([k, v]) => `<option value="${k}" ${t.estado === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="link small" data-bortema="${t.id}">Quitar</button></div></div></div>`).join("") || `<p class="small">Sin temas todavía.</p>`}</div>`;
@@ -536,6 +545,18 @@ function enlazarDetalle(dt, c) {
   const form = (id, fn) => { const f = $("#" + id, dt); if (f) f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; try { await fn(f); toast("Guardado"); await recargar(); } catch (_) { b.disabled = false; } }; };
   const del = async (t, id) => { if (!confirm("¿Seguro?")) return; await q(sb.from(t).delete().eq("id", id)); await recargar(); };
   const iso = v => v ? new Date(v).toISOString() : null;
+  const fb = $("#fBibAsig", dt);
+  if (fb) {
+    fb.b.onchange = () => { const b = (AD.bib || []).find(x => x.id === fb.b.value); $("#bibPrev", dt).classList.toggle("hidden", !b); if (!b) return;
+      fb.t.value = b.titulo; fb.d.value = b.descripcion || ""; const n = (b.practicas || []).length;
+      $("#bibPrN", dt).textContent = n ? `Asignarle también sus ${n} práctica${n > 1 ? "s" : ""}` : "Este tema no tiene prácticas"; fb.p.disabled = !n; fb.p.checked = !!n;
+      $("#bibEnl", dt).classList.toggle("hidden", !b.enlace); fb.l.checked = !!b.enlace; };
+    form("fBibAsig", async f => { const b = AD.bib.find(x => x.id === f.b.value);
+      await q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), estado: f.e.value }));
+      if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map(p => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "" }))));
+      if (f.l.checked && b.enlace) await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: /youtu|vimeo/i.test(b.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(b.enlace) ? "audio" : "link", titulo: f.t.value.trim(), url: b.enlace }));
+    });
+  }
   form("fTema", f => q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), estado: f.e.value })));
   on("[data-tema]", el => q(sb.from("temas").update({ estado: el.value }).eq("id", el.dataset.tema)).then(() => toast("Actualizado")));
   on("[data-bortema]", el => del("temas", el.dataset.bortema));
@@ -565,6 +586,37 @@ function enlazarDetalle(dt, c) {
   form("fPriv", f => q(sb.from("notas_privadas").insert({ clienta_id: c.id, texto: f.t.value.trim() })));
   on("[data-borpriv]", el => del("notas_privadas", el.dataset.borpriv));
 }
+let bibEdit = null;
+function filaPractica(p = {}) {
+  return `<div class="row prow" style="gap:6px;align-items:stretch"><select name="pt" style="width:auto">${Object.entries(PRACT).map(([k, v]) => `<option value="${k}" ${p.tipo === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+  <input name="pn" class="grow" placeholder="Práctica, p. ej. «Respiración 4-7-8, 5 min»" value="${esc(p.titulo || "")}" style="width:auto;flex:1"><input name="pd" placeholder="Cómo hacerla (opcional)" value="${esc(p.descripcion || "")}" style="flex-basis:100%"><button type="button" class="link small" data-quitarp>Quitar</button></div>`;
+}
+function aBiblioteca() {
+  const am = $("#am"); const e = bibEdit ? AD.bib.find(b => b.id === bibEdit) : null;
+  am.innerHTML = `<div class="cols"><div class="stack"><div class="card"><p class="eyebrow">${e ? "Editar tema" : "Nuevo tema para tu biblioteca"}</p>
+  <p class="small">Créalo una vez y asígnalo a cada persona desde su «Ruta», personalizando lo que quieras.</p>
+  <form id="fBib" class="stack"><input name="t" placeholder="Título, p. ej. «La culpa que no es tuya»" required value="${esc(e?.titulo || "")}">
+  <textarea name="d" placeholder="Lo que ella leerá al abrir este tema">${esc(e?.descripcion || "")}</textarea>
+  <input name="u" type="url" placeholder="Audio o vídeo del tema (enlace https://, opcional)" value="${esc(e?.enlace || "")}">
+  <p class="eyebrow mt">Prácticas del tema</p><div id="prs" class="stack">${(e?.practicas || []).map(filaPractica).join("")}</div>
+  <button type="button" class="btn line sm" id="addP">+ Añadir práctica</button>
+  <div class="row"><button class="btn">${e ? "Guardar cambios" : "Guardar en la biblioteca"}</button>${e ? `<button type="button" class="link" id="cancelE">Cancelar</button>` : ""}</div></form></div></div>
+  <div class="stack"><div class="card"><p class="eyebrow">Tu biblioteca</p>${AD.bib.length ? AD.bib.map(b => `<div class="item"><div class="ic wine">❖</div><div class="grow stack" style="gap:4px"><b>${esc(b.titulo)}</b>
+  ${b.descripcion ? `<p class="small">${esc(b.descripcion.slice(0, 140))}${b.descripcion.length > 140 ? "…" : ""}</p>` : ""}<span class="small">${(b.practicas || []).length} prácticas${b.enlace ? " · con audio/enlace" : ""}</span>
+  <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edb="${b.id}">Editar</button><button class="link small" data-borb="${b.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay temas. Crea el primero a la izquierda.</p>`}</div></div></div>`;
+  const prs = $("#prs");
+  const bindQuitar = () => prs.querySelectorAll("[data-quitarp]").forEach(b => b.onclick = () => b.closest(".prow").remove());
+  $("#addP").onclick = () => { prs.insertAdjacentHTML("beforeend", filaPractica()); bindQuitar(); };
+  bindQuitar();
+  if ($("#cancelE")) $("#cancelE").onclick = () => { bibEdit = null; aBiblioteca(); };
+  am.querySelectorAll("[data-edb]").forEach(b => b.onclick = () => { bibEdit = b.dataset.edb; aBiblioteca(); window.scrollTo({ top: 0 }); });
+  am.querySelectorAll("[data-borb]").forEach(b => b.onclick = async () => { if (!confirm("¿Eliminar este tema de tu biblioteca? (No se quita de las rutas donde ya lo asignaste)")) return; await q(sb.from("biblioteca").delete().eq("id", b.dataset.borb)); await cargarAdam(); aBiblioteca(); });
+  $("#fBib").onsubmit = async ev => { ev.preventDefault(); const f = ev.target;
+    const practicas = [...prs.querySelectorAll(".prow")].map(r => ({ tipo: r.querySelector("[name=pt]").value, titulo: r.querySelector("[name=pn]").value.trim(), descripcion: r.querySelector("[name=pd]").value.trim() })).filter(p => p.titulo);
+    const row = { titulo: f.t.value.trim(), descripcion: f.d.value.trim(), enlace: f.u.value.trim(), practicas };
+    if (bibEdit) await q(sb.from("biblioteca").update(row).eq("id", bibEdit)); else await q(sb.from("biblioteca").insert(row));
+    toast("Guardado en tu biblioteca"); bibEdit = null; await cargarAdam(); aBiblioteca(); };
+}
 function aAjustes() {
   const am = $("#am"); const a = S.ajustes;
   am.innerHTML = `<div class="cols"><div class="stack">
@@ -580,7 +632,7 @@ function aAjustes() {
   am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
   $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("ajustes").update({ whatsapp: f.w.value.trim(), texto_emergencia: f.e.value.trim() }).eq("id", 1)); S.ajustes.whatsapp = f.w.value.trim(); S.ajustes.texto_emergencia = f.e.value.trim(); toast("Ajustes guardados"); };
 }
-setInterval(async () => { if (S.admin && S.vista !== "ajustes" && !document.hidden) { const n = AD.emer?.length || 0; await cargarAdam(); if (AD.emer.length > n) { toast("Nuevo aviso de emergencia"); aPanel(); } } }, 60000);
+setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = AD.emer?.length || 0; await cargarAdam(); if (AD.emer.length > n) { toast("Nuevo aviso de emergencia"); aPanel(); } } }, 60000);
 
 iniciar();
 </script>
