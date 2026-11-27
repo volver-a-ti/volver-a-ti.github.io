@@ -205,7 +205,14 @@ function pantallaAcceso(modo = "entrar") {
       iniciar();
     } catch (err) {
       console.error(err);
-      toast(/Invalid login/i.test(err.message) ? "Correo o contraseña incorrectos" : /already registered/i.test(err.message) ? "Ese correo ya tiene cuenta. Entra con él." : "No se pudo. Revisa los datos.");
+      const m = String(err.message || "");
+      toast(/Invalid login/i.test(m) ? "Correo o contraseña incorrectos"
+        : /already registered|already exists/i.test(m) ? "Ese correo ya tiene cuenta. Pulsa «Entrar»."
+        : /not confirmed/i.test(m) ? "Falta confirmar el correo. Revisa tu bandeja de entrada."
+        : /rate limit|too many/i.test(m) ? "Demasiados intentos. Espera unos minutos y vuelve a probar."
+        : /password/i.test(m) ? "La contraseña no es válida: usa al menos 8 caracteres, con letras y números."
+        : /email/i.test(m) ? "Revisa que el correo esté bien escrito."
+        : "No se pudo: " + m);
       b.disabled = false;
     }
   };
