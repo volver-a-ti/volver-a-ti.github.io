@@ -1,0 +1,223 @@
+-- Volver a Ti · esquema de base de datos (Supabase / Postgres)
+-- Regla de oro: cada clienta ve SOLO sus filas; el Dr. Adam (tabla admins) ve y edita todo.
+
+create extension if not exists pgcrypto;
+
+create table if not exists admins (user_id uuid primary key references auth.users on delete cascade);
+
+create or replace function es_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins where user_id = auth.uid());
+$$;
+
+-- Perfil de cada persona registrada
+create table if not exists perfiles (
+  id uuid primary key references auth.users on delete cascade,
+  nombre text not null default '',
+  email text,
+  telefono text,
+  estado text not null default 'pendiente' check (estado in ('pendiente','activa','pausada')),
+  ultima_visita timestamptz,
+  creado timestamptz not null default now()
+);
+
+create or replace function crear_perfil() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into perfiles (id, nombre, email)
+  values (new.id, coalesce(new.raw_user_meta_data->>'nombre',''), new.email)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists al_registrarse on auth.users;
+create trigger al_registrarse after insert on auth.users for each row execute function crear_perfil();
+
+-- La clienta no puede cambiarse el estado a sí misma
+create or replace function proteger_estado() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not es_admin() then new.estado := old.estado; end if;
+  return new;
+end $$;
+drop trigger if exists proteger_estado on perfiles;
+create trigger proteger_estado before update on perfiles for each row execute function proteger_estado();
+
+-- Ajustes generales (una sola fila)
+create table if not exists ajustes (
+  id int primary key default 1 check (id = 1),
+  whatsapp text default '',
+  texto_emergencia text default 'Si sientes que tu vida corre peligro, llama ahora al número de emergencias de tu país.',
+  bienvenida text default 'Este es tu espacio. Aquí estoy contigo entre sesión y sesión.'
+);
+insert into ajustes (id) values (1) on conflict do nothing;
+
+-- Tablas por clienta
+create table if not exists temas (            -- Mi ruta: temas que se abren, sin números ni final
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  titulo text not null, descripcion text default '',
+  estado text not null default 'abriendo' check (estado in ('abriendo','abierto','esperando')),
+  creado timestamptz not null default now());
+
+create table if not exists sesiones (
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  fecha timestamptz not null, lugar text default '', enlace text default '',
+  estado text not null default 'programada' check (estado in ('programada','realizada','cancelada')),
+  comentario text default '', tarea text default '',
+  nota_clienta text default '',
+  creado timestamptz not null default now());
+
+create table if not exists recursos (           -- lo que Adam envía: audio, video, pdf, link, mensaje
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  tipo text not null check (tipo in ('audio','video','pdf','link','mensaje','alimento')),
+  titulo text not null, texto text default '', url text default '', archivo text default '',
+  visto boolean not null default false,
+  creado timestamptz not null default now());
+
+create table if not exists recordatorios (
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  texto text not null, fecha timestamptz,
+  hecho boolean not null default false,
+  creado timestamptz not null default now());
+
+create table if not exists practicas (          -- prácticas asignadas
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  tipo text not null check (tipo in ('respiracion','meditacion','manana','tarea')),
+  titulo text not null, descripcion text default '', url text default '',
+  activa boolean not null default true,
+  creado timestamptz not null default now());
+
+create table if not exists registros (          -- check de práctica + cómo se sintió
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  practica_id uuid references practicas on delete cascade,
+  dia date not null default current_date,
+  sentir text default '', nota text default '',
+  creado timestamptz not null default now(),
+  unique (practica_id, dia));
+
+create table if not exists animo (              -- seguimiento diario del ánimo
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  dia date not null default current_date,
+  nivel int check (nivel between 1 and 5), palabra text default '',
+  creado timestamptz not null default now(),
+  unique (clienta_id, dia));
+
+create table if not exists notas (              -- notas de la clienta (privadas o compartidas con Adam)
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  texto text not null,
+  compartida boolean not null default true,
+  creado timestamptz not null default now());
+
+create table if not exists comidas (            -- alimentación opcional, registro de la clienta
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  dia date not null default current_date, texto text not null, sentir text default '',
+  creado timestamptz not null default now());
+
+create table if not exists emergencias (
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  mensaje text default '', atendida boolean not null default false,
+  creado timestamptz not null default now());
+
+create table if not exists notas_privadas (     -- SOLO Adam
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid not null references perfiles on delete cascade,
+  texto text not null,
+  creado timestamptz not null default now());
+
+create table if not exists motivacion (         -- motivación diaria (para todas o para una)
+  id uuid primary key default gen_random_uuid(),
+  clienta_id uuid references perfiles on delete cascade,
+  dia date not null default current_date, texto text not null,
+  creado timestamptz not null default now());
+
+-- ===== Seguridad por filas =====
+alter table admins enable row level security;
+alter table perfiles enable row level security;
+alter table ajustes enable row level security;
+alter table temas enable row level security;
+alter table sesiones enable row level security;
+alter table recursos enable row level security;
+alter table recordatorios enable row level security;
+alter table practicas enable row level security;
+alter table registros enable row level security;
+alter table animo enable row level security;
+alter table notas enable row level security;
+alter table comidas enable row level security;
+alter table emergencias enable row level security;
+alter table notas_privadas enable row level security;
+alter table motivacion enable row level security;
+
+drop policy if exists ver_admins on admins;
+create policy ver_admins on admins for select using (user_id = auth.uid());
+
+drop policy if exists p_sel on perfiles; drop policy if exists p_upd on perfiles; drop policy if exists p_del on perfiles;
+create policy p_sel on perfiles for select using (id = auth.uid() or es_admin());
+create policy p_upd on perfiles for update using (id = auth.uid() or es_admin()) with check (id = auth.uid() or es_admin());
+create policy p_del on perfiles for delete using (es_admin());
+
+drop policy if exists a_sel on ajustes; drop policy if exists a_upd on ajustes;
+create policy a_sel on ajustes for select using (auth.uid() is not null);
+create policy a_upd on ajustes for update using (es_admin()) with check (es_admin());
+
+-- Tablas que escribe solo Adam y la clienta solo lee (lo suyo)
+do $$ declare t text; begin
+  foreach t in array array['temas','sesiones','recursos','practicas','recordatorios'] loop
+    execute format('drop policy if exists sel on %I', t);
+    execute format('drop policy if exists adm on %I', t);
+    execute format('create policy sel on %I for select using (clienta_id = auth.uid() or es_admin())', t);
+    execute format('create policy adm on %I for all using (es_admin()) with check (es_admin())', t);
+  end loop;
+  -- Tablas que escribe la clienta (lo suyo) y Adam lee/gestiona
+  foreach t in array array['registros','animo','comidas','emergencias'] loop
+    execute format('drop policy if exists sel on %I', t);
+    execute format('drop policy if exists ins on %I', t);
+    execute format('drop policy if exists upd on %I', t);
+    execute format('drop policy if exists del on %I', t);
+    execute format('create policy sel on %I for select using (clienta_id = auth.uid() or es_admin())', t);
+    execute format('create policy ins on %I for insert with check (clienta_id = auth.uid() or es_admin())', t);
+    execute format('create policy upd on %I for update using (clienta_id = auth.uid() or es_admin()) with check (clienta_id = auth.uid() or es_admin())', t);
+    execute format('create policy del on %I for delete using (clienta_id = auth.uid() or es_admin())', t);
+  end loop;
+end $$;
+
+-- Notas: Adam solo ve las que ella comparte
+drop policy if exists sel on notas; drop policy if exists ins on notas; drop policy if exists upd on notas; drop policy if exists del on notas;
+create policy sel on notas for select using (clienta_id = auth.uid() or (es_admin() and compartida));
+create policy ins on notas for insert with check (clienta_id = auth.uid());
+create policy upd on notas for update using (clienta_id = auth.uid()) with check (clienta_id = auth.uid());
+create policy del on notas for delete using (clienta_id = auth.uid());
+
+drop policy if exists adm on notas_privadas;
+create policy adm on notas_privadas for all using (es_admin()) with check (es_admin());
+
+drop policy if exists sel on motivacion; drop policy if exists adm on motivacion;
+create policy sel on motivacion for select using (clienta_id is null and auth.uid() is not null or clienta_id = auth.uid() or es_admin());
+create policy adm on motivacion for all using (es_admin()) with check (es_admin());
+
+-- La clienta puede marcar como visto lo que recibe y como hecho un recordatorio, y dejar nota antes de la sesión
+create or replace function marcar_visto(rid uuid) returns void language sql security definer set search_path = public as $$
+  update recursos set visto = true where id = rid and clienta_id = auth.uid(); $$;
+create or replace function marcar_recordatorio(rid uuid, valor boolean) returns void language sql security definer set search_path = public as $$
+  update recordatorios set hecho = valor where id = rid and clienta_id = auth.uid(); $$;
+create or replace function nota_sesion(sid uuid, txt text) returns void language sql security definer set search_path = public as $$
+  update sesiones set nota_clienta = txt where id = sid and clienta_id = auth.uid(); $$;
+create or replace function registrar_visita() returns void language sql security definer set search_path = public as $$
+  update perfiles set ultima_visita = now() where id = auth.uid(); $$;
+
+-- ===== Archivos (audios, PDFs, vídeos cortos) =====
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('recursos','recursos', false, 52428800) on conflict (id) do nothing;
+drop policy if exists r_sel on storage.objects; drop policy if exists r_adm on storage.objects;
+create policy r_sel on storage.objects for select
+  using (bucket_id = 'recursos' and ((storage.foldername(name))[1] = auth.uid()::text or es_admin()));
+create policy r_adm on storage.objects for all
+  using (bucket_id = 'recursos' and es_admin()) with check (bucket_id = 'recursos' and es_admin());

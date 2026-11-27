@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0807">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Volver a Ti">
+<meta name="robots" content="noindex">
+<title>Volver a Ti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500;600;700&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0807'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-size='34' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --black:#0B0807; --ink:#141010; --paper:#FFFFFF; --soft:#F5F2F2; --line:#E4DEDE; --muted:#6B6363;
+  --wine:#6E1423; --wine-deep:#4A0D18; --wine-light:#F1DDE1; --brown:#3B2219; --brown-light:#C9A08C; --alert:#B3192E;
+  --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
+  --body:"Jost","Futura","Avenir Next","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--black);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;line-height:1.15;text-wrap:balance}
+h2{font-size:1.5rem} h3{font-size:1.15rem}
+p{margin:0}
+a{color:var(--wine)}
+button,input,select,textarea{font:inherit}
+.app{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--paper);display:flex;flex-direction:column}
+.app.wide{max-width:1100px}
+/* Cabecera */
+.top{position:relative;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 44px;
+  background:radial-gradient(130% 90% at 105% 110%,#8A1A2C 0%,#5C0F1E 30%,rgba(92,15,30,0) 60%),radial-gradient(90% 80% at -10% 110%,#4A2A1F 0%,rgba(74,42,31,0) 62%),linear-gradient(160deg,#0B0807 0%,#140D0B 60%,#1E1210 100%)}
+.top::after{content:"";position:absolute;left:-12%;right:-12%;bottom:-1px;height:30px;background:var(--paper);border-radius:50% 50% 0 0/100% 100% 0 0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1;min-height:34px}
+.logo{font-family:var(--display);font-size:clamp(2.3rem,10vw,3.4rem);letter-spacing:.08em;text-align:center;line-height:1;margin-top:10px;position:relative;z-index:1}
+.logo small{display:block;font-family:var(--body);font-size:.66rem;letter-spacing:.26em;color:var(--brown-light);margin-top:10px;text-transform:uppercase}
+.hello{text-align:center;color:rgba(255,255,255,.82);margin-top:12px;font-size:.95rem;position:relative;z-index:1}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 12px;font-size:.78rem;cursor:pointer}
+.sos{border:0;background:var(--alert);color:#fff;border-radius:999px;padding:7px 13px;font-weight:700;font-size:.78rem;cursor:pointer;letter-spacing:.02em}
+/* Navegación */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;position:sticky;top:0;background:var(--paper);z-index:5;border-bottom:1px solid var(--line)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:999px;padding:8px 14px;font-weight:600;font-size:.86rem;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--black);border-color:var(--black);color:#fff}
+.tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--alert);margin-left:6px;vertical-align:middle}
+main{flex:1;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
+/* Tarjetas */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card.dark{background:linear-gradient(150deg,#1A1210 0%,#0B0807 100%);border-color:#000;color:#fff}
+.card.wine{background:linear-gradient(150deg,#7A1628 0%,#3D0A14 100%);border-color:var(--wine);color:#fff}
+.card.brown{background:linear-gradient(150deg,var(--brown) 0%,#24140F 100%);border-color:var(--brown);color:#fff}
+.card.dark .small,.card.wine .small,.card.brown .small{color:rgba(255,255,255,.75)}
+.card.alert{border:2px solid var(--alert);background:#FFF5F6}
+.eyebrow{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--wine)}
+.card.dark .eyebrow,.card.wine .eyebrow{color:var(--wine-light)}
+.card.brown .eyebrow{color:var(--brown-light)}
+.small{font-size:.82rem;color:var(--muted)}
+.quote{font-family:var(--display);font-style:italic;font-size:1.2rem;line-height:1.4}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:8px}
+.btn{border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--wine);color:#fff;font-weight:700;font-size:.9rem}
+.btn.black{background:var(--black)}
+.btn.light{background:#fff;color:var(--wine)}
+.btn.line{background:transparent;color:var(--wine);border:1.5px solid var(--wine)}
+.btn.sm{padding:7px 12px;font-size:.8rem;border-radius:10px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;color:var(--wine);font-weight:600;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--brown);letter-spacing:.03em}
+.pill.wine{background:var(--wine);color:#fff}
+.pill.black{background:var(--black);color:#fff}
+.pill.alert{background:var(--alert);color:#fff}
+label{font-size:.82rem;font-weight:600;color:var(--brown);display:flex;flex-direction:column;gap:5px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;color:var(--ink);font-size:16px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid rgba(110,20,35,.35);outline-offset:1px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px}
+.tick{flex:0 0 34px;height:34px;border-radius:50%;border:2px solid var(--wine);background:#fff;color:#fff;cursor:pointer;display:grid;place-items:center;font-weight:700}
+.tick.on{background:var(--wine)}
+.feel{display:flex;flex-wrap:wrap;gap:6px}
+.feel button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 11px;font-size:.8rem;cursor:pointer;color:var(--brown)}
+.feel button[aria-pressed="true"]{background:var(--wine);color:#fff;border-color:var(--wine)}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.moods button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);border-radius:12px;padding:9px 0;font-size:1.25rem;cursor:pointer}
+.moods button[aria-pressed="true"]{background:#fff}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.ic{flex:0 0 40px;height:40px;border-radius:12px;background:var(--black);color:#fff;display:grid;place-items:center;font-size:1.05rem}
+.ic.wine{background:var(--wine)} .ic.brown{background:var(--brown)}
+.new{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--alert);margin-left:6px}
+.path{display:flex;flex-direction:column;gap:0;position:relative;padding-left:22px}
+.path::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--wine),var(--brown-light))}
+.node{position:relative;padding:10px 0 14px}
+.node::before{content:"";position:absolute;left:-19px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--wine);box-shadow:0 0 0 4px var(--wine-light)}
+.node.esperando::before{background:#fff;border:2px dashed var(--brown-light);box-shadow:none}
+.node.abierto::before{background:var(--brown)}
+.empty{color:var(--muted);font-size:.9rem;text-align:center;padding:14px 6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cols{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.clienta{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line);cursor:pointer;background:#fff;text-align:left;width:100%}
+.clienta[aria-current="true"]{border-color:var(--wine);box-shadow:0 0 0 2px var(--wine-light)}
+.avatar{flex:0 0 38px;height:38px;border-radius:50%;background:var(--brown);color:#fff;display:grid;place-items:center;font-family:var(--display);font-size:1.05rem}
+.bars{display:flex;gap:4px;align-items:flex-end;height:56px}
+.bars span{flex:1;background:var(--wine);border-radius:4px 4px 0 0;min-height:3px;opacity:.85}
+.bars span.none{background:var(--line)}
+.auth{max-width:420px;margin:0 auto;width:100%}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--black);color:#fff;padding:11px 18px;border-radius:999px;font-size:.88rem;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw}
+dialog{border:0;border-radius:20px;padding:0;max-width:440px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(11,8,7,.7)}
+dialog .card{border:0}
+.foot{text-align:center;color:var(--muted);font-size:.74rem;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);letter-spacing:.08em}
+.hidden{display:none!important}
+.mt{margin-top:4px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ============ Utilidades ============ */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https:\/\//i.test(String(u || "")) ? esc(u) : "";
+const hoy = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const fFecha = d => new Date(d).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+const fHora = d => new Date(d).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+const fCorta = d => new Date(d).toLocaleDateString("es", { day: "numeric", month: "short" });
+const inicial = n => esc((n || "?").trim().charAt(0).toUpperCase() || "?");
+const nl = t => esc(t).replace(/\n/g, "<br>");
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hidden"), 2600); }
+function abrir(html) { $("#dlgBody").innerHTML = html; $("#dlg").showModal(); }
+function cerrar() { $("#dlg").close(); }
+$("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") cerrar(); });
+
+const TIPOS = { audio: ["♪", "Audio"], video: ["▶", "Vídeo"], pdf: ["❏", "PDF"], link: ["↗", "Enlace"], mensaje: ["✉", "Mensaje"], alimento: ["❦", "Alimentación"] };
+const PRACT = { respiracion: "Respiración", meditacion: "Meditación", manana: "Rutina de mañana", tarea: "Tarea" };
+const SENTIR = ["En calma", "Ligera", "Presente", "Agradecida", "Cansada", "Inquieta", "Triste", "Removida"];
+const MOODS = ["😔", "😕", "😐", "🙂", "😊"];
+const TEMA_ESTADO = { abriendo: "Se está abriendo ahora", abierto: "Ya lo abriste, sigue contigo", esperando: "Te espera" };
+
+/* ============ Conexión ============ */
+const CFG = window.VOLVER_CONFIG || {};
+const root = $("#root");
+if (!CFG.url || !CFG.key || !window.supabase) {
+  root.innerHTML = `<div class="app">${cabecera("")}<main><div class="card"><h3>La app aún no está conectada</h3><p class="small">Falta la configuración de la base de datos.</p></div></main></div>`;
+  throw new Error("Sin configuración");
+}
+const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true } });
+const S = { user: null, perfil: null, admin: false, ajustes: {}, tab: "inicio", sel: null, atab: "resumen", clientas: [] };
+
+async function q(p) { const { data, error } = await p; if (error) { console.error(error); toast("Algo no salió bien. Inténtalo de nuevo."); throw error; } return data; }
+
+function cabecera(hello, derecha = "", izquierda = "") {
+  return `<header class="top"><div class="topbar"><div>${izquierda}</div><div class="row" style="gap:8px">${derecha}</div></div>
+  <h1 class="logo">VOLVER A TI<small>con Dr. Adam Arévalo</small></h1>${hello ? `<p class="hello">${hello}</p>` : ""}</header>`;
+}
+const pie = () => `<div class="foot">VOLVER A TI · DR. ADAM ARÉVALO</div>`;
+
+/* ============ Acceso ============ */
+function pantallaAcceso(modo = "entrar") {
+  const reg = modo === "registro";
+  root.innerHTML = `<div class="app">${cabecera("Tu espacio privado, solo para ti.")}
+  <main><div class="auth stack">
+    <div class="card"><h2>${reg ? "Crear mi espacio" : "Entrar"}</h2>
+      <form id="fAuth" class="stack">
+        ${reg ? `<label>Tu nombre<input name="nombre" required autocomplete="given-name"></label>` : ""}
+        <label>Correo<input name="email" type="email" required autocomplete="email"></label>
+        <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="${reg ? "new-password" : "current-password"}"></label>
+        ${reg ? `<p class="small">Mínimo 8 caracteres. Guárdala bien: es la llave de tu espacio.</p>` : ""}
+        <button class="btn full">${reg ? "Crear mi espacio" : "Entrar"}</button>
+      </form>
+      <p class="small" style="text-align:center">${reg ? `¿Ya tienes cuenta? <button class="link" id="sw">Entrar</button>` : `¿Es tu primera vez? <button class="link" id="sw">Crear mi espacio</button>`}</p>
+      ${reg ? "" : `<p class="small" style="text-align:center"><button class="link" id="olvido">Olvidé mi contraseña</button></p>`}
+    </div>
+    <p class="small" style="text-align:center;color:#999">Lo que escribes aquí solo lo ves tú y el Dr. Adam Arévalo.</p>
+  </div></main>${pie()}</div>`;
+  $("#sw").onclick = () => pantallaAcceso(reg ? "entrar" : "registro");
+  if ($("#olvido")) $("#olvido").onclick = async () => {
+    const email = $("#fAuth").email.value.trim();
+    if (!email) return toast("Escribe primero tu correo");
+    await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] });
+    toast("Te enviamos un correo para cambiar la contraseña");
+  };
+  $("#fAuth").onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, b = f.querySelector("button"); b.disabled = true;
+    try {
+      if (reg) {
+        const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pass.value, options: { data: { nombre: f.nombre.value.trim() } } });
+        if (error) throw error;
+        if (!data.session) { toast("Revisa tu correo para confirmar tu cuenta"); b.disabled = false; return; }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pass.value });
+        if (error) throw error;
+      }
+      iniciar();
+    } catch (err) {
+      console.error(err);
+      toast(/Invalid login/i.test(err.message) ? "Correo o contraseña incorrectos" : /already registered/i.test(err.message) ? "Ese correo ya tiene cuenta. Entra con él." : "No se pudo. Revisa los datos.");
+      b.disabled = false;
+    }
+  };
+}
+
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return pantallaAcceso();
+  S.user = session.user;
+  const [adm, perfil, aj] = await Promise.all([
+    sb.from("admins").select("user_id").eq("user_id", S.user.id).maybeSingle(),
+    sb.from("perfiles").select("*").eq("id", S.user.id).maybeSingle(),
+    sb.from("ajustes").select("*").eq("id", 1).maybeSingle()
+  ]);
+  S.admin = !!adm.data; S.perfil = perfil.data || { nombre: "", estado: "pendiente" }; S.ajustes = aj.data || {};
+  sb.rpc("registrar_visita");
+  if (S.admin) return vistaAdam();
+  if (S.perfil.estado !== "activa") return pantallaEspera();
+  vistaClienta();
+}
+async function salir() { await sb.auth.signOut(); location.hash = ""; pantallaAcceso(); }
+sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") cambiarPass(); });
+function cambiarPass() {
+  abrir(`<div class="card"><h3>Nueva contraseña</h3><form id="fp" class="stack"><input name="p" type="password" minlength="8" required autocomplete="new-password"><button class="btn">Guardar</button></form></div>`);
+  $("#fp").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: e.target.p.value }); if (error) return toast("No se pudo guardar"); cerrar(); toast("Contraseña cambiada"); iniciar(); };
+}
+
+function pantallaEspera() {
+  root.innerHTML = `<div class="app">${cabecera("Hola, " + esc(S.perfil.nombre || "bienvenida"), `<button class="ghost" id="out">Salir</button>`)}
+  <main><div class="card brown"><p class="eyebrow">Bienvenida</p><h2>Tu espacio se está preparando</h2>
+  <p>El Dr. Adam Arévalo abrirá tu espacio muy pronto. Cuando esté listo, al entrar verás tu ruta, tus prácticas y todo lo que te envíe.</p></div>
+  ${S.perfil.estado === "pausada" ? `<p class="small">Tu espacio está en pausa por ahora.</p>` : ""}
+  <button class="btn line" id="re">Volver a comprobar</button></main>${pie()}</div>`;
+  $("#out").onclick = salir; $("#re").onclick = iniciar;
+}
+
+/* ============ Emergencia (clienta) ============ */
+function emergencia() {
+  const wa = (S.ajustes.whatsapp || "").replace(/[^\d]/g, "");
+  abrir(`<div class="card"><p class="eyebrow" style="color:var(--alert)">Emergencia</p><h3>Estoy aquí</h3>
+  <p class="small">Al enviar el aviso, el Dr. Adam lo verá destacado arriba del todo y te responderá en cuanto pueda.</p>
+  <form id="fe" class="stack"><textarea name="m" placeholder="Si quieres, cuéntame en pocas palabras qué pasa (opcional)"></textarea>
+  <button class="btn" style="background:var(--alert)">Enviar aviso al Dr. Adam</button></form>
+  ${wa ? `<a class="btn black" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${wa}">Escribir por WhatsApp</a>` : ""}
+  <p class="small" style="border-top:1px solid var(--line);padding-top:10px">${esc(S.ajustes.texto_emergencia || "")}</p>
+  <button class="link" onclick="cerrar()">Cerrar</button></div>`);
+  $("#fe").onsubmit = async e => { e.preventDefault(); await q(sb.from("emergencias").insert({ clienta_id: S.user.id, mensaje: e.target.m.value.trim() })); cerrar(); toast("Aviso enviado. No estás sola."); };
+}
+
+/* ============ Vista clienta ============ */
+const CTABS = [["inicio", "Inicio"], ["ruta", "Mi ruta"], ["practicas", "Prácticas"], ["canal", "Mi canal"], ["sesiones", "Sesiones"], ["diario", "Mi diario"]];
+let CD = {};
+async function cargarClienta() {
+  const id = S.user.id;
+  const [temas, ses, rec, recs, pr, regs, an, notas, com, mot] = await Promise.all([
+    q(sb.from("temas").select("*").eq("clienta_id", id).order("creado")),
+    q(sb.from("sesiones").select("*").eq("clienta_id", id).order("fecha", { ascending: false })),
+    q(sb.from("recursos").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    q(sb.from("recordatorios").select("*").eq("clienta_id", id).order("fecha", { ascending: true, nullsFirst: false })),
+    q(sb.from("practicas").select("*").eq("clienta_id", id).eq("activa", true).order("creado")),
+    q(sb.from("registros").select("*").eq("clienta_id", id).gte("dia", new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10))),
+    q(sb.from("animo").select("*").eq("clienta_id", id).order("dia", { ascending: false }).limit(30)),
+    q(sb.from("notas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(30)),
+    q(sb.from("motivacion").select("*").lte("dia", hoy()).order("dia", { ascending: false }).limit(1))
+  ]);
+  CD = { temas, ses, rec, recs, pr, regs, an, notas, com, mot: mot[0] };
+}
+async function vistaClienta() {
+  await cargarClienta();
+  const nuevos = CD.rec.filter(r => !r.visto).length;
+  const nombre = esc((S.perfil.nombre || "").split(" ")[0]);
+  root.innerHTML = `<div class="app">${cabecera(nombre ? `Hola, ${nombre}. Me alegra verte.` : "Me alegra verte.", `<button class="sos" id="sos">Emergencia</button>`, `<button class="ghost" id="out">Salir</button>`)}
+  <nav class="tabs" role="tablist">${CTABS.map(([k, t]) => `<button class="tab" role="tab" data-t="${k}" aria-selected="${S.tab === k}">${t}${k === "canal" && nuevos ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav>
+  <main id="cm"></main>${pie()}</div>`;
+  $("#out").onclick = salir; $("#sos").onclick = emergencia;
+  root.querySelectorAll(".tab").forEach(b => b.onclick = () => { S.tab = b.dataset.t; root.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === b)); pintarClienta(); });
+  pintarClienta();
+}
+function pintarClienta() {
+  const m = $("#cm"); const f = { inicio: cInicio, ruta: cRuta, practicas: cPracticas, canal: cCanal, sesiones: cSesiones, diario: cDiario }[S.tab] || cInicio;
+  m.innerHTML = f(); enlazarClienta(m); window.scrollTo({ top: 0 });
+}
+const proxima = () => CD.ses.filter(s => s.estado === "programada" && new Date(s.fecha) > Date.now() - 2 * 36e5).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))[0];
+function tarjetaSesion(s) {
+  if (!s) return `<div class="card"><p class="eyebrow">Próxima sesión</p><p class="small">Aún no hay una sesión en agenda. El Dr. Adam te la programará aquí.</p></div>`;
+  return `<div class="card dark"><p class="eyebrow">Próxima sesión</p><h3 style="text-transform:capitalize">${esc(fFecha(s.fecha))}</h3>
+  <p>${esc(fHora(s.fecha))}${s.lugar ? " · " + esc(s.lugar) : ""}</p>
+  ${safeUrl(s.enlace) ? `<a class="btn light" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${safeUrl(s.enlace)}">Entrar a la sesión</a>` : ""}
+  <button class="btn line" style="color:#fff;border-color:rgba(255,255,255,.5)" data-nota="${s.id}">${s.nota_clienta ? "Editar cómo llego" : "Contarle cómo llego"}</button></div>`;
+}
+function cInicio() {
+  const a = CD.an.find(x => x.dia === hoy());
+  const pend = CD.recs.filter(r => !r.hecho);
+  const hechasHoy = CD.regs.filter(r => r.dia === hoy()).length;
+  const ultimo = CD.an[0]; const vuelta = ultimo && (Date.now() - new Date(ultimo.dia)) > 4 * 864e5;
+  const tema = CD.temas.find(t => t.estado === "abriendo");
+  return `
+  ${vuelta ? `<div class="card brown"><p>Me alegra verte de vuelta. Aquí todo te sigue esperando, sin prisa.</p></div>` : ""}
+  ${CD.mot ? `<div class="card wine"><p class="eyebrow">Para ti, hoy</p><p class="quote">${nl(CD.mot.texto)}</p><p class="small">Dr. Adam Arévalo</p></div>` : ""}
+  <div class="card dark"><p class="eyebrow">¿Cómo estás hoy?</p>
+    <div class="moods">${MOODS.map((e, i) => `<button data-mood="${i + 1}" aria-pressed="${a?.nivel === i + 1}" aria-label="Ánimo ${i + 1} de 5">${e}</button>`).join("")}</div>
+    <input id="palabra" placeholder="Una palabra para hoy (opcional)" value="${esc(a?.palabra || "")}" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);color:#fff">
+  </div>
+  ${tarjetaSesion(proxima())}
+  ${tema ? `<div class="card"><p class="eyebrow">Se está abriendo ahora</p><h3>${esc(tema.titulo)}</h3>${tema.descripcion ? `<p class="small">${nl(tema.descripcion)}</p>` : ""}<button class="link" data-go="ruta">Ver mi ruta</button></div>` : ""}
+  <div class="card"><div class="row"><p class="eyebrow">Prácticas de hoy</p><span class="small">${hechasHoy} hechas</span></div>
+    ${CD.pr.length ? CD.pr.slice(0, 3).map(checkPractica).join("") + (CD.pr.length > 3 ? `<button class="link" data-go="practicas">Ver todas</button>` : "") : `<p class="small">Cuando el Dr. Adam te envíe prácticas, aparecerán aquí.</p>`}</div>
+  ${pend.length ? `<div class="card"><p class="eyebrow">Recordatorios</p>${pend.map(r => `<div class="check"><button class="tick" data-rec="${r.id}" aria-label="Marcar hecho"></button><div class="grow"><p>${esc(r.texto)}</p>${r.fecha ? `<p class="small">${esc(fCorta(r.fecha))} · ${esc(fHora(r.fecha))}</p>` : ""}</div></div>`).join("")}</div>` : ""}`;
+}
+function checkPractica(p) {
+  const r = CD.regs.find(x => x.practica_id === p.id && x.dia === hoy());
+  return `<div class="check"><button class="tick ${r ? "on" : ""}" data-pr="${p.id}" aria-label="${r ? "Hecha" : "Marcar como hecha"}">${r ? "✓" : ""}</button>
+  <div class="grow stack" style="gap:4px"><div><span class="pill">${esc(PRACT[p.tipo] || p.tipo)}</span></div><p style="font-weight:600">${esc(p.titulo)}</p>
+  ${p.descripcion ? `<p class="small">${nl(p.descripcion)}</p>` : ""}${safeUrl(p.url) ? `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener" class="small">Abrir guía ↗</a>` : ""}
+  ${r ? `<p class="small">¿Cómo te sentiste?</p><div class="feel">${SENTIR.map(s => `<button data-sentir="${r.id}" data-v="${s}" aria-pressed="${r.sentir === s}">${s}</button>`).join("")}</div>` : ""}</div></div>`;
+}
+function cRuta() {
+  const grupos = ["abriendo", "abierto", "esperando"];
+  if (!CD.temas.length) return `<div class="card brown"><p class="eyebrow">Mi ruta</p><h2>Tu camino empieza aquí</h2><p>Cada tema que trabajemos juntos se irá abriendo en esta ruta. No hay prisa ni final: siempre hay algo nuevo esperándote.</p></div>`;
+  return `<div class="card brown"><p class="eyebrow">Mi ruta</p><p>Tu camino no se mide en sesiones. Son puertas que se van abriendo, a tu ritmo.</p></div>
+  ${grupos.map(g => { const ts = CD.temas.filter(t => t.estado === g); if (!ts.length) return ""; return `<div class="card"><p class="eyebrow">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div></div>`; }).join("")}`;
+}
+function cPracticas() {
+  const dias = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); return d.toISOString().slice(0, 10); });
+  const cnt = dias.map(d => CD.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
+  return `<div class="card"><p class="eyebrow">Hoy</p>${CD.pr.length ? CD.pr.map(checkPractica).join("") : `<p class="small">Todavía no hay prácticas. Llegarán aquí.</p>`}</div>
+  <div class="card"><p class="eyebrow">Tus últimos 14 días</p><div class="bars">${cnt.map(c => `<span class="${c ? "" : "none"}" style="height:${Math.round(c / mx * 100)}%"></span>`).join("")}</div><p class="small">Sin rachas ni culpa: cada día que vuelves cuenta.</p></div>
+  <div class="card"><p class="eyebrow">Alimentación · opcional</p>
+    ${CD.rec.filter(r => r.tipo === "alimento").slice(0, 3).map(r => `<div class="item"><div class="ic brown">❦</div><div class="grow"><p style="font-weight:600">${esc(r.titulo)}</p><p class="small">${nl(r.texto)}</p></div></div>`).join("") || `<p class="small">Si el Dr. Adam te envía ideas de comidas, aparecerán aquí.</p>`}
+    <form id="fCom" class="stack"><input name="t" placeholder="¿Qué comiste hoy? (solo si quieres)" required><select name="s"><option value="">¿Cómo te sentó?</option>${SENTIR.map(s => `<option>${s}</option>`).join("")}</select><button class="btn line sm">Guardar</button></form>
+    ${CD.com.slice(0, 5).map(c => `<p class="small">${esc(fCorta(c.dia))} · ${esc(c.texto)}${c.sentir ? " · " + esc(c.sentir) : ""}</p>`).join("")}
+  </div>`;
+}
+function cCanal() {
+  if (!CD.rec.length) return `<div class="empty">Aquí llegará todo lo que el Dr. Adam te envíe: audios, vídeos, PDFs, enlaces y mensajes.</div>`;
+  return `<div class="card">${CD.rec.map(itemRecurso).join("")}</div>`;
+}
+function itemRecurso(r, admin = false) {
+  const [ic, nom] = TIPOS[r.tipo] || ["•", r.tipo];
+  return `<div class="item"><div class="ic ${r.tipo === "audio" ? "wine" : r.tipo === "alimento" ? "brown" : ""}">${ic}</div><div class="grow stack" style="gap:4px">
+  <div class="row"><p style="font-weight:600">${esc(r.titulo)}${!r.visto && !admin ? `<span class="new"></span>` : ""}</p><span class="small">${esc(fCorta(r.creado))}</span></div>
+  <span class="small">${nom}${admin ? (r.visto ? " · visto" : " · aún no lo ha abierto") : ""}</span>
+  ${r.texto ? `<p class="small" style="color:var(--ink)">${nl(r.texto)}</p>` : ""}
+  ${r.archivo || safeUrl(r.url) ? `<div><button class="btn sm ${r.tipo === "audio" ? "" : "black"}" data-abrir="${r.id}">${r.tipo === "audio" ? "Escuchar" : r.tipo === "video" ? "Ver vídeo" : r.tipo === "pdf" ? "Abrir PDF" : "Abrir"}</button></div><div id="pl-${r.id}"></div>` : ""}
+  ${admin ? `<div><button class="link small" data-borrec="${r.id}">Eliminar</button></div>` : ""}</div></div>`;
+}
+function cSesiones() {
+  const p = proxima();
+  const pasadas = CD.ses.filter(s => s !== p);
+  return `${tarjetaSesion(p)}<div class="card"><p class="eyebrow">Tus sesiones</p>${pasadas.length ? pasadas.map(s => `<div class="item"><div class="ic brown">◷</div><div class="grow stack" style="gap:4px">
+  <div class="row"><p style="font-weight:600;text-transform:capitalize">${esc(fFecha(s.fecha))}</p><span class="pill ${s.estado === "realizada" ? "black" : ""}">${s.estado === "realizada" ? "Realizada" : s.estado === "cancelada" ? "Cancelada" : "Programada"}</span></div>
+  ${s.comentario ? `<p class="small" style="color:var(--ink)"><b>Comentario del Dr. Adam:</b> ${nl(s.comentario)}</p>` : ""}
+  ${s.tarea ? `<p class="small" style="color:var(--ink)"><b>Para llevar contigo:</b> ${nl(s.tarea)}</p>` : ""}</div></div>`).join("") : `<p class="small">Aquí verás tus sesiones con los comentarios del Dr. Adam.</p>`}</div>`;
+}
+function cDiario() {
+  return `<div class="card"><p class="eyebrow">Mi diario</p><form id="fNota" class="stack"><textarea name="t" placeholder="Escribe lo que quieras..." required></textarea>
+  <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c" checked style="width:auto"> Compartir con el Dr. Adam</label><button class="btn">Guardar</button></form></div>
+  <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p><button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>`;
+}
+async function abrirRecurso(r, cont) {
+  let url = safeUrl(r.url) ? r.url : "";
+  if (r.archivo) { const { data } = await sb.storage.from("recursos").createSignedUrl(r.archivo, 3600); url = data?.signedUrl || ""; }
+  if (!url) return toast("No se pudo abrir");
+  if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; }
+  if (r.archivo && r.tipo === "audio") cont.innerHTML = `<audio controls autoplay src="${esc(url)}" style="width:100%;margin-top:6px"></audio>`;
+  else if (r.archivo && r.tipo === "video") cont.innerHTML = `<video controls playsinline src="${esc(url)}" style="width:100%;border-radius:12px;margin-top:6px"></video>`;
+  else window.open(url, "_blank", "noopener");
+}
+function enlazarClienta(m) {
+  m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.tab = b.dataset.go; vistaClienta(); });
+  m.querySelectorAll("[data-mood]").forEach(b => b.onclick = async () => {
+    await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: +b.dataset.mood, palabra: $("#palabra").value.trim() }, { onConflict: "clienta_id,dia" }));
+    m.querySelectorAll("[data-mood]").forEach(x => x.setAttribute("aria-pressed", x === b)); toast("Gracias por escucharte hoy"); await cargarClienta();
+  });
+  const pal = $("#palabra"); if (pal) pal.onchange = async () => { const a = CD.an.find(x => x.dia === hoy()); await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: a?.nivel || null, palabra: pal.value.trim() }, { onConflict: "clienta_id,dia" })); toast("Guardado"); await cargarClienta(); };
+  m.querySelectorAll("[data-pr]").forEach(b => b.onclick = async () => {
+    const r = CD.regs.find(x => x.practica_id === b.dataset.pr && x.dia === hoy());
+    if (r) await q(sb.from("registros").delete().eq("id", r.id));
+    else { await q(sb.from("registros").insert({ clienta_id: S.user.id, practica_id: b.dataset.pr, dia: hoy() })); toast("Bien hecho. ¿Cómo te sentiste?"); }
+    await cargarClienta(); pintarClienta();
+  });
+  m.querySelectorAll("[data-sentir]").forEach(b => b.onclick = async () => { await q(sb.from("registros").update({ sentir: b.dataset.v }).eq("id", b.dataset.sentir)); await cargarClienta(); pintarClienta(); });
+  m.querySelectorAll("[data-rec]").forEach(b => b.onclick = async () => { await q(sb.rpc("marcar_recordatorio", { rid: b.dataset.rec, valor: true })); toast("Hecho"); await cargarClienta(); pintarClienta(); });
+  m.querySelectorAll("[data-abrir]").forEach(b => b.onclick = async () => { const r = CD.rec.find(x => x.id === b.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id)); });
+  m.querySelectorAll("[data-nota]").forEach(b => b.onclick = () => {
+    const s = CD.ses.find(x => x.id === b.dataset.nota);
+    abrir(`<div class="card"><h3>¿Cómo llegas a la sesión?</h3><p class="small">El Dr. Adam lo leerá antes de veros.</p><form id="fns" class="stack"><textarea name="t">${esc(s.nota_clienta || "")}</textarea><button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
+    $("#fns").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("nota_sesion", { sid: s.id, txt: e.target.t.value.trim() })); cerrar(); toast("Guardado"); await cargarClienta(); pintarClienta(); };
+  });
+  const fn = $("#fNota"); if (fn) fn.onsubmit = async e => { e.preventDefault(); await q(sb.from("notas").insert({ clienta_id: S.user.id, texto: fn.t.value.trim(), compartida: fn.c.checked })); toast("Guardado"); await cargarClienta(); pintarClienta(); };
+  m.querySelectorAll("[data-bornota]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar esta nota?")) return; await q(sb.from("notas").delete().eq("id", b.dataset.bornota)); await cargarClienta(); pintarClienta(); });
+  const fc = $("#fCom"); if (fc) fc.onsubmit = async e => { e.preventDefault(); await q(sb.from("comidas").insert({ clienta_id: S.user.id, texto: fc.t.value.trim(), sentir: fc.s.value })); toast("Guardado"); await cargarClienta(); pintarClienta(); };
+}
+
+/* ============ Vista Dr. Adam ============ */
+let AD = {};
+async function cargarAdam() {
+  const desde = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  const [clientas, emer, regs, an, ses, mot] = await Promise.all([
+    q(sb.from("perfiles").select("*").neq("id", S.user.id).order("creado", { ascending: false })),
+    q(sb.from("emergencias").select("*").eq("atendida", false).order("creado", { ascending: false })),
+    q(sb.from("registros").select("clienta_id,dia").gte("dia", desde)),
+    q(sb.from("animo").select("clienta_id,dia,nivel").gte("dia", desde)),
+    q(sb.from("sesiones").select("*").eq("estado", "programada").gte("fecha", new Date(Date.now() - 36e5).toISOString()).order("fecha")),
+    q(sb.from("motivacion").select("*").order("dia", { ascending: false }).limit(10))
+  ]);
+  AD = { clientas, emer, regs, an, ses, mot };
+}
+const nombreDe = id => AD.clientas.find(c => c.id === id)?.nombre || "Clienta";
+async function vistaAdam() {
+  await cargarAdam();
+  root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
+  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${S.vista !== "ajustes"}">Clientas${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
+  <main id="am"></main>${pie()}</div>`;
+  $("#out").onclick = salir;
+  root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
+  S.vista === "ajustes" ? aAjustes() : aPanel();
+}
+function aPanel() {
+  const am = $("#am");
+  const act = AD.clientas.filter(c => c.estado === "activa"), pen = AD.clientas.filter(c => c.estado === "pendiente"), pau = AD.clientas.filter(c => c.estado === "pausada");
+  const fila = c => { const n = AD.regs.filter(r => r.clienta_id === c.id).length; const dias = c.ultima_visita ? Math.floor((Date.now() - new Date(c.ultima_visita)) / 864e5) : null; const em = AD.emer.some(e => e.clienta_id === c.id);
+    return `<button class="clienta" data-c="${c.id}" aria-current="${S.sel === c.id}"><span class="avatar">${inicial(c.nombre)}</span><span class="grow"><b>${esc(c.nombre || c.email)}</b>${em ? ` <span class="pill alert">Emergencia</span>` : ""}<br><span class="small">${n} prácticas en 14 días · ${dias === null ? "sin entrar aún" : dias === 0 ? "entró hoy" : `hace ${dias} días`}</span></span></button>`; };
+  am.innerHTML = `
+  ${AD.emer.map(e => `<div class="card alert"><div class="row"><p class="eyebrow" style="color:var(--alert)">Aviso de emergencia</p><span class="small">${esc(fCorta(e.creado))} · ${esc(fHora(e.creado))}</span></div><h3>${esc(nombreDe(e.clienta_id))}</h3>${e.mensaje ? `<p>${nl(e.mensaje)}</p>` : `<p class="small">Sin mensaje.</p>`}<div class="row"><button class="btn sm" data-c="${e.clienta_id}">Abrir su espacio</button><button class="btn sm line" data-atender="${e.id}">Marcar atendido</button></div></div>`).join("")}
+  <div class="cols"><div class="stack">
+    ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Próximas sesiones</p>${AD.ses.slice(0, 5).map(s => `<p><span style="text-transform:capitalize">${esc(fFecha(s.fecha))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>`).join("")}</div>` : ""}
+    ${pen.length ? `<div class="card"><p class="eyebrow">Nuevas solicitudes</p>${pen.map(c => `<div class="row"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}</span></span><button class="btn sm" data-activar="${c.id}">Abrir su espacio</button></div>`).join("")}</div>` : ""}
+    <div class="card"><p class="eyebrow">Tus clientas</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una clienta cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
+    ${pau.length ? `<p class="small mt">En pausa</p>${pau.map(fila).join("")}` : ""}</div>
+    <div class="card brown"><p class="eyebrow">Invitar a una clienta</p><p class="small">Envíale el enlace de la app. Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
+  </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige una clienta para ver y cuidar su espacio.</p></div>`}</div></div>`;
+  am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; S.atab = "resumen"; aPanel(); });
+  am.querySelectorAll("[data-atender]").forEach(b => b.onclick = async () => { await q(sb.from("emergencias").update({ atendida: true }).eq("id", b.dataset.atender)); await cargarAdam(); aPanel(); });
+  am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", b.dataset.activar)); toast("Espacio abierto"); S.sel = b.dataset.activar; await cargarAdam(); aPanel(); });
+  $("#copiar").onclick = () => { const u = location.href.split("#")[0]; navigator.clipboard?.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia este enlace", u)); };
+  if (S.sel) aDetalle();
+}
+const ATABS = [["resumen", "Resumen"], ["ruta", "Ruta"], ["sesiones", "Sesiones"], ["enviar", "Enviar"], ["practicas", "Prácticas"], ["recordatorios", "Recordatorios"], ["notas", "Notas"]];
+let DC = {};
+async function cargarDetalle(id) {
+  const [temas, ses, rec, recs, pr, regs, an, notas, priv, com] = await Promise.all([
+    q(sb.from("temas").select("*").eq("clienta_id", id).order("creado")),
+    q(sb.from("sesiones").select("*").eq("clienta_id", id).order("fecha", { ascending: false })),
+    q(sb.from("recursos").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    q(sb.from("recordatorios").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    q(sb.from("practicas").select("*").eq("clienta_id", id).order("creado")),
+    q(sb.from("registros").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(60)),
+    q(sb.from("animo").select("*").eq("clienta_id", id).order("dia", { ascending: false }).limit(30)),
+    q(sb.from("notas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    q(sb.from("notas_privadas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(20))
+  ]);
+  DC = { id, temas, ses, rec, recs, pr, regs, an, notas, priv, com };
+}
+async function aDetalle() {
+  const det = $("#det"); const c = AD.clientas.find(x => x.id === S.sel); if (!c) return;
+  if (DC.id !== c.id || !DC._ok) { det.innerHTML = `<div class="card"><p class="small">Cargando…</p></div>`; await cargarDetalle(c.id); DC._ok = true; }
+  det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}</p></div></div>
+  <select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
+  <nav class="tabs" style="position:static;padding:0;border:0">${ATABS.map(([k, t]) => `<button class="tab" data-at="${k}" aria-selected="${S.atab === k}">${t}</button>`).join("")}</nav>
+  <div id="dt" class="stack"></div>`;
+  $("#estado").value = c.estado;
+  $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
+  det.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { S.atab = b.dataset.at; aDetalle(); });
+  const dt = $("#dt");
+  dt.innerHTML = ({ resumen: dResumen, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dNotas }[S.atab])(c);
+  enlazarDetalle(dt, c);
+}
+const recargar = async () => { DC._ok = false; await aDetalle(); };
+function dResumen(c) {
+  const dias = [...Array(14)].map((_, i) => new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10));
+  const cnt = dias.map(d => DC.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
+  return `<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
+  <div class="card"><p class="eyebrow">Ánimo reciente</p><p style="font-size:1.4rem">${DC.an.slice(0, 7).reverse().map(a => a.nivel ? MOODS[a.nivel - 1] : "·").join(" ") || `<span class="small">Sin registros</span>`}</p>${DC.an[0]?.palabra ? `<p class="small">Hoy: «${esc(DC.an[0].palabra)}»</p>` : ""}</div></div>
+  <div class="card"><p class="eyebrow">Cómo se sintió en sus prácticas</p>${DC.regs.slice(0, 8).map(r => `<p class="small">${esc(fCorta(r.dia))} · ${esc(DC.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica")}${r.sentir ? " · <b>" + esc(r.sentir) + "</b>" : ""}</p>`).join("") || `<p class="small">Aún nada.</p>`}</div>
+  <div class="card"><p class="eyebrow">Notas que comparte contigo</p>${DC.notas.slice(0, 5).map(n => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(n.creado))}</span><p>${nl(n.texto)}</p></div></div>`).join("") || `<p class="small">Aún nada.</p>`}</div>
+  ${DC.com.length ? `<div class="card"><p class="eyebrow">Alimentación (opcional)</p>${DC.com.slice(0, 6).map(x => `<p class="small">${esc(fCorta(x.dia))} · ${esc(x.texto)}${x.sentir ? " · " + esc(x.sentir) : ""}</p>`).join("")}</div>` : ""}`;
+}
+function dRuta() {
+  return `<div class="card"><p class="eyebrow">Abrir un tema nuevo</p><form id="fTema" class="stack"><input name="t" placeholder="Título del tema, p. ej. «Poner límites con amor»" required><textarea name="d" placeholder="Unas palabras para ella (opcional)"></textarea>
+  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><button class="btn">Añadir a su ruta</button></form></div>
+  <div class="card"><p class="eyebrow">Su ruta</p>${DC.temas.map(t => `<div class="item"><div class="grow stack" style="gap:6px"><b>${esc(t.titulo)}</b>${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}
+  <div class="row" style="justify-content:flex-start"><select data-tema="${t.id}" style="width:auto">${Object.entries(TEMA_ESTADO).map(([k, v]) => `<option value="${k}" ${t.estado === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="link small" data-bortema="${t.id}">Quitar</button></div></div></div>`).join("") || `<p class="small">Sin temas todavía.</p>`}</div>`;
+}
+function dSesiones() {
+  return `<div class="card"><p class="eyebrow">Programar sesión</p><form id="fSes" class="stack"><label>Fecha y hora<input name="f" type="datetime-local" required></label>
+  <input name="l" placeholder="Dónde (Zoom, Meet, presencial...)"><input name="u" type="url" placeholder="Enlace de la videollamada (https://...)"><button class="btn">Programar</button></form></div>
+  <div class="card"><p class="eyebrow">Sesiones</p>${DC.ses.map(s => `<div class="item"><div class="grow stack" style="gap:6px"><div class="row"><b style="text-transform:capitalize">${esc(fFecha(s.fecha))} · ${esc(fHora(s.fecha))}</b>
+  <select data-sesest="${s.id}" style="width:auto"><option value="programada" ${s.estado === "programada" ? "selected" : ""}>Programada</option><option value="realizada" ${s.estado === "realizada" ? "selected" : ""}>Realizada</option><option value="cancelada" ${s.estado === "cancelada" ? "selected" : ""}>Cancelada</option></select></div>
+  ${s.nota_clienta ? `<p class="small" style="color:var(--ink)"><b>Cómo llega:</b> ${nl(s.nota_clienta)}</p>` : ""}
+  <label>Comentario de la sesión (lo verá ella)<textarea data-sescom="${s.id}">${esc(s.comentario)}</textarea></label>
+  <label>Para llevar contigo (tarea)<textarea data-sestar="${s.id}" style="min-height:56px">${esc(s.tarea)}</textarea></label>
+  <div class="row"><button class="btn sm" data-sesguar="${s.id}">Guardar</button><button class="link small" data-borses="${s.id}">Eliminar</button></div></div></div>`).join("") || `<p class="small">Sin sesiones.</p>`}</div>`;
+}
+function dEnviar() {
+  return `<div class="card"><p class="eyebrow">Enviarle algo</p><form id="fEnv" class="stack">
+  <select name="tipo"><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
+  <input name="t" placeholder="Título" required><textarea name="x" placeholder="Mensaje (opcional)"></textarea>
+  <input name="u" type="url" placeholder="Enlace https://... (YouTube, Drive, Spotify...)">
+  <label>O sube un archivo (máx. 50 MB)<input name="a" type="file" accept="audio/*,video/*,application/pdf,image/*"></label>
+  <button class="btn">Enviar</button></form><p class="small">Para vídeos largos es mejor un enlace de YouTube (oculto) o Drive.</p></div>
+  <div class="card"><p class="eyebrow">Lo que le has enviado</p>${DC.rec.map(r => itemRecurso(r, true)).join("") || `<p class="small">Nada aún.</p>`}</div>`;
+}
+function dPracticas() {
+  return `<div class="card"><p class="eyebrow">Asignar práctica</p><form id="fPr" class="stack"><select name="tipo">${Object.entries(PRACT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+  <input name="t" placeholder="Título, p. ej. «Respiración 4-7-8, 5 minutos»" required><textarea name="d" placeholder="Cómo hacerla (opcional)"></textarea><input name="u" type="url" placeholder="Enlace a la guía (opcional)"><button class="btn">Asignar</button></form></div>
+  <div class="card"><p class="eyebrow">Sus prácticas</p>${DC.pr.map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b><br><span class="small">${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}</span></div><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
+}
+function dRecordatorios() {
+  return `<div class="card"><p class="eyebrow">Nuevo recordatorio</p><form id="fRec" class="stack"><input name="t" placeholder="Qué recordar" required><label>Cuándo (opcional)<input name="f" type="datetime-local"></label><button class="btn">Añadir</button></form><p class="small">Le aparece en su inicio hasta que lo marca como hecho.</p></div>
+  <div class="card">${DC.recs.map(r => `<div class="item"><div class="grow"><p>${esc(r.texto)}</p><span class="small">${r.fecha ? esc(fCorta(r.fecha)) + " · " + esc(fHora(r.fecha)) + " · " : ""}${r.hecho ? "hecho" : "pendiente"}</span></div><button class="link small" data-borrecor="${r.id}">Eliminar</button></div>`).join("") || `<p class="small">Sin recordatorios.</p>`}</div>`;
+}
+function dNotas() {
+  return `<div class="card"><p class="eyebrow">Tus notas privadas</p><p class="small">Solo las ves tú. Ella nunca las ve.</p><form id="fPriv" class="stack"><textarea name="t" required></textarea><button class="btn black">Guardar nota</button></form></div>
+  <div class="card">${DC.priv.map(n => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(n.creado))}</span><p>${nl(n.texto)}</p></div><button class="link small" data-borpriv="${n.id}">Borrar</button></div>`).join("") || `<p class="small">Sin notas.</p>`}</div>`;
+}
+function enlazarDetalle(dt, c) {
+  const on = (sel, fn) => dt.querySelectorAll(sel).forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "click", () => fn(el)));
+  const form = (id, fn) => { const f = $("#" + id, dt); if (f) f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; try { await fn(f); toast("Guardado"); await recargar(); } catch (_) { b.disabled = false; } }; };
+  const del = async (t, id) => { if (!confirm("¿Seguro?")) return; await q(sb.from(t).delete().eq("id", id)); await recargar(); };
+  const iso = v => v ? new Date(v).toISOString() : null;
+  form("fTema", f => q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), estado: f.e.value })));
+  on("[data-tema]", el => q(sb.from("temas").update({ estado: el.value }).eq("id", el.dataset.tema)).then(() => toast("Actualizado")));
+  on("[data-bortema]", el => del("temas", el.dataset.bortema));
+  form("fSes", f => q(sb.from("sesiones").insert({ clienta_id: c.id, fecha: iso(f.f.value), lugar: f.l.value.trim(), enlace: f.u.value.trim() })));
+  on("[data-sesest]", el => q(sb.from("sesiones").update({ estado: el.value }).eq("id", el.dataset.sesest)).then(() => toast("Actualizado")));
+  on("[data-sesguar]", async el => { const id = el.dataset.sesguar; await q(sb.from("sesiones").update({ comentario: $(`[data-sescom="${id}"]`, dt).value.trim(), tarea: $(`[data-sestar="${id}"]`, dt).value.trim() }).eq("id", id)); toast("Comentario guardado"); });
+  on("[data-borses]", el => del("sesiones", el.dataset.borses));
+  form("fEnv", async f => {
+    let archivo = "";
+    const file = f.a.files[0];
+    if (file) {
+      if (file.size > 50 * 1024 * 1024) { toast("El archivo pasa de 50 MB. Usa un enlace."); throw new Error("grande"); }
+      archivo = `${c.id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
+      toast("Subiendo archivo…");
+      const { error } = await sb.storage.from("recursos").upload(archivo, file, { contentType: file.type });
+      if (error) { toast("No se pudo subir el archivo"); throw error; }
+    }
+    if (!archivo && !f.u.value.trim() && !f.x.value.trim()) { toast("Añade un mensaje, enlace o archivo"); throw new Error("vacío"); }
+    await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo }));
+  });
+  on("[data-abrir]", async el => { const r = DC.rec.find(x => x.id === el.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id, dt)); });
+  on("[data-borrec]", async el => { const r = DC.rec.find(x => x.id === el.dataset.borrec); if (!confirm("¿Eliminar?")) return; if (r.archivo) await sb.storage.from("recursos").remove([r.archivo]); await q(sb.from("recursos").delete().eq("id", r.id)); await recargar(); });
+  form("fPr", f => q(sb.from("practicas").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim() })));
+  on("[data-prtog]", async el => { await q(sb.from("practicas").update({ activa: el.dataset.on !== "true" }).eq("id", el.dataset.prtog)); await recargar(); });
+  form("fRec", f => q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })));
+  on("[data-borrecor]", el => del("recordatorios", el.dataset.borrecor));
+  form("fPriv", f => q(sb.from("notas_privadas").insert({ clienta_id: c.id, texto: f.t.value.trim() })));
+  on("[data-borpriv]", el => del("notas_privadas", el.dataset.borpriv));
+}
+function aAjustes() {
+  const am = $("#am"); const a = S.ajustes;
+  am.innerHTML = `<div class="cols"><div class="stack">
+  <div class="card wine"><p class="eyebrow">Motivación diaria</p><form id="fMot" class="stack"><textarea name="t" required placeholder="Tu reflexión para ellas" style="background:rgba(255,255,255,.95)"></textarea>
+  <label style="color:#fff">Día<input name="d" type="date" value="${hoy()}"></label>
+  <label style="color:#fff">Para<select name="c"><option value="">Todas mis clientas</option>${AD.clientas.filter(c => c.estado === "activa").map(c => `<option value="${c.id}">${esc(c.nombre || c.email)}</option>`).join("")}</select></label>
+  <button class="btn light">Programar</button></form><p class="small">Cada clienta ve la más reciente hasta hoy. Puedes dejar varias programadas.</p></div>
+  <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
+  </div><div class="stack"><div class="card"><p class="eyebrow">Emergencia</p><form id="fAj" class="stack">
+  <label>Tu WhatsApp para emergencias (con código de país, p. ej. 34600111222)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
+  <label>Texto de seguridad que verán<textarea name="e">${esc(a.texto_emergencia || "")}</textarea></label><button class="btn black">Guardar ajustes</button></form></div></div></div>`;
+  $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null })); toast("Motivación programada"); await cargarAdam(); aAjustes(); };
+  am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
+  $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("ajustes").update({ whatsapp: f.w.value.trim(), texto_emergencia: f.e.value.trim() }).eq("id", 1)); S.ajustes.whatsapp = f.w.value.trim(); S.ajustes.texto_emergencia = f.e.value.trim(); toast("Ajustes guardados"); };
+}
+setInterval(async () => { if (S.admin && S.vista !== "ajustes" && !document.hidden) { const n = AD.emer?.length || 0; await cargarAdam(); if (AD.emer.length > n) { toast("Nuevo aviso de emergencia"); aPanel(); } } }, 60000);
+
+iniciar();
+</script>
+</body>
+</html>
