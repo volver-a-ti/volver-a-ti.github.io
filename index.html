@@ -422,11 +422,11 @@ async function cargarAdam() {
   ]);
   AD = { clientas, emer, regs, an, ses, mot };
 }
-const nombreDe = id => AD.clientas.find(c => c.id === id)?.nombre || "Clienta";
+const nombreDe = id => AD.clientas.find(c => c.id === id)?.nombre || "Sin nombre";
 async function vistaAdam() {
   await cargarAdam();
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${S.vista !== "ajustes"}">Clientas${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
+  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${S.vista !== "ajustes"}">Acompañamientos${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
@@ -442,10 +442,10 @@ function aPanel() {
   <div class="cols"><div class="stack">
     ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Próximas sesiones</p>${AD.ses.slice(0, 5).map(s => `<p><span style="text-transform:capitalize">${esc(fFecha(s.fecha))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>`).join("")}</div>` : ""}
     ${pen.length ? `<div class="card"><p class="eyebrow">Nuevas solicitudes</p>${pen.map(c => `<div class="row"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}</span></span><button class="btn sm" data-activar="${c.id}">Abrir su espacio</button></div>`).join("")}</div>` : ""}
-    <div class="card"><p class="eyebrow">Tus clientas</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una clienta cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
+    <div class="card"><p class="eyebrow">Tus acompañamientos</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una persona cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
     ${pau.length ? `<p class="small mt">En pausa</p>${pau.map(fila).join("")}` : ""}</div>
-    <div class="card brown"><p class="eyebrow">Invitar a una clienta</p><p class="small">Envíale el enlace de la app. Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
-  </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige una clienta para ver y cuidar su espacio.</p></div>`}</div></div>`;
+    <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale el enlace de la app. Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
+  </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige un acompañamiento para ver y cuidar su espacio.</p></div>`}</div></div>`;
   am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; S.atab = "resumen"; aPanel(); });
   am.querySelectorAll("[data-atender]").forEach(b => b.onclick = async () => { await q(sb.from("emergencias").update({ atendida: true }).eq("id", b.dataset.atender)); await cargarAdam(); aPanel(); });
   am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", b.dataset.activar)); toast("Espacio abierto"); S.sel = b.dataset.activar; await cargarAdam(); aPanel(); });
@@ -570,8 +570,8 @@ function aAjustes() {
   am.innerHTML = `<div class="cols"><div class="stack">
   <div class="card wine"><p class="eyebrow">Motivación diaria</p><form id="fMot" class="stack"><textarea name="t" required placeholder="Tu reflexión para ellas" style="background:rgba(255,255,255,.95)"></textarea>
   <label style="color:#fff">Día<input name="d" type="date" value="${hoy()}"></label>
-  <label style="color:#fff">Para<select name="c"><option value="">Todas mis clientas</option>${AD.clientas.filter(c => c.estado === "activa").map(c => `<option value="${c.id}">${esc(c.nombre || c.email)}</option>`).join("")}</select></label>
-  <button class="btn light">Programar</button></form><p class="small">Cada clienta ve la más reciente hasta hoy. Puedes dejar varias programadas.</p></div>
+  <label style="color:#fff">Para<select name="c"><option value="">Todos mis acompañamientos</option>${AD.clientas.filter(c => c.estado === "activa").map(c => `<option value="${c.id}">${esc(c.nombre || c.email)}</option>`).join("")}</select></label>
+  <button class="btn light">Programar</button></form><p class="small">Cada persona ve la más reciente hasta hoy. Puedes dejar varias programadas.</p></div>
   <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
   </div><div class="stack"><div class="card"><p class="eyebrow">Emergencia</p><form id="fAj" class="stack">
   <label>Tu WhatsApp para emergencias (con código de país, p. ej. 34600111222)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
