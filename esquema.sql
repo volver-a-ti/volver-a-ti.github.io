@@ -232,3 +232,5 @@ create table if not exists biblioteca (
 alter table biblioteca enable row level security;
 drop policy if exists adm on biblioteca;
 create policy adm on biblioteca for all using (es_admin()) with check (es_admin());
+-- Mejora (2026-11-28): cada práctica puede abrirse en un día concreto ("un día cada día").
+alter table practicas add column if not exists desde date;

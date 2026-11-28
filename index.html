@@ -133,6 +133,11 @@ const safeUrl = u => /^https:\/\//i.test(String(u || "")) ? esc(u) : "";
 const hoy = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const fFecha = d => new Date(d).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
 const fHora = d => new Date(d).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+const sumarDias = (f, n) => { const [y, m, d] = f.split("-").map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+const fDia = f => new Date(f + "T12:00").toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+const prHoy = () => CD.pr.filter(p => !p.desde || p.desde === hoy());
+const prAntes = () => CD.pr.filter(p => p.desde && p.desde < hoy()).sort((a, b) => b.desde.localeCompare(a.desde));
+const prLuego = () => CD.pr.filter(p => p.desde && p.desde > hoy());
 const fCorta = d => new Date(d).toLocaleDateString("es", { day: "numeric", month: "short" });
 const inicial = n => esc((n || "?").trim().charAt(0).toUpperCase() || "?");
 const nl = t => esc(t).replace(/\n/g, "<br>");
@@ -322,11 +327,12 @@ function cInicio() {
   ${tarjetaSesion(proxima())}
   ${tema ? `<div class="card"><p class="eyebrow">Se está abriendo ahora</p><h3>${esc(tema.titulo)}</h3>${tema.descripcion ? `<p class="small">${nl(tema.descripcion)}</p>` : ""}<button class="link" data-go="ruta">Ver mi ruta</button></div>` : ""}
   <div class="card"><div class="row"><p class="eyebrow">Prácticas de hoy</p><span class="small">${hechasHoy} hechas</span></div>
-    ${CD.pr.length ? CD.pr.slice(0, 3).map(checkPractica).join("") + (CD.pr.length > 3 ? `<button class="link" data-go="practicas">Ver todas</button>` : "") : `<p class="small">Cuando el Dr. Adam te envíe prácticas, aparecerán aquí.</p>`}</div>
+    ${prHoy().length ? prHoy().slice(0, 3).map(checkPractica).join("") + (prHoy().length > 3 || prAntes().length ? `<button class="link" data-go="practicas">Ver todas</button>` : "") : CD.pr.length ? `<p class="small">Hoy no hay nada nuevo. Si quieres, retoma alguna anterior.</p><button class="link" data-go="practicas">Ver mis prácticas</button>` : `<p class="small">Cuando el Dr. Adam te envíe prácticas, aparecerán aquí.</p>`}
+    ${prLuego().some(p => p.desde === sumarDias(hoy(), 1)) ? `<p class="small" style="color:var(--wine);font-weight:600">Mañana se abre algo nuevo para ti.</p>` : ""}</div>
   ${pend.length ? `<div class="card"><p class="eyebrow">Recordatorios</p>${pend.map(r => `<div class="check"><button class="tick" data-rec="${r.id}" aria-label="Marcar hecho"></button><div class="grow"><p>${esc(r.texto)}</p>${r.fecha ? `<p class="small">${esc(fCorta(r.fecha))} · ${esc(fHora(r.fecha))}</p>` : ""}</div></div>`).join("")}</div>` : ""}`;
 }
 function checkPractica(p) {
-  const r = CD.regs.find(x => x.practica_id === p.id && x.dia === hoy());
+  const r = p.desde ? CD.regs.find(x => x.practica_id === p.id) : CD.regs.find(x => x.practica_id === p.id && x.dia === hoy());
   return `<div class="check"><button class="tick ${r ? "on" : ""}" data-pr="${p.id}" aria-label="${r ? "Hecha" : "Marcar como hecha"}">${r ? "✓" : ""}</button>
   <div class="grow stack" style="gap:4px"><div><span class="pill">${esc(PRACT[p.tipo] || p.tipo)}</span></div><p style="font-weight:600">${esc(p.titulo)}</p>
   ${p.descripcion ? `<p class="small">${nl(p.descripcion)}</p>` : ""}${safeUrl(p.url) ? `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener" class="small">Abrir guía ↗</a>` : ""}
@@ -341,7 +347,10 @@ function cRuta() {
 function cPracticas() {
   const dias = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); return d.toISOString().slice(0, 10); });
   const cnt = dias.map(d => CD.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
-  return `<div class="card"><p class="eyebrow">Hoy</p>${CD.pr.length ? CD.pr.map(checkPractica).join("") : `<p class="small">Todavía no hay prácticas. Llegarán aquí.</p>`}</div>
+  const antes = prAntes(), luego = prLuego();
+  return `<div class="card"><p class="eyebrow">Hoy</p>${prHoy().length ? prHoy().map(checkPractica).join("") : `<p class="small">${CD.pr.length ? "Hoy no hay nada nuevo. Puedes retomar alguna anterior, sin prisa." : "Todavía no hay prácticas. Llegarán aquí."}</p>`}
+  ${luego.length ? `<p class="small" style="color:var(--wine);font-weight:600">${luego.some(p => p.desde === sumarDias(hoy(), 1)) ? "Mañana se abre algo nuevo para ti." : "Pronto se abrirá algo nuevo para ti."}</p>` : ""}</div>
+  ${antes.length ? `<div class="card"><p class="eyebrow">Días anteriores</p><p class="small">Siguen aquí para cuando quieras. Sin culpa.</p>${antes.map(checkPractica).join("")}</div>` : ""}
   <div class="card"><p class="eyebrow">Tus últimos 14 días</p><div class="bars">${cnt.map(c => `<span class="${c ? "" : "none"}" style="height:${Math.round(c / mx * 100)}%"></span>`).join("")}</div><p class="small">Sin rachas ni culpa: cada día que vuelves cuenta.</p></div>
   <div class="card"><p class="eyebrow">Alimentación · opcional</p>
     ${CD.rec.filter(r => r.tipo === "alimento").slice(0, 3).map(r => `<div class="item"><div class="ic brown">❦</div><div class="grow"><p style="font-weight:600">${esc(r.titulo)}</p><p class="small">${nl(r.texto)}</p></div></div>`).join("") || `<p class="small">Si el Dr. Adam te envía ideas de comidas, aparecerán aquí.</p>`}
@@ -509,6 +518,7 @@ function dRuta() {
   <div id="bibPrev" class="stack hidden"><label style="color:#fff">Título para ella<input name="t" required></label><label style="color:#fff">Palabras para ella (puedes personalizarlas)<textarea name="d"></textarea></label>
   <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="p" checked style="width:auto"> <span id="bibPrN">Asignarle también sus prácticas</span></label>
+  <div id="bibRitmo" class="stack"><select name="r"><option value="dia">Abrir una práctica cada día</option><option value="todas">Todas a la vez</option></select><label style="color:#fff">Empezando el<input name="f0" type="date" value="${hoy()}"></label></div>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500" id="bibEnl"><input type="checkbox" name="l" checked style="width:auto"> Enviarle también el audio o enlace del tema</label>
   <button class="btn light">Añadir a su ruta</button></div></form>` : `<p class="small">Crea temas en «Biblioteca de temas» (arriba) y aquí podrás asignarlos con un toque.</p>`}</div>
   <div class="card"><p class="eyebrow">O escribir un tema solo para ella</p><form id="fTema" class="stack"><input name="t" placeholder="Título del tema, p. ej. «Poner límites con amor»" required><textarea name="d" placeholder="Unas palabras para ella (opcional)"></textarea>
@@ -537,8 +547,8 @@ function dEnviar() {
 }
 function dPracticas() {
   return `<div class="card"><p class="eyebrow">Asignar práctica</p><form id="fPr" class="stack"><select name="tipo">${Object.entries(PRACT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
-  <input name="t" placeholder="Título, p. ej. «Respiración 4-7-8, 5 minutos»" required><textarea name="d" placeholder="Cómo hacerla (opcional)"></textarea><input name="u" type="url" placeholder="Enlace a la guía (opcional)"><button class="btn">Asignar</button></form></div>
-  <div class="card"><p class="eyebrow">Sus prácticas</p>${DC.pr.map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b><br><span class="small">${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}</span></div><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
+  <input name="t" placeholder="Título, p. ej. «Respiración 4-7-8, 5 minutos»" required><textarea name="d" placeholder="Cómo hacerla (opcional)"></textarea><input name="u" type="url" placeholder="Enlace a la guía (opcional)"><label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar</button></form></div>
+  <div class="card"><p class="eyebrow">Sus prácticas</p>${[...DC.pr].sort((a, b) => (a.desde || "").localeCompare(b.desde || "")).map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b><br><span class="small">${p.desde ? (p.desde > hoy() ? "Se abre el " : "Abierta el ") + esc(fDia(p.desde)) : "Todos los días"} · ${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}</span></div><div class="stack" style="gap:4px"><button class="btn sm black" data-predit="${p.id}">Editar</button><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button></div></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
 }
 function dRecordatorios() {
   return `<div class="card"><p class="eyebrow">Nuevo recordatorio</p><form id="fRec" class="stack"><input name="t" placeholder="Qué recordar" required><label>Cuándo (opcional)<input name="f" type="datetime-local"></label><button class="btn">Añadir</button></form><p class="small">Le aparece en su inicio hasta que lo marca como hecho.</p></div>
@@ -557,11 +567,12 @@ function enlazarDetalle(dt, c) {
   if (fb) {
     fb.b.onchange = () => { const b = (AD.bib || []).find(x => x.id === fb.b.value); $("#bibPrev", dt).classList.toggle("hidden", !b); if (!b) return;
       fb.t.value = b.titulo; fb.d.value = b.descripcion || ""; const n = (b.practicas || []).length;
-      $("#bibPrN", dt).textContent = n ? `Asignarle también sus ${n} práctica${n > 1 ? "s" : ""}` : "Este tema no tiene prácticas"; fb.p.disabled = !n; fb.p.checked = !!n;
+      $("#bibPrN", dt).textContent = n ? `Asignarle también sus ${n} práctica${n > 1 ? "s" : ""}` : "Este tema no tiene prácticas"; fb.p.disabled = !n; fb.p.checked = !!n; $("#bibRitmo", dt).classList.toggle("hidden", n < 2);
       $("#bibEnl", dt).classList.toggle("hidden", !b.enlace); fb.l.checked = !!b.enlace; };
     form("fBibAsig", async f => { const b = AD.bib.find(x => x.id === f.b.value);
       await q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), estado: f.e.value }));
-      if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map(p => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "" }))));
+      const f0 = f.f0.value || hoy();
+      if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map((p, i) => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: f.r.value === "dia" ? sumarDias(f0, i) : (f0 > hoy() ? f0 : null) }))));
       if (f.l.checked && b.enlace) await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: /youtu|vimeo/i.test(b.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(b.enlace) ? "audio" : "link", titulo: f.t.value.trim(), url: b.enlace }));
     });
   }
@@ -587,7 +598,13 @@ function enlazarDetalle(dt, c) {
   });
   on("[data-abrir]", async el => { const r = DC.rec.find(x => x.id === el.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id, dt)); });
   on("[data-borrec]", async el => { const r = DC.rec.find(x => x.id === el.dataset.borrec); if (!confirm("¿Eliminar?")) return; if (r.archivo) await sb.storage.from("recursos").remove([r.archivo]); await q(sb.from("recursos").delete().eq("id", r.id)); await recargar(); });
-  form("fPr", f => q(sb.from("practicas").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim() })));
+  form("fPr", f => q(sb.from("practicas").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null })));
+  on("[data-predit]", el => { const p = DC.pr.find(x => x.id === el.dataset.predit);
+    abrir(`<div class="card"><h3>Editar práctica</h3><form id="fPe" class="stack"><select name="tipo">${Object.entries(PRACT).map(([k, v]) => `<option value="${k}" ${p.tipo === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+    <input name="t" required value="${esc(p.titulo)}"><textarea name="d">${esc(p.descripcion || "")}</textarea><input name="u" type="url" placeholder="Enlace (opcional)" value="${esc(p.url || "")}">
+    <label>Se abre el (vacío = todos los días)<input name="f" type="date" value="${esc(p.desde || "")}"></label><button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#fPe").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("practicas").update({ tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null }).eq("id", p.id)); cerrar(); toast("Práctica actualizada"); await recargar(); };
+  });
   on("[data-prtog]", async el => { await q(sb.from("practicas").update({ activa: el.dataset.on !== "true" }).eq("id", el.dataset.prtog)); await recargar(); });
   form("fRec", f => q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })));
   on("[data-borrecor]", el => del("recordatorios", el.dataset.borrecor));
