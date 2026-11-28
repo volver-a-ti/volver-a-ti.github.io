@@ -140,6 +140,19 @@ const prAntes = () => CD.pr.filter(p => p.desde && p.desde < hoy()).sort((a, b) 
 const prLuego = () => CD.pr.filter(p => p.desde && p.desde > hoy());
 const ordenTemas = ts => [...ts].sort((a, b) => (a.orden ?? 1e9) - (b.orden ?? 1e9) || String(a.creado).localeCompare(String(b.creado)));
 const paraTi = t => t.para_ti ? `<p style="font-family:var(--display);font-style:italic;color:var(--wine);border-left:3px solid var(--wine);padding-left:10px;margin:4px 0">${nl(t.para_ti)}</p>` : "";
+const APP_URL = location.origin + location.pathname;
+function ofrecerAviso(c, texto) {
+  const tel = (c.telefono || "").replace(/[^\d]/g, "");
+  abrir(`<div class="card"><h3>¿Avisarle por WhatsApp?</h3><p class="small">Le llegará este mensaje (puedes cambiarlo):</p><textarea id="avTxt" style="min-height:110px">${esc(texto)}</textarea>
+  ${tel ? "" : `<label>Su WhatsApp (con código de país)<input id="avTel" type="tel" inputmode="tel"></label><p class="small">Lo guardo en su ficha para la próxima vez.</p>`}
+  <button class="btn" id="avGo">Abrir WhatsApp</button><button class="link" onclick="cerrar()">Ahora no</button></div>`);
+  $("#avGo").onclick = () => { const t = tel || ($("#avTel").value || "").replace(/[^\d]/g, ""); if (!t) return toast("Escribe su número");
+    window.open(`https://wa.me/${t}?text=${encodeURIComponent($("#avTxt").value)}`, "_blank");
+    if (!tel) { sb.from("perfiles").update({ telefono: t }).eq("id", c.id).then(() => {}); c.telefono = t; } cerrar(); };
+}
+const primerNombre = c => ((c.nombre || "").trim().split(" ")[0] || "");
+const avisoNuevo = c => `Hola ${primerNombre(c)} 🤍 Tienes algo nuevo esperándote en Volver a Ti:\n${APP_URL}`;
+const avisoSesion = (c, s) => `Hola ${primerNombre(c)} 🤍 Te recuerdo nuestra sesión del ${fFecha(s.fecha)} a las ${fHora(s.fecha)}.${s.enlace ? "\nEnlace: " + s.enlace : ""}\nNos vemos en Volver a Ti: ${APP_URL}`;
 const fCorta = d => new Date(d).toLocaleDateString("es", { day: "numeric", month: "short" });
 const inicial = n => esc((n || "?").trim().charAt(0).toUpperCase() || "?");
 const nl = t => esc(t).replace(/\n/g, "<br>");
@@ -179,7 +192,7 @@ function pantallaAcceso(modo = "entrar") {
   <main><div class="auth stack">
     <div class="card"><h2>${reg ? "Crear mi espacio" : "Entrar"}</h2>
       <form id="fAuth" class="stack">
-        ${reg ? `<label>Tu nombre<input name="nombre" required autocomplete="given-name"></label>` : ""}
+        ${reg ? `<label>Tu nombre<input name="nombre" required autocomplete="given-name"></label><label>Tu WhatsApp (opcional, para avisarte cuando haya algo nuevo)<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Con código de país"></label>` : ""}
         <label>Correo<input name="email" type="email" required autocomplete="email"></label>
         <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="${reg ? "new-password" : "current-password"}"></label>
         ${reg ? `<p class="small">Mínimo 8 caracteres. Guárdala bien: es la llave de tu espacio.</p>` : ""}
@@ -205,6 +218,7 @@ function pantallaAcceso(modo = "entrar") {
         const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pass.value, options: { data: { nombre: f.nombre.value.trim() } } });
         if (error) throw error;
         if (!data.session) { toast("Revisa tu correo para confirmar tu cuenta"); b.disabled = false; return; }
+        const tel = (f.tel.value || "").replace(/[^\d]/g, ""); if (tel) await sb.from("perfiles").update({ telefono: tel }).eq("id", data.user.id);
       } else {
         const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pass.value });
         if (error) throw error;
@@ -501,11 +515,12 @@ async function cargarDetalle(id) {
 async function aDetalle() {
   const det = $("#det"); const c = AD.clientas.find(x => x.id === S.sel); if (!c) return;
   if (DC.id !== c.id || !DC._ok) { det.innerHTML = `<div class="card"><p class="small">Cargando…</p></div>`; await cargarDetalle(c.id); DC._ok = true; }
-  det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}</p></div></div>
+  det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}${c.telefono ? " · WhatsApp " + esc(c.telefono) : ""} · <button class="link small" id="edTel" style="color:#fff">${c.telefono ? "cambiar" : "añadir WhatsApp"}</button></p></div></div>
   <button class="btn light sm" id="verComo">Ver como ella</button><select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
   <nav class="tabs" style="position:static;padding:0;border:0">${ATABS.map(([k, t]) => `<button class="tab" data-at="${k}" aria-selected="${S.atab === k}">${t}</button>`).join("")}</nav>
   <div id="dt" class="stack"></div>`;
   $("#estado").value = c.estado;
+  $("#edTel").onclick = async () => { const t = (prompt("Su WhatsApp, con código de país (solo números)", c.telefono || "") || "").replace(/[^\d]/g, ""); await q(sb.from("perfiles").update({ telefono: t }).eq("id", c.id)); c.telefono = t; toast("Guardado"); aDetalle(); };
   $("#verComo").onclick = () => { S.como = c; S.tab = "inicio"; vistaClienta(); };
   $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
   det.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { S.atab = b.dataset.at; aDetalle(); });
@@ -550,7 +565,7 @@ function dSesiones() {
   ${s.nota_clienta ? `<p class="small" style="color:var(--ink)"><b>Cómo llega:</b> ${nl(s.nota_clienta)}</p>` : ""}
   <label>Comentario de la sesión (lo verá ella)<textarea data-sescom="${s.id}">${esc(s.comentario)}</textarea></label>
   <label>Para llevar contigo (tarea)<textarea data-sestar="${s.id}" style="min-height:56px">${esc(s.tarea)}</textarea></label>
-  <div class="row"><button class="btn sm" data-sesguar="${s.id}">Guardar</button><button class="link small" data-borses="${s.id}">Eliminar</button></div></div></div>`).join("") || `<p class="small">Sin sesiones.</p>`}</div>`;
+  <div class="row"><button class="btn sm" data-sesguar="${s.id}">Guardar</button>${s.estado === "programada" ? `<button class="btn sm line" data-sesav="${s.id}">Recordarle por WhatsApp</button>` : ""}<button class="link small" data-borses="${s.id}">Eliminar</button></div></div></div>`).join("") || `<p class="small">Sin sesiones.</p>`}</div>`;
 }
 function dEnviar() {
   return `<div class="card"><p class="eyebrow">Enviarle algo</p><form id="fEnv" class="stack">
@@ -590,6 +605,7 @@ function enlazarDetalle(dt, c) {
       const f0 = f.f0.value || hoy();
       if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map((p, i) => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: f.r.value === "dia" ? sumarDias(f0, i) : (f0 > hoy() ? f0 : null) }))));
       if (f.l.checked && b.enlace) await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: /youtu|vimeo/i.test(b.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(b.enlace) ? "audio" : "link", titulo: f.t.value.trim(), url: b.enlace }));
+      ofrecerAviso(c, avisoNuevo(c));
     });
   }
   form("fTema", f => q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, orden: DC.temas.length })));
@@ -609,7 +625,8 @@ function enlazarDetalle(dt, c) {
   });
   on("[data-tema]", el => q(sb.from("temas").update({ estado: el.value }).eq("id", el.dataset.tema)).then(() => toast("Actualizado")));
   on("[data-bortema]", el => del("temas", el.dataset.bortema));
-  form("fSes", f => q(sb.from("sesiones").insert({ clienta_id: c.id, fecha: iso(f.f.value), lugar: f.l.value.trim(), enlace: f.u.value.trim() })));
+  form("fSes", async f => { const s = { clienta_id: c.id, fecha: iso(f.f.value), lugar: f.l.value.trim(), enlace: f.u.value.trim() }; await q(sb.from("sesiones").insert(s)); ofrecerAviso(c, avisoSesion(c, s)); });
+  on("[data-sesav]", el => { const s = DC.ses.find(x => x.id === el.dataset.sesav); ofrecerAviso(c, avisoSesion(c, s)); });
   on("[data-sesest]", el => q(sb.from("sesiones").update({ estado: el.value }).eq("id", el.dataset.sesest)).then(() => toast("Actualizado")));
   on("[data-sesguar]", async el => { const id = el.dataset.sesguar; await q(sb.from("sesiones").update({ comentario: $(`[data-sescom="${id}"]`, dt).value.trim(), tarea: $(`[data-sestar="${id}"]`, dt).value.trim() }).eq("id", id)); toast("Comentario guardado"); });
   on("[data-borses]", el => del("sesiones", el.dataset.borses));
@@ -625,6 +642,7 @@ function enlazarDetalle(dt, c) {
     }
     if (!archivo && !f.u.value.trim() && !f.x.value.trim()) { toast("Añade un mensaje, enlace o archivo"); throw new Error("vacío"); }
     await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo }));
+    ofrecerAviso(c, avisoNuevo(c));
   });
   on("[data-abrir]", async el => { const r = DC.rec.find(x => x.id === el.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id, dt)); });
   on("[data-borrec]", async el => { const r = DC.rec.find(x => x.id === el.dataset.borrec); if (!confirm("¿Eliminar?")) return; if (r.archivo) await sb.storage.from("recursos").remove([r.archivo]); await q(sb.from("recursos").delete().eq("id", r.id)); await recargar(); });
