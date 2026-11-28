@@ -234,3 +234,6 @@ drop policy if exists adm on biblioteca;
 create policy adm on biblioteca for all using (es_admin()) with check (es_admin());
 -- Mejora (2026-11-28): cada práctica puede abrirse en un día concreto ("un día cada día").
 alter table practicas add column if not exists desde date;
+-- Mejoras 4 y 5 (2026-11-28): orden manual de los temas y "por qué este tema para ti".
+alter table temas add column if not exists orden int;
+alter table temas add column if not exists para_ti text default '';
