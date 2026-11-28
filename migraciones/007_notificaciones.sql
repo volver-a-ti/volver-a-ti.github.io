@@ -35,9 +35,5 @@ alter table push_log enable row level security;
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
 select cron.unschedule('volver-avisos') where exists (select 1 from cron.job where jobname = 'volver-avisos');
-select cron.schedule('volver-avisos', '0 * * * *', $cron$
-  select net.http_post(
-    url := 'https://tjhktmepzufgkqvkrswp.supabase.co/functions/v1/avisos',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-clave', (select clave from public.push_config where id = 1)),
-    body := '{"tipo":"diario"}'::jsonb);
-$cron$);
+select cron.schedule('volver-avisos', '0 * * * *', $c$ select net.http_post(url := 'https://tjhktmepzufgkqvkrswp.supabase.co/functions/v1/avisos', headers := jsonb_build_object('Content-Type', 'application/json', 'x-clave', (select clave from public.push_config where id = 1)), body := '{"tipo":"diario"}'::jsonb) $c$);
+-- FIN (si copiaste bien, esta es la última línea)
