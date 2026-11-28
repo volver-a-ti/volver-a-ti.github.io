@@ -610,7 +610,7 @@ const nombreDe = id => AD.clientas.find(c => c.id === id)?.nombre || "Sin nombre
 async function vistaAdam() {
   await cargarAdam();
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca</button><button class="tab" data-v="varias" aria-selected="${S.vista === "varias"}">Enviar a varias</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
+  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.emer.length || AD.clientas.some(x => x.estado === "pendiente") ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca</button><button class="tab" data-v="varias" aria-selected="${S.vista === "varias"}">Enviar a varias</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
@@ -634,10 +634,10 @@ function aPanel() {
     return `<button class="clienta" data-c="${c.id}" aria-current="${S.sel === c.id}"><span class="avatar">${inicial(c.nombre)}</span><span class="grow"><b>${esc(c.nombre || c.email)}</b>${em ? ` <span class="pill wine">Quiere hablar</span>` : ""}<br><span class="small">${n} prácticas en 14 días · ${dias === null ? "sin entrar aún" : dias === 0 ? "entró hoy" : `hace ${dias} días`}</span></span></button>`; };
   am.innerHTML = `
   ${AD.emer.map(e => `<div class="card alert"><div class="row"><p class="eyebrow">Quiere hablar contigo</p><span class="small">${esc(fCorta(e.creado))} · ${esc(fHora(e.creado))}</span></div><h3>${esc(nombreDe(e.clienta_id))}</h3>${e.mensaje ? `<p>${nl(e.mensaje)}</p>` : `<p class="small">Sin mensaje.</p>`}<div class="row"><button class="btn sm" data-c="${e.clienta_id}">Abrir su espacio</button><button class="btn sm line" data-atender="${e.id}">Ya hablamos</button></div></div>`).join("")}
+  ${pen.length ? `<div class="card alert"><p class="eyebrow">${pen.length === 1 ? "Una persona nueva te espera" : pen.length + " personas nuevas te esperan"}</p><p class="small">Ya crearon su cuenta. Pulsa «Abrir su espacio» para que puedan entrar.</p>${pen.map(c => `<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}</span></span><button class="btn" data-activar="${c.id}">Abrir su espacio</button></div>`).join("")}</div>` : ""}
   <div class="cols"><div class="stack">
     ${tarjetaHoy()}
     ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Próximas sesiones</p>${AD.ses.slice(0, 5).map(s => `<p><span style="text-transform:capitalize">${esc(fFecha(s.fecha))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>`).join("")}</div>` : ""}
-    ${pen.length ? `<div class="card"><p class="eyebrow">Nuevas solicitudes</p>${pen.map(c => `<div class="row"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}</span></span><button class="btn sm" data-activar="${c.id}">Abrir su espacio</button></div>`).join("")}</div>` : ""}
     <div class="card"><p class="eyebrow">Tus acompañamientos</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una persona cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
     ${pau.length ? `<p class="small mt">En pausa</p>${pau.map(fila).join("")}` : ""}</div>
     <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale el enlace de la app. Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
@@ -948,7 +948,7 @@ function aAjustes() {
   am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
   $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("ajustes").update({ whatsapp: f.w.value.trim() }).eq("id", 1)); S.ajustes.whatsapp = f.w.value.trim(); toast("Ajustes guardados"); };
 }
-setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = AD.emer?.length || 0; await cargarAdam(); if (AD.emer.length > n) { toast("Alguien quiere hablar contigo"); aPanel(); } } }, 60000);
+setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = AD.emer?.length || 0, np = AD.clientas?.filter(x => x.estado === "pendiente").length || 0; await cargarAdam(); const np2 = AD.clientas.filter(x => x.estado === "pendiente").length; if (AD.emer.length > n || np2 > np) { toast(np2 > np ? "Una persona nueva te espera" : "Alguien quiere hablar contigo"); aPanel(); } } }, 60000);
 
 iniciar();
 </script>
