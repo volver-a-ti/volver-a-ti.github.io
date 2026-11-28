@@ -38,7 +38,7 @@ button,input,select,textarea{font:inherit}
 .logo small{display:block;font-family:var(--body);font-size:.66rem;letter-spacing:.26em;color:var(--brown-light);margin-top:10px;text-transform:uppercase}
 .hello{text-align:center;color:rgba(255,255,255,.82);margin-top:12px;font-size:.95rem;position:relative;z-index:1}
 .ghost{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 12px;font-size:.78rem;cursor:pointer}
-.sos{border:0;background:var(--alert);color:#fff;border-radius:999px;padding:7px 13px;font-weight:700;font-size:.78rem;cursor:pointer;letter-spacing:.02em}
+.sos{border:1px solid rgba(255,255,255,.55);background:var(--wine);color:#fff;border-radius:999px;padding:7px 13px;font-weight:700;font-size:.78rem;cursor:pointer;letter-spacing:.02em}
 /* Navegación */
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;position:sticky;top:0;background:var(--paper);z-index:5;border-bottom:1px solid var(--line)}
 .tabs::-webkit-scrollbar{display:none}
@@ -52,7 +52,7 @@ main{flex:1;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
 .card.wine{background:linear-gradient(150deg,#7A1628 0%,#3D0A14 100%);border-color:var(--wine);color:#fff}
 .card.brown{background:linear-gradient(150deg,var(--brown) 0%,#24140F 100%);border-color:var(--brown);color:#fff}
 .card.dark .small,.card.wine .small,.card.brown .small{color:rgba(255,255,255,.75)}
-.card.alert{border:2px solid var(--alert);background:#FFF5F6}
+.card.alert{border:2px solid var(--wine);background:#FBF3F4}
 .eyebrow{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--wine)}
 .card.dark .eyebrow,.card.wine .eyebrow{color:var(--wine-light)}
 .card.brown .eyebrow{color:var(--brown-light)}
@@ -254,24 +254,24 @@ function pantallaEspera() {
   $("#out").onclick = salir; $("#re").onclick = iniciar;
 }
 
-/* ============ Emergencia (clienta) ============ */
+/* ============ «Necesito hablar» (clienta) ============ */
 function emergencia() {
   const wa = (S.ajustes.whatsapp || "").replace(/[^\d]/g, "");
-  abrir(`<div class="card"><p class="eyebrow" style="color:var(--alert)">Emergencia</p><h3>Estoy aquí</h3>
-  <p class="small">${wa ? "Se abrirá WhatsApp con tu mensaje para el Dr. Adam. Solo tienes que pulsar enviar." : "El Dr. Adam verá tu aviso destacado y te responderá en cuanto pueda."}</p>
-  <form id="fe" class="stack"><textarea name="m" placeholder="Si quieres, cuéntame en pocas palabras qué pasa (opcional)"></textarea>
-  <button class="btn" style="background:var(--alert)">${wa ? "Avisar al Dr. Adam por WhatsApp" : "Enviar aviso al Dr. Adam"}</button></form>
-  <p class="small" style="border-top:1px solid var(--line);padding-top:10px">${esc(S.ajustes.texto_emergencia || "")}</p>
+  abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Aquí estoy para ti</h3>
+  <p class="small">${wa ? "Se abrirá WhatsApp con un mensaje para el Dr. Adam. Solo tienes que pulsar enviar y te responderá en cuanto pueda." : "El Dr. Adam verá tu mensaje y te responderá en cuanto pueda."}</p>
+  <form id="fe" class="stack"><textarea name="m" placeholder="Si quieres, cuéntame un poco cómo te sientes (opcional)"></textarea>
+  <button class="btn">${wa ? "Escribir al Dr. Adam por WhatsApp" : "Enviar mensaje al Dr. Adam"}</button></form>
+  <p class="small" style="border-top:1px solid var(--line);padding-top:10px;font-size:.74rem;color:#8a8080">${esc(S.ajustes.texto_emergencia || "")}</p>
   <button class="link" onclick="cerrar()">Cerrar</button></div>`);
   $("#fe").onsubmit = async e => {
     e.preventDefault(); const m = e.target.m.value.trim();
     const nombre = (S.perfil.nombre || "").trim();
-    const texto = `🔴 EMERGENCIA · Volver a Ti\nHola Dr. Adam, soy ${nombre || "una de tus acompañadas"}. Necesito hablar contigo, por favor.${m ? "\n\n" + m : ""}`;
+    const texto = `Volver a Ti 🤍\nHola Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
     const enlace = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : "";
     const win = enlace ? window.open(enlace, "_blank") : null;
     await q(sb.from("emergencias").insert({ clienta_id: S.user.id, mensaje: m }));
-    if (enlace && !win) { abrir(`<div class="card"><h3>Último paso</h3><p class="small">Pulsa el botón para abrir WhatsApp y envía el mensaje.</p><a class="btn" style="background:var(--alert);text-align:center;text-decoration:none" href="${esc(enlace)}" target="_blank" rel="noopener" onclick="cerrar()">Abrir WhatsApp</a><button class="link" onclick="cerrar()">Cerrar</button></div>`); return; }
-    cerrar(); toast("Aviso enviado. No estás sola.");
+    if (enlace && !win) { abrir(`<div class="card"><h3>Último paso</h3><p class="small">Pulsa el botón para abrir WhatsApp y envía el mensaje.</p><a class="btn" style="text-align:center;text-decoration:none" href="${esc(enlace)}" target="_blank" rel="noopener" onclick="cerrar()">Abrir WhatsApp</a><button class="link" onclick="cerrar()">Cerrar</button></div>`); return; }
+    cerrar(); toast("Mensaje enviado. No estás sola.");
   };
 }
 
@@ -298,11 +298,11 @@ async function vistaClienta() {
   await cargarClienta();
   const nuevos = CD.rec.filter(r => !r.visto).length;
   const nombre = esc(((S.como || S.perfil).nombre || "").split(" ")[0]);
-  root.innerHTML = `<div class="app">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Hola, ${nombre}. Me alegra verte.` : "Me alegra verte.", `<button class="sos" id="sos">Emergencia</button>`, S.como ? "" : `<button class="ghost" id="out">Salir</button>`)}
+  root.innerHTML = `<div class="app">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Hola, ${nombre}. Me alegra verte.` : "Me alegra verte.", `<button class="sos" id="sos">Necesito hablar</button>`, S.como ? "" : `<button class="ghost" id="out">Salir</button>`)}
   <nav class="tabs" role="tablist">${CTABS.map(([k, t]) => `<button class="tab" role="tab" data-t="${k}" aria-selected="${S.tab === k}">${t}${k === "canal" && nuevos ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav>
   <main id="cm"></main>${pie()}</div>`;
   if ($("#out")) $("#out").onclick = salir;
-  $("#sos").onclick = () => S.como ? toast("Vista previa: aquí ella te enviaría un aviso de emergencia") : emergencia();
+  $("#sos").onclick = () => S.como ? toast("Vista previa: aquí ella te escribiría que necesita hablar") : emergencia();
   if ($("#volverPanel")) $("#volverPanel").onclick = () => { S.como = null; S.tab = "inicio"; vistaAdam(); };
   root.querySelectorAll(".tab").forEach(b => b.onclick = () => { S.tab = b.dataset.t; root.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === b)); pintarClienta(); });
   pintarClienta();
@@ -464,9 +464,9 @@ function aPanel() {
   const am = $("#am");
   const act = AD.clientas.filter(c => c.estado === "activa"), pen = AD.clientas.filter(c => c.estado === "pendiente"), pau = AD.clientas.filter(c => c.estado === "pausada");
   const fila = c => { const n = AD.regs.filter(r => r.clienta_id === c.id).length; const dias = c.ultima_visita ? Math.floor((Date.now() - new Date(c.ultima_visita)) / 864e5) : null; const em = AD.emer.some(e => e.clienta_id === c.id);
-    return `<button class="clienta" data-c="${c.id}" aria-current="${S.sel === c.id}"><span class="avatar">${inicial(c.nombre)}</span><span class="grow"><b>${esc(c.nombre || c.email)}</b>${em ? ` <span class="pill alert">Emergencia</span>` : ""}<br><span class="small">${n} prácticas en 14 días · ${dias === null ? "sin entrar aún" : dias === 0 ? "entró hoy" : `hace ${dias} días`}</span></span></button>`; };
+    return `<button class="clienta" data-c="${c.id}" aria-current="${S.sel === c.id}"><span class="avatar">${inicial(c.nombre)}</span><span class="grow"><b>${esc(c.nombre || c.email)}</b>${em ? ` <span class="pill wine">Quiere hablar</span>` : ""}<br><span class="small">${n} prácticas en 14 días · ${dias === null ? "sin entrar aún" : dias === 0 ? "entró hoy" : `hace ${dias} días`}</span></span></button>`; };
   am.innerHTML = `
-  ${AD.emer.map(e => `<div class="card alert"><div class="row"><p class="eyebrow" style="color:var(--alert)">Aviso de emergencia</p><span class="small">${esc(fCorta(e.creado))} · ${esc(fHora(e.creado))}</span></div><h3>${esc(nombreDe(e.clienta_id))}</h3>${e.mensaje ? `<p>${nl(e.mensaje)}</p>` : `<p class="small">Sin mensaje.</p>`}<div class="row"><button class="btn sm" data-c="${e.clienta_id}">Abrir su espacio</button><button class="btn sm line" data-atender="${e.id}">Marcar atendido</button></div></div>`).join("")}
+  ${AD.emer.map(e => `<div class="card alert"><div class="row"><p class="eyebrow">Quiere hablar contigo</p><span class="small">${esc(fCorta(e.creado))} · ${esc(fHora(e.creado))}</span></div><h3>${esc(nombreDe(e.clienta_id))}</h3>${e.mensaje ? `<p>${nl(e.mensaje)}</p>` : `<p class="small">Sin mensaje.</p>`}<div class="row"><button class="btn sm" data-c="${e.clienta_id}">Abrir su espacio</button><button class="btn sm line" data-atender="${e.id}">Ya hablamos</button></div></div>`).join("")}
   <div class="cols"><div class="stack">
     ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Próximas sesiones</p>${AD.ses.slice(0, 5).map(s => `<p><span style="text-transform:capitalize">${esc(fFecha(s.fecha))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>`).join("")}</div>` : ""}
     ${pen.length ? `<div class="card"><p class="eyebrow">Nuevas solicitudes</p>${pen.map(c => `<div class="row"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}</span></span><button class="btn sm" data-activar="${c.id}">Abrir su espacio</button></div>`).join("")}</div>` : ""}
@@ -661,14 +661,14 @@ function aAjustes() {
   <label style="color:#fff">Para<select name="c"><option value="">Todos mis acompañamientos</option>${AD.clientas.filter(c => c.estado === "activa").map(c => `<option value="${c.id}">${esc(c.nombre || c.email)}</option>`).join("")}</select></label>
   <button class="btn light">Programar</button></form><p class="small">Cada persona ve la más reciente hasta hoy. Puedes dejar varias programadas.</p></div>
   <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
-  </div><div class="stack"><div class="card"><p class="eyebrow">Emergencia</p><form id="fAj" class="stack">
-  <label>Tu WhatsApp para emergencias (con código de país, p. ej. 34600111222)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
-  <label>Texto de seguridad que verán<textarea name="e">${esc(a.texto_emergencia || "")}</textarea></label><button class="btn black">Guardar ajustes</button></form></div></div></div>`;
+  </div><div class="stack"><div class="card"><p class="eyebrow">Botón «Necesito hablar»</p><form id="fAj" class="stack">
+  <label>Tu WhatsApp (con código de país, sin + ni espacios, p. ej. 521XXXXXXXXXX)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
+  <label>Nota discreta que verán debajo<textarea name="e">${esc(a.texto_emergencia || "")}</textarea></label><button class="btn black">Guardar ajustes</button></form></div></div></div>`;
   $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null })); toast("Motivación programada"); await cargarAdam(); aAjustes(); };
   am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
   $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("ajustes").update({ whatsapp: f.w.value.trim(), texto_emergencia: f.e.value.trim() }).eq("id", 1)); S.ajustes.whatsapp = f.w.value.trim(); S.ajustes.texto_emergencia = f.e.value.trim(); toast("Ajustes guardados"); };
 }
-setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = AD.emer?.length || 0; await cargarAdam(); if (AD.emer.length > n) { toast("Nuevo aviso de emergencia"); aPanel(); } } }, 60000);
+setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = AD.emer?.length || 0; await cargarAdam(); if (AD.emer.length > n) { toast("Alguien quiere hablar contigo"); aPanel(); } } }, 60000);
 
 iniciar();
 </script>
