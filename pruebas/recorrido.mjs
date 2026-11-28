@@ -72,6 +72,7 @@ try {
   await entrar(adam, "adam@prueba.test", "clave-adam-123");
   t = await texto(adam);
   ok(/2 personas nuevas te esperan/i.test(t), "el panel muestra las dos solicitudes");
+  ok(await adam.locator("[data-elim]").count() === 2, "cada solicitud pendiente tiene «Eliminar»");
   for (let i = 0; i < 2; i++) { await adam.click("[data-activar]"); await esperar(700); await cerrarDialogo(adam); await esperar(300); }
   let E = await estado();
   ok(E.DB.perfiles.filter(p => p.estado === "activa").length === 3, "las dos cuentas quedan activas");
