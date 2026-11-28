@@ -219,6 +219,52 @@ const pie = () => `<div class="foot">VOLVER A TI · DR. ADAM ARÉVALO</div>`;
 let promptInstalar = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar = e; });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+/* ============ Avisos al móvil ============ */
+const pushOK = () => "PushManager" in window && "Notification" in window && "serviceWorker" in navigator;
+const u8 = b64 => { const r = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+async function suscripcionActual() { if (!pushOK()) return null; try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 2500))]); return reg ? await reg.pushManager.getSubscription() : null; } catch (_) { return null; } }
+async function cargarAvisos() {
+  S.sub = await suscripcionActual(); S.subHora = 9;
+  if (S.sub) { const { data } = await sb.from("push_subs").select("hora").eq("endpoint", S.sub.endpoint).maybeSingle(); if (data) S.subHora = data.hora; else S.sub = null; }
+}
+async function activarAvisos() {
+  if (esIOS() && !instalada()) { toast("Primero ponla en tu pantalla de inicio"); return guiaInstalar("iphone"); }
+  if (!pushOK()) return toast("Este navegador no permite avisos. Prueba desde la app instalada.");
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") return toast("Sin tu permiso no puedo avisarte. Puedes darlo en los ajustes del móvil.");
+  const { data, error } = await sb.functions.invoke("avisos", { body: { tipo: "clave" } });
+  if (error || !data?.publica) return toast("Los avisos aún no están listos. Inténtalo más tarde.");
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(data.publica) });
+    const j = sub.toJSON();
+    await q(sb.from("push_subs").upsert({ clienta_id: S.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz_offset: new Date().getTimezoneOffset(), hora: S.subHora || 9 }, { onConflict: "endpoint" }));
+    sb.functions.invoke("avisos", { body: { tipo: "prueba" } });
+    toast("Listo: te avisaré en este móvil 🤍"); await cargarAvisos(); pintarClienta(true);
+  } catch (e) { console.error(e); toast("No se pudieron activar los avisos en este móvil"); }
+}
+async function desactivarAvisos() { const sub = S.sub; if (!sub) return; await sb.from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe().catch(() => {}); toast("Avisos desactivados en este móvil"); await cargarAvisos(); pintarClienta(true); }
+const avisarPush = (ids, cuerpo) => sb.functions.invoke("avisos", { body: { tipo: "nuevo", ids, cuerpo } }).catch(() => {});
+const HORAS = [7, 8, 9, 10, 12, 15, 18, 20, 21];
+function tarjetaAvisosInicio() {
+  if (S.como || S.sub || !pushOK() && !esIOS()) return "";
+  let no = false; try { no = localStorage.getItem("vat_av_no") === "1"; } catch (_) {}
+  if (no || (window.Notification && Notification.permission === "denied")) return "";
+  return `<div class="card brown" id="cAv"><p class="eyebrow">Avisos</p><p>¿Quieres que te avise en el móvil cuando haya algo nuevo para ti?</p><div class="chips"><button class="btn light sm" data-avon="1">Sí, avísame</button><button class="link small" style="color:#fff" data-avno="1">Ahora no</button></div></div>`;
+}
+function tarjetaAvisosDiario() {
+  if (S.como || (!pushOK() && !esIOS())) return "";
+  return `<div class="card"><p class="eyebrow">Avisos en este móvil</p>${S.sub ? `<p class="small">Activados. Te recordaré tu momento del día y te avisaré cuando el Dr. Adam te envíe algo.</p>
+    <label>Tu recordatorio diario<select id="avHora">${HORAS.map(h => `<option value="${h}" ${S.subHora === h ? "selected" : ""}>${h}:00</option>`).join("")}</select></label><button class="link small" data-avoff="1" style="align-self:flex-start">Desactivar avisos</button>`
+    : `<p class="small">Recibe un recordatorio suave cada día y un aviso cuando haya algo nuevo para ti.</p><button class="btn sm" data-avon="1" style="align-self:flex-start">Activar avisos</button>`}</div>`;
+}
+function enlazarAvisos(m) {
+  m.querySelectorAll("[data-avon]").forEach(b => b.onclick = activarAvisos);
+  m.querySelectorAll("[data-avoff]").forEach(b => b.onclick = desactivarAvisos);
+  m.querySelectorAll("[data-avno]").forEach(b => b.onclick = () => { try { localStorage.setItem("vat_av_no", "1"); } catch (_) {} $("#cAv")?.remove(); });
+  const h = $("#avHora"); if (h) h.onchange = async () => { await q(sb.from("push_subs").update({ hora: +h.value, tz_offset: new Date().getTimezoneOffset() }).eq("endpoint", S.sub.endpoint)); S.subHora = +h.value; toast(`Te lo recordaré a las ${h.value}:00`); };
+}
 const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const UA = navigator.userAgent;
 const esIOS = () => /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
@@ -448,7 +494,7 @@ async function cargarClienta() {
   CD = { temas: tms, ses, rec, recs, pr: ordenPr(pr), regs, an, notas, com, mot: mot.find(x => (x.tipo || "frase") === "frase"), preg: mot.find(x => x.tipo === "pregunta") };
 }
 async function vistaClienta() {
-  await cargarClienta();
+  await Promise.all([cargarClienta(), S.como ? null : cargarAvisos()]);
   const nuevos = CD.rec.filter(r => !r.visto).length;
   const respNueva = CD.notas.some(n => n.respuesta_fecha && Date.now() - new Date(n.respuesta_fecha) < 3 * 864e5);
   const nombre = esc(((S.como || S.perfil).nombre || "").split(" ")[0]);
@@ -529,6 +575,7 @@ function cInicio() {
     ${prHoy().length ? prHoy().slice(0, 3).map(checkPractica).join("") + (prHoy().length > 3 || prAntes().length ? `<button class="link" data-go="practicas">Ver todas</button>` : "") : CD.pr.length ? `<p class="small">Hoy no hay nada nuevo. Si quieres, retoma alguna anterior.</p><button class="link" data-go="practicas">Ver mis prácticas</button>` : `<p class="small">Cuando el Dr. Adam te envíe prácticas, aparecerán aquí.</p>`}
     ${prLuego().some(p => p.desde === sumarDias(hoy(), 1)) ? `<p class="small" style="color:var(--wine);font-weight:600">Mañana se abre algo nuevo para ti.</p>` : ""}</div>
   ${pend.length ? `<div class="card"><p class="eyebrow">Recordatorios</p>${pend.map(r => `<div class="check"><button class="tick" data-rec="${r.id}" aria-label="Marcar hecho"></button><div class="grow"><p>${esc(r.texto)}</p>${r.fecha ? `<p class="small">${esc(fCorta(r.fecha))} · ${esc(fHora(r.fecha))}</p>` : ""}</div></div>`).join("")}</div>` : ""}
+  ${tarjetaAvisosInicio()}
   ${S.como ? "" : tarjetaInstalar()}`;
 }
 function checkPractica(p) {
@@ -635,7 +682,7 @@ function cDiario() {
   return `<div class="card wine"><p class="eyebrow">Pregunta para hoy</p><p class="quote">${nl(preguntaHoy())}</p><button class="btn light sm" id="usarPreg" style="align-self:flex-start">Responder en mi diario</button></div>
   <div class="card"><p class="eyebrow">Mi diario</p><form id="fNota" class="stack"><textarea name="t" placeholder="Escribe lo que quieras..." required></textarea>
   <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c" checked style="width:auto"> Compartir con el Dr. Adam</label><button class="btn">Guardar</button></form></div>
-  <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p>${n.audio ? `<div><button class="btn sm black" data-voz="${n.id}">▶ Escuchar mi audio</button></div><div id="vz-${n.id}"></div>` : ""}${n.respuesta ? `<div class="resp"><b>El Dr. Adam te respondió:</b> ${nl(n.respuesta)}</div>` : ""}<button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>${"audio" in (CD.notas[0] || { audio: 1 }) ? tarjetaVoz() : ""}${S.como ? "" : tarjetaPin()}`;
+  <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p>${n.audio ? `<div><button class="btn sm black" data-voz="${n.id}">▶ Escuchar mi audio</button></div><div id="vz-${n.id}"></div>` : ""}${n.respuesta ? `<div class="resp"><b>El Dr. Adam te respondió:</b> ${nl(n.respuesta)}</div>` : ""}<button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>${"audio" in (CD.notas[0] || { audio: 1 }) ? tarjetaVoz() : ""}${tarjetaAvisosDiario()}${S.como ? "" : tarjetaPin()}`;
 }
 const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/); return m ? m[1] : ""; };
 async function abrirRecurso(r, cont) {
@@ -667,7 +714,7 @@ function enlazarClienta(m) {
   m.querySelectorAll("[data-resp]").forEach(b => b.onclick = () => { const r = CD.rec.find(x => x.id === b.dataset.resp);
     abrir(`<div class="card"><h3>Decirle algo al Dr. Adam</h3><p class="small">Sobre «${esc(r.titulo)}». Lo leerá en su panel.</p><form id="fResp" class="stack"><textarea name="t" required placeholder="Qué te hizo sentir, qué te quedó, una duda...">${esc(r.respuesta || "")}</textarea><button class="btn">Enviar</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
     $("#fResp").onsubmit = async e => { e.preventDefault(); cerrar(); await responder(r.id, e.target.t.value.trim()); }; });
-  enlazarVoz();
+  enlazarVoz(); enlazarAvisos(m);
   m.querySelectorAll("[data-voz]").forEach(b => b.onclick = () => reproducirVoz(CD.notas.find(x => x.id === b.dataset.voz), $("#vz-" + b.dataset.voz)));
   const up = $("#usarPreg"); if (up) up.onclick = () => { const t = $("#fNota")?.t; if (!t) return; if (!t.value.trim()) t.value = `«${preguntaHoy()}»\n\n`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ behavior: "smooth", block: "center" }); };
   m.querySelectorAll("[data-mood]").forEach(b => b.onclick = async () => {
@@ -756,7 +803,7 @@ function aPanel() {
     await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", id));
     const mb = S.ajustes.bienvenida_material && (AD.mat || []).find(m => m.id === S.ajustes.bienvenida_material); let env = false;
     if (mb) { try { await enviarMaterial(mb, [id]); env = true; } catch (_) {} }
-    toast(env ? "Espacio abierto y bienvenida enviada" : "Espacio abierto"); S.sel = id; await cargarAdam(); aPanel();
+    avisarPush([id], "Tu espacio ya está listo 🤍"); toast(env ? "Espacio abierto y bienvenida enviada" : "Espacio abierto"); S.sel = id; await cargarAdam(); aPanel();
     ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Tu espacio en Volver a Ti ya está listo. Ya puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
   $("#copiar").onclick = () => { const u = location.origin + location.pathname + "?nueva"; navigator.clipboard?.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia este enlace", u)); };
   if (S.sel) aDetalle();
@@ -898,7 +945,7 @@ function enlazarDetalle(dt, c) {
       const f0 = f.f0.value || hoy();
       if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map((p, i) => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: f.r.value === "dia" ? sumarDias(f0, i) : (f0 > hoy() ? f0 : null) }))));
       if (f.l.checked && b.enlace) await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: /youtu|vimeo/i.test(b.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(b.enlace) ? "audio" : "link", titulo: f.t.value.trim(), url: b.enlace }));
-      ofrecerAviso(c, avisoNuevo(c));
+      avisarPush([c.id], "Se abrió un tema nuevo en tu ruta 🤍"); ofrecerAviso(c, avisoNuevo(c));
     });
   }
   form("fTema", f => q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, ...(f.ab.value ? { abre: f.ab.value } : {}), orden: DC.temas.length })));
@@ -920,7 +967,7 @@ function enlazarDetalle(dt, c) {
   on("[data-bortema]", el => del("temas", el.dataset.bortema));
   form("fSes", async f => { const base = new Date(f.f.value), rep = f.rep.value, n = rep === "0" ? 1 : Math.min(12, Math.max(2, +f.n.value || 4));
     const filas = [...Array(n)].map((_, i) => { const d = new Date(base); if (rep === "m") d.setMonth(d.getMonth() + i); else d.setDate(d.getDate() + i * +rep); return { clienta_id: c.id, fecha: d.toISOString(), lugar: f.l.value.trim(), enlace: f.u.value.trim() }; });
-    await q(sb.from("sesiones").insert(filas));
+    await q(sb.from("sesiones").insert(filas)); avisarPush([c.id], n === 1 ? "Tienes una sesión nueva en tu agenda 🤍" : "Tienes nuevas sesiones en tu agenda 🤍");
     ofrecerAviso(c, n === 1 ? avisoSesion(c, filas[0]) : `Hola ${primerNombre(c)} 🤍 Te dejo nuestras próximas sesiones:\n${filas.map(s => `• ${fFecha(s.fecha)} a las ${fHora(s.fecha)}`).join("\n")}${filas[0].enlace ? "\nEnlace: " + filas[0].enlace : ""}\nLas tienes también en Volver a Ti: ${APP_URL}`); });
   on("[data-sesav]", el => { const s = DC.ses.find(x => x.id === el.dataset.sesav); ofrecerAviso(c, avisoSesion(c, s)); });
   on("[data-sesest]", el => q(sb.from("sesiones").update({ estado: el.value }).eq("id", el.dataset.sesest)).then(() => toast("Actualizado")));
@@ -940,9 +987,9 @@ function enlazarDetalle(dt, c) {
     await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo }));
     if (f.g.checked) { let ab = ""; if (archivo) { ab = `biblioteca/${archivo.split("/").pop()}`; const cp = await sb.storage.from("recursos").copy(archivo, ab); if (cp.error) ab = ""; }
       const { error } = await sb.from("materiales").insert({ tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo: ab }); if (!error) await cargarAdam(); }
-    ofrecerAviso(c, avisoNuevo(c));
+    avisarPush([c.id], "El Dr. Adam te envió algo nuevo 🤍"); ofrecerAviso(c, avisoNuevo(c));
   });
-  form("fMatEnv", async f => { const m = AD.mat.find(x => x.id === f.m.value); await enviarMaterial(m, [c.id]); ofrecerAviso(c, avisoNuevo(c)); });
+  form("fMatEnv", async f => { const m = AD.mat.find(x => x.id === f.m.value); await enviarMaterial(m, [c.id]); avisarPush([c.id], "El Dr. Adam te envió algo nuevo 🤍"); ofrecerAviso(c, avisoNuevo(c)); });
   on("[data-abrir]", async el => { const r = DC.rec.find(x => x.id === el.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id, dt)); });
   on("[data-borrec]", async el => { const r = DC.rec.find(x => x.id === el.dataset.borrec); if (!confirm("¿Eliminar?")) return; if (r.archivo) await sb.storage.from("recursos").remove([r.archivo]); await q(sb.from("recursos").delete().eq("id", r.id)); await recargar(); });
   form("fPr", f => q(sb.from("practicas").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null })));
@@ -956,10 +1003,10 @@ function enlazarDetalle(dt, c) {
     rp.disabled = true; await Promise.all(l.map((p, i) => q(sb.from("practicas").update({ desde: sumarDias(hoy(), i) }).eq("id", p.id)))); toast("Listo: una práctica cada día"); await recargar(); };
   on("[data-respnota]", el => { const n = DC.notas.find(x => x.id === el.dataset.respnota);
     abrir(`<div class="card"><h3>Responder a ${esc(primerNombre(c) || "ella")}</h3><p class="small">Lo verá debajo de su nota, en su Diario.</p><form id="fRn" class="stack"><textarea name="t" required>${esc(n.respuesta || "")}</textarea><button class="btn">Enviar respuesta</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
-    $("#fRn").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("responder_nota", { nid: n.id, txt: e.target.t.value.trim() })); cerrar(); toast("Respuesta enviada"); await recargar(); ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Te respondí en tu diario de Volver a Ti:\n${APP_URL}`); }; });
+    $("#fRn").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("responder_nota", { nid: n.id, txt: e.target.t.value.trim() })); cerrar(); toast("Respuesta enviada"); avisarPush([c.id], "El Dr. Adam respondió a tu nota 🤍"); await recargar(); ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Te respondí en tu diario de Volver a Ti:\n${APP_URL}`); }; });
   on("[data-vozadm]", el => reproducirVoz(DC.notas.find(x => x.id === el.dataset.vozadm), $("#vz-" + el.dataset.vozadm, dt)));
   on("[data-prtog]", async el => { await q(sb.from("practicas").update({ activa: el.dataset.on !== "true" }).eq("id", el.dataset.prtog)); await recargar(); });
-  form("fRec", f => q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })));
+  form("fRec", async f => { await q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })); avisarPush([c.id], "Tienes un recordatorio nuevo 🤍"); });
   on("[data-borrecor]", el => del("recordatorios", el.dataset.borrecor));
   form("fPriv", f => q(sb.from("notas_privadas").insert({ clienta_id: c.id, texto: f.t.value.trim() })));
   on("[data-borpriv]", el => del("notas_privadas", el.dataset.borpriv));
@@ -1037,11 +1084,11 @@ function aVarias() {
         rutas[ids[0]] = r0;
         for (const id of ids.slice(1)) { const cp = await sb.storage.from("recursos").copy(r0, `${id}/${nombre}`); rutas[id] = cp.error ? "" : `${id}/${nombre}`; } }
       await q(sb.from("recursos").insert(ids.map(id => ({ clienta_id: id, tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo: rutas[id] || "" }))));
-      toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); am.querySelectorAll(".dest,#todas").forEach(x => x.checked = false);
+      avisarPush(ids, "El Dr. Adam te envió algo nuevo 🤍"); toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); am.querySelectorAll(".dest,#todas").forEach(x => x.checked = false);
     } finally { b.disabled = false; } };
   const fvm = $("#fVarMat"); if (fvm) fvm.onsubmit = async e => { e.preventDefault(); const f = e.target, ids = dests(); if (!ids.length) return toast("Elige al menos una persona");
     const b = f.querySelector("button"); b.disabled = true;
-    try { await enviarMaterial(AD.mat.find(x => x.id === f.m.value), ids); toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); } finally { b.disabled = false; } };
+    try { await enviarMaterial(AD.mat.find(x => x.id === f.m.value), ids); avisarPush(ids, "El Dr. Adam te envió algo nuevo 🤍"); toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); } finally { b.disabled = false; } };
   const fvt = $("#fVarTema"); if (fvt) fvt.onsubmit = async e => { e.preventDefault(); const f = e.target, ids = dests(); if (!ids.length) return toast("Elige al menos una persona");
     const bb = AD.bib.find(x => x.id === f.b.value); f.querySelector("button").disabled = true;
     for (const id of ids) {
@@ -1050,7 +1097,7 @@ function aVarias() {
       if (f.p.checked && bb.practicas?.length) await q(sb.from("practicas").insert(bb.practicas.map((p, i) => ({ clienta_id: id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: sumarDias(hoy(), i) }))));
       if (bb.enlace) await q(sb.from("recursos").insert({ clienta_id: id, tipo: /youtu|vimeo/i.test(bb.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(bb.enlace) ? "audio" : "link", titulo: bb.titulo, url: bb.enlace }));
     }
-    toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
+    avisarPush(ids, "Se abrió un tema nuevo en tu ruta 🤍"); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
 }
 function aAjustes() {
   const am = $("#am"); const a = S.ajustes;
