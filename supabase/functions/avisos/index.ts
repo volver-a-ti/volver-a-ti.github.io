@@ -1,3 +1,6 @@
+const SB = Deno.env.get("SUPABASE_URL");
+const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
 // Volver a Ti · función «avisos»: envía notificaciones al móvil (Web Push).
 // Sin librerías externas: solo fetch y WebCrypto, para que arranque rápido.
 // - GET o {tipo:"clave"}        → comprobar que funciona y devolver la clave pública
@@ -5,8 +8,6 @@
 // - {tipo:"nuevo", ids, cuerpo} → solo el Dr. Adam: avisa a esas personas
 // - {tipo:"diario"}             → solo el reloj de la base de datos (cabecera x-clave)
 
-const SB = Deno.env.get("SUPABASE_URL");
-const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-clave", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const resp = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const enc = new TextEncoder();
