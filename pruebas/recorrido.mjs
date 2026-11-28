@@ -234,6 +234,16 @@ try {
   t = await texto(bea); ok(/Lo que te llevas/i.test(t) && /elegirte sin castigarte/i.test(t), "al terminar, Inicio muestra «Lo que te llevas»");
   await foto(bea, "21-inicio-lo-que-te-llevas");
 
+  console.log("10b. Eliminar desde el panel");
+  await adam.click('[data-v="panel"]'); await esperar(500); await adam.click(`.clienta[data-c="${beaId}"]`); await esperar(700);
+  await adam.click("#eliminarP"); await esperar(300);
+  ok(await adam.locator("#elOk").isDisabled(), "pide escribir su nombre antes de eliminar");
+  await foto(adam, "25-panel-eliminar", false);
+  await adam.fill("#elNom", "bea"); await adam.click("#elOk"); await esperar(900);
+  E = await estado();
+  ok(!E.USERS.some(u => u.id === beaId) && !E.DB.seguimientos.some(s => s.clienta_id === beaId) && !E.FILES.some(f => f.startsWith(beaId)), "Bea, sus datos y sus archivos se eliminan");
+  ok(E.DB.notas.some(n => n.clienta_id === anaId) && !/bea prueba/i.test(await texto(adam)), "Ana sigue intacta y Bea desaparece del panel");
+
   console.log("11. Mi cuenta, avisos y PIN");
   await ana.click("#cuenta"); await esperar(400); t = await texto(ana);
   ok(/Mi cuenta/i.test(t) && /Proteger mi espacio/i.test(t) && /Cambiar mi contraseña/i.test(t), "PIN y contraseña están en «Mi cuenta»");

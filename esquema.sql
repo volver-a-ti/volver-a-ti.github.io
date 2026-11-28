@@ -580,6 +580,18 @@ end $$;
 drop trigger if exists proteger_respuesta_nota on notas;
 create trigger proteger_respuesta_nota before update on notas for each row execute function proteger_respuesta_nota();
 
+-- Eliminar a una persona desde el panel (solo el Dr. Adam; nunca una cuenta de administración).
+-- Borra su cuenta y, en cascada, todo lo suyo (perfil, notas, prácticas, sesiones, envíos…).
+-- Sus archivos los borra antes la app con la API de Storage.
+create or replace function admin_eliminar_persona(uid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not es_admin() then raise exception 'no permitido'; end if;
+  if uid = auth.uid() or exists (select 1 from admins where user_id = uid) then raise exception 'no se puede eliminar una cuenta de administración'; end if;
+  delete from auth.users where id = uid;
+end $$;
+revoke execute on function admin_eliminar_persona(uuid) from anon;
+
 -- Plantillas de inicio (el Dr. Adam puede editarlas o borrarlas en «Biblioteca»)
 insert into biblioteca (titulo, descripcion, acuerdo, nota, practicas)
 select v.titulo, v.descripcion, v.acuerdo, v.nota, v.practicas::jsonb from (values

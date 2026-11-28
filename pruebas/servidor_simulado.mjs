@@ -174,6 +174,8 @@ function rpc(n, a, u) {
     case "favorito_recurso": { const r = mia("recursos", a.rid); if (r) r.favorito = a.valor; return {}; }
     case "favorito_practica": { const r = mia("practicas", a.pid); if (r) r.favorito = a.valor; return {}; }
     case "responder_nota": { if (!esAdmin(u)) return { error: { message: "no permitido" } }; const r = DB.notas.find(x => x.id === a.nid && x.compartida); if (r) { r.respuesta = a.txt; r.respuesta_fecha = ahora(); } return {}; }
+    case "admin_eliminar_persona": { if (!esAdmin(u)) return { error: { message: "no permitido" } }; if (a.uid === u || esAdmin(a.uid)) return { error: { message: "no se puede eliminar una cuenta de administración" } };
+      USERS = USERS.filter(x => x.id !== a.uid); for (const t of Object.keys(DB)) DB[t] = DB[t].filter(r => r.id !== a.uid && r.clienta_id !== a.uid); return {}; }
     case "admin_cambiar_pass": { if (!esAdmin(u)) return { error: { message: "no permitido" } }; const us = USERS.find(x => x.id === a.uid); if (us) us.password = a.nueva; return {}; }
   }
   return { error: { message: "función desconocida " + n } };
@@ -198,6 +200,7 @@ function almacen(op, a, u) {
   if (op === "upload") { if (!subirArchivo(a.name, u)) return { error: { message: "new row violates row-level security policy" } }; if (FILES[a.name]) return { error: { message: "The resource already exists" } }; FILES[a.name] = { tipo: a.contentType }; return { data: { path: a.name } }; }
   if (op === "copy") { if (!esAdmin(u) || !FILES[a.from]) return { error: { message: "Object not found" } }; if (FILES[a.to]) return { error: { message: "The resource already exists" } }; FILES[a.to] = { ...FILES[a.from] }; return { data: {} }; }
   if (op === "remove") { for (const n of a.names) if (FILES[n] && (esAdmin(u) || (n.split("/")[0] === u && n.split("/")[1] === "voz"))) delete FILES[n]; return { data: [] }; }
+  if (op === "list") { if (!esAdmin(u) && a.dir.split("/")[0] !== u) return { data: [] }; const pre = a.dir + "/"; return { data: Object.keys(FILES).filter(n => n.startsWith(pre) && !n.slice(pre.length).includes("/")).map(n => ({ id: n, name: n.slice(pre.length) })) }; }
   if (op === "sign") { if (!FILES[a.name] || !verArchivo(a.name, u)) return { data: null, error: { message: "Object not found" } }; return { data: { signedUrl: `/__archivo?n=${encodeURIComponent(a.name)}` } }; }
 }
 

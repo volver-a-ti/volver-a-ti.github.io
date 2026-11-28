@@ -1115,7 +1115,7 @@ async function cargarDetalle(id) {
 async function aDetalle() {
   const det = $("#det"); const c = AD.clientas.find(x => x.id === S.sel); if (!c) return;
   if (DC.id !== c.id || !DC._ok) { det.innerHTML = `<div class="card"><p class="small">Cargando…</p></div>`; await cargarDetalle(c.id); DC._ok = true; }
-  det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}${c.telefono ? " · WhatsApp " + esc(c.telefono) : ""} · <button class="link small" id="edTel" style="color:#fff">${c.telefono ? "cambiar" : "añadir WhatsApp"}</button> · <button class="link small" id="nuevaPass" style="color:#fff">contraseña nueva</button></p></div></div>
+  det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}${c.telefono ? " · WhatsApp " + esc(c.telefono) : ""} · <button class="link small" id="edTel" style="color:#fff">${c.telefono ? "cambiar" : "añadir WhatsApp"}</button> · <button class="link small" id="nuevaPass" style="color:#fff">contraseña nueva</button> · <button class="link small" id="eliminarP" style="color:#fff">eliminar</button></p></div></div>
   <button class="btn sm" id="irSeg">Tras la sesión</button><button class="btn light sm" id="verComo">Ver como ella</button><select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
   <nav class="tabs" style="position:static;padding:0;border:0">${ATABS.map(([k, t]) => `<button class="tab" data-at="${k}" aria-selected="${S.atab === k}">${t}</button>`).join("")}</nav>
   <div id="dt" class="stack"></div>`;
@@ -1128,6 +1128,7 @@ async function aDetalle() {
       const { error } = await sb.rpc("admin_cambiar_pass", { uid: c.id, nueva: np }); if (error) { console.error(error); return toast("No se pudo cambiar la contraseña"); }
       cerrar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Ya puedes volver a entrar en Volver a Ti.\nTu correo: ${c.email || ""}\nTu contraseña nueva: ${np}\n${APP_URL}\nCuando entres, puedes cambiarla en «Mi cuenta».`); };
   };
+  $("#eliminarP").onclick = () => eliminarPersona(c);
   $("#irSeg").onclick = () => { S.atab = "seguimiento"; aDetalle(); };
   $("#verComo").onclick = () => { S.como = c; S.tab = "inicio"; vistaClienta(); };
   $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
@@ -1135,6 +1136,20 @@ async function aDetalle() {
   const dt = $("#dt");
   dt.innerHTML = ({ resumen: dResumen, seguimiento: dSeguimiento, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dNotas }[S.atab])(c);
   enlazarDetalle(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c);
+}
+function eliminarPersona(c) {
+  const nom = primerNombre(c) || (c.email || "").split("@")[0];
+  abrir(`<div class="card"><p class="eyebrow">Eliminar</p><h3>¿Eliminar a ${esc(c.nombre || c.email)}?</h3>
+  <p class="small">Se borra su cuenta y todo lo suyo: su ruta, prácticas, sesiones, lo que le enviaste, su diario y sus audios. <b>No se puede deshacer.</b> Si solo quieres que deje de entrar por un tiempo, usa «En pausa».</p>
+  <label>Para confirmar, escribe su nombre: <b>${esc(nom)}</b><input id="elNom" autocomplete="off"></label>
+  <button class="btn" id="elOk" disabled>Eliminar definitivamente</button><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+  const inp = $("#elNom"), b = $("#elOk");
+  inp.oninput = () => { b.disabled = inp.value.trim().toLowerCase() !== nom.toLowerCase(); };
+  b.onclick = async () => { b.disabled = true; b.textContent = "Eliminando…";
+    try { for (const dir of [c.id + "/voz", c.id]) { const { data } = await sb.storage.from("recursos").list(dir, { limit: 1000 }); const n = (data || []).filter(f => f.id || f.metadata).map(f => `${dir}/${f.name}`); if (n.length) await sb.storage.from("recursos").remove(n); } } catch (e) { console.error(e); }
+    const { error } = await sb.rpc("admin_eliminar_persona", { uid: c.id });
+    if (error) { console.error(error); b.disabled = false; b.textContent = "Eliminar definitivamente"; return toast(/function|schema cache/i.test(error.message || "") ? "Falta ejecutar la actualización 010 de la base de datos" : /administraci/i.test(error.message || "") ? "No se puede eliminar una cuenta de administración" : "No se pudo eliminar. Inténtalo de nuevo."); }
+    cerrar(); lsSet(claveBorr(c.id), null); S.sel = null; DC = {}; toast(`${c.nombre || "La persona"} se eliminó`); await cargarAdam(); aPanel(); };
 }
 const genPass = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => a[x % a.length]).join(""); };
 const recargar = async () => { DC._ok = false; await aDetalle(); };

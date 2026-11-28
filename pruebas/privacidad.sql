@@ -86,6 +86,23 @@ select t.como(:bea);
 select t.ok((select count(*) from seguimientos) = 0, 'Bea no ve el seguimiento de Ana');
 select t.ok((select count(*) from practicas) = 0, 'Bea no ve las prácticas de Ana');
 
+-- ===== Eliminar a una persona =====
+select t.como(:bea);
+do $$ begin
+  begin perform admin_eliminar_persona('cccccccc-0000-0000-0000-00000000000a'); raise exception 'FALLO: Bea pudo eliminar a Ana';
+  exception when raise_exception then if sqlerrm like 'FALLO%' then raise; end if; raise notice 'ok  una persona no puede eliminar a otra'; end;
+end $$;
+select t.como(:adam);
+do $$ begin
+  begin perform admin_eliminar_persona('aaaaaaaa-0000-0000-0000-000000000001'); raise exception 'FALLO: se pudo eliminar la cuenta de administración';
+  exception when raise_exception then if sqlerrm like 'FALLO%' then raise; end if; raise notice 'ok  nunca se puede eliminar la cuenta de administración'; end;
+end $$;
+select admin_eliminar_persona(:bea);
+reset role;
+select t.ok(not exists (select 1 from auth.users where id = :bea) and not exists (select 1 from perfiles where id = :bea) and not exists (select 1 from notas where clienta_id = :bea), 'el Dr. Adam elimina a Bea y todo lo suyo desaparece');
+select t.ok((select count(*) from notas where clienta_id = :ana) = 5, 'lo de Ana sigue intacto');
+set role authenticated;
+
 -- ===== Sin sesión no se ve nada =====
 reset role; set role anon; select t.como(null);
 select t.ok((select count(*) from notas) = 0 and (select count(*) from seguimientos) = 0 and (select count(*) from perfiles) = 0, 'sin sesión no se ve nada');

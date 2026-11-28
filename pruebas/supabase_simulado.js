@@ -45,6 +45,7 @@
       storage: { from: () => ({
         upload: (name, _blob, o = {}) => llamar({ tipo: "storage", op: "upload", a: { name, contentType: o.contentType } }),
         copy: (from, to) => llamar({ tipo: "storage", op: "copy", a: { from, to } }),
+        list: dir => llamar({ tipo: "storage", op: "list", a: { dir } }),
         remove: names => llamar({ tipo: "storage", op: "remove", a: { names } }),
         createSignedUrl: name => llamar({ tipo: "storage", op: "sign", a: { name } })
       }) },
