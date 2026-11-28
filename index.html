@@ -313,13 +313,32 @@ function cambiarPass() {
   $("#fp").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: e.target.p.value }); if (error) return toast("No se pudo guardar"); cerrar(); toast("Contraseña cambiada"); iniciar(); };
 }
 
+const AREAS = ["Volver a quererme", "Poner límites", "Soltar la culpa", "Calmar la ansiedad", "Mis relaciones", "Descansar de verdad", "Un duelo o una pérdida", "Encontrar mi propósito"];
+function formBienvenida() {
+  const b = S.perfil.bienvenida || {};
+  return `<form id="fBien" class="stack">
+  <label>¿Qué te trae hasta aquí?<textarea name="trae" placeholder="Cuéntalo con tus palabras, sin prisa">${esc(b.trae || "")}</textarea></label>
+  <p class="small" style="font-weight:600;color:var(--brown)">¿Qué te gustaría trabajar? (elige las que quieras)</p>
+  <div class="feel">${AREAS.map(a => `<button type="button" data-area="${esc(a)}" aria-pressed="${(b.areas || []).includes(a)}">${esc(a)}</button>`).join("")}</div>
+  <label>¿Cómo te gustaría sentirte dentro de un tiempo?<textarea name="sentir">${esc(b.sentir || "")}</textarea></label>
+  <label>¿Algo más que quieras que el Dr. Adam sepa? (opcional)<textarea name="extra">${esc(b.extra || "")}</textarea></label>
+  <button class="btn">Enviar al Dr. Adam</button></form>`;
+}
+function enlazarBienvenida(despues) {
+  const f = $("#fBien"); if (!f) return;
+  f.querySelectorAll("[data-area]").forEach(b => b.onclick = () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"));
+  f.onsubmit = async e => { e.preventDefault();
+    const bienvenida = { trae: f.trae.value.trim(), areas: [...f.querySelectorAll('[data-area][aria-pressed="true"]')].map(b => b.dataset.area), sentir: f.sentir.value.trim(), extra: f.extra.value.trim(), fecha: new Date().toISOString() };
+    await q(sb.from("perfiles").update({ bienvenida }).eq("id", S.user.id)); S.perfil.bienvenida = bienvenida; toast("Gracias por abrirte. El Dr. Adam lo leerá con cuidado."); despues(); };
+}
 function pantallaEspera() {
   root.innerHTML = `<div class="app">${cabecera("Hola, " + esc(S.perfil.nombre || "bienvenida"), `<button class="ghost" id="out">Salir</button>`)}
   <main><div class="card brown"><p class="eyebrow">Bienvenida</p><h2>Tu espacio se está preparando</h2>
   <p>El Dr. Adam Arévalo abrirá tu espacio muy pronto. Cuando esté listo, al entrar verás tu ruta, tus prácticas y todo lo que te envíe.</p></div>
+  ${!("bienvenida" in S.perfil) ? "" : S.perfil.bienvenida ? `<div class="card"><p class="eyebrow">Gracias</p><p>Ya recibí lo que me contaste. Con eso prepararé tu ruta.</p></div>` : `<div class="card"><p class="eyebrow">Mientras tanto</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>`}
   ${S.perfil.estado === "pausada" ? `<p class="small">Tu espacio está en pausa por ahora.</p>` : ""}
   <button class="btn line" id="re">Volver a comprobar</button></main>${pie()}</div>`;
-  $("#out").onclick = salir; $("#re").onclick = iniciar;
+  $("#out").onclick = salir; $("#re").onclick = iniciar; enlazarBienvenida(pantallaEspera);
 }
 
 /* ============ «Necesito hablar» (clienta) ============ */
@@ -361,7 +380,8 @@ async function cargarClienta() {
     q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(30)),
     q(sb.from("motivacion").select("*").or(`clienta_id.is.null,clienta_id.eq.${id}`).lte("dia", hoy()).order("dia", { ascending: false }).limit(1))
   ]);
-  CD = { temas: ordenTemas(temas), ses, rec, recs, pr, regs, an, notas, com, mot: mot[0] };
+  const tms = ordenTemas(temas).map(t => t.abre && t.abre > hoy() ? { ...t, _futuro: true } : t.abre && t.estado === "esperando" ? { ...t, estado: "abriendo" } : t);
+  CD = { temas: tms, ses, rec, recs, pr, regs, an, notas, com, mot: mot[0] };
 }
 async function vistaClienta() {
   await cargarClienta();
@@ -393,8 +413,8 @@ function cInicio() {
   const pend = CD.recs.filter(r => !r.hecho);
   const hechasHoy = CD.regs.filter(r => r.dia === hoy()).length;
   const ultimo = CD.an[0]; const vuelta = ultimo && (Date.now() - new Date(ultimo.dia)) > 4 * 864e5;
-  const tema = CD.temas.find(t => t.estado === "abriendo");
-  return `${S.como ? "" : tarjetaInstalar()}
+  const tema = CD.temas.find(t => t.estado === "abriendo" && !t._futuro);
+  return `${!S.como && !S.perfil.bienvenida && "bienvenida" in S.perfil ? `<div class="card"><p class="eyebrow">Antes de empezar</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>` : ""}${S.como ? "" : tarjetaInstalar()}
   ${vuelta ? `<div class="card brown"><p>Me alegra verte de vuelta. Aquí todo te sigue esperando, sin prisa.</p></div>` : ""}
   ${CD.mot ? `<div class="card wine"><p class="eyebrow">Para ti, hoy</p><p class="quote">${nl(CD.mot.texto)}</p><p class="small">Dr. Adam Arévalo</p></div>` : ""}
   <div class="card dark"><p class="eyebrow">¿Cómo estás hoy?</p>
@@ -419,7 +439,8 @@ function cRuta() {
   const grupos = ["abriendo", "abierto", "esperando"];
   if (!CD.temas.length) return `<div class="card brown"><p class="eyebrow">Mi ruta</p><h2>Tu camino empieza aquí</h2><p>Cada tema que trabajemos juntos se irá abriendo en esta ruta. No hay prisa ni final: siempre hay algo nuevo esperándote.</p></div>`;
   return `<div class="card brown"><p class="eyebrow">Mi ruta</p><p>Tu camino no se mide en sesiones. Son puertas que se van abriendo, a tu ritmo.</p></div>
-  ${grupos.map(g => { const ts = CD.temas.filter(t => t.estado === g); if (!ts.length) return ""; return `<div class="card"><p class="eyebrow">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${paraTi(t)}${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div></div>`; }).join("")}`;
+  ${grupos.map(g => { const ts = CD.temas.filter(t => t.estado === g && !t._futuro); if (!ts.length) return ""; return `<div class="card"><p class="eyebrow">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${paraTi(t)}${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div></div>`; }).join("")}
+  ${CD.temas.filter(t => t._futuro).sort((a, b) => a.abre.localeCompare(b.abre)).map(t => `<div class="card dark"><p class="eyebrow">Pronto</p><p class="serif" style="font-size:1.15rem">Una puerta nueva se abre el ${esc(fDia(t.abre))}.</p></div>`).join("")}`;
 }
 function cPracticas() {
   const dias = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); return d.toISOString().slice(0, 10); });
@@ -474,7 +495,7 @@ async function abrirRecurso(r, cont) {
   else window.open(url, "_blank", "noopener");
 }
 function enlazarClienta(m) {
-  enlazarInstalar(); enlazarPin();
+  enlazarInstalar(); enlazarPin(); if (!S.como) enlazarBienvenida(pintarClienta);
   if (S.como) {
     const bloquear = e => { if (e.type === "submit" || e.target.closest("[data-mood],[data-pr],[data-sentir],[data-rec],[data-nota],[data-bornota]")) { e.preventDefault(); e.stopPropagation(); toast("Vista previa: aquí no se guarda nada"); } };
     m.addEventListener("click", bloquear, true); m.addEventListener("submit", bloquear, true);
@@ -524,11 +545,11 @@ const nombreDe = id => AD.clientas.find(c => c.id === id)?.nombre || "Sin nombre
 async function vistaAdam() {
   await cargarAdam();
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca de temas</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
+  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.emer.length ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca de temas</button><button class="tab" data-v="varias" aria-selected="${S.vista === "varias"}">Enviar a varias</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
-  S.vista === "ajustes" ? aAjustes() : S.vista === "biblioteca" ? aBiblioteca() : aPanel();
+  S.vista === "ajustes" ? aAjustes() : S.vista === "biblioteca" ? aBiblioteca() : S.vista === "varias" ? aVarias() : aPanel();
 }
 function aPanel() {
   const am = $("#am");
@@ -584,10 +605,14 @@ async function aDetalle() {
   enlazarDetalle(dt, c);
 }
 const recargar = async () => { DC._ok = false; await aDetalle(); };
+function tarjetaBienvenida(c) {
+  const b = c.bienvenida; if (!b) return `<div class="card"><p class="eyebrow">Su bienvenida</p><p class="small">Aún no ha contestado el formulario de bienvenida.</p></div>`;
+  return `<div class="card brown"><p class="eyebrow">Su bienvenida · ${esc(fCorta(b.fecha))}</p>${b.trae ? `<p><b>Qué la trae:</b> ${nl(b.trae)}</p>` : ""}${b.areas?.length ? `<div class="feel">${b.areas.map(a => `<span class="pill">${esc(a)}</span>`).join("")}</div>` : ""}${b.sentir ? `<p><b>Cómo le gustaría sentirse:</b> ${nl(b.sentir)}</p>` : ""}${b.extra ? `<p><b>Además:</b> ${nl(b.extra)}</p>` : ""}</div>`;
+}
 function dResumen(c) {
   const dias = [...Array(14)].map((_, i) => new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10));
   const cnt = dias.map(d => DC.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
-  return `<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
+  return `${tarjetaBienvenida(c)}<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
   <div class="card"><p class="eyebrow">Ánimo reciente</p><p style="font-size:1.4rem">${DC.an.slice(0, 7).reverse().map(a => a.nivel ? MOODS[a.nivel - 1] : "·").join(" ") || `<span class="small">Sin registros</span>`}</p>${DC.an[0]?.palabra ? `<p class="small">Hoy: «${esc(DC.an[0].palabra)}»</p>` : ""}</div></div>
   <div class="card"><p class="eyebrow">Cómo se sintió en sus prácticas</p>${DC.regs.slice(0, 8).map(r => `<p class="small">${esc(fCorta(r.dia))} · ${esc(DC.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica")}${r.sentir ? " · <b>" + esc(r.sentir) + "</b>" : ""}</p>`).join("") || `<p class="small">Aún nada.</p>`}</div>
   <div class="card"><p class="eyebrow">Notas que comparte contigo</p>${DC.notas.slice(0, 5).map(n => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(n.creado))}</span><p>${nl(n.texto)}</p></div></div>`).join("") || `<p class="small">Aún nada.</p>`}</div>
@@ -598,15 +623,15 @@ function dRuta() {
   return `<div class="card brown"><p class="eyebrow">Desde tu biblioteca</p>
   ${bib.length ? `<form id="fBibAsig" class="stack"><select name="b" required><option value="">Elige un tema de tu biblioteca…</option>${bib.map(b => `<option value="${b.id}">${esc(b.titulo)}</option>`).join("")}</select>
   <div id="bibPrev" class="stack hidden"><label style="color:#fff">Título para ella<input name="t" required></label><label style="color:#fff">Por qué este tema para ti (solo para ella, opcional)<textarea name="pt" placeholder="Ej.: «Porque te he visto cuidar a todos menos a ti, y quiero que esta semana te elijas»" style="min-height:64px"></textarea></label><label style="color:#fff">Palabras para ella (puedes personalizarlas)<textarea name="d"></textarea></label>
-  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select>
+  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><label style="color:#fff">Se abre el (opcional; hasta ese día ella solo verá «una puerta nueva se abre pronto»)<input name="ab" type="date"></label>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="p" checked style="width:auto"> <span id="bibPrN">Asignarle también sus prácticas</span></label>
   <div id="bibRitmo" class="stack"><select name="r"><option value="dia">Abrir una práctica cada día</option><option value="todas">Todas a la vez</option></select><label style="color:#fff">Empezando el<input name="f0" type="date" value="${hoy()}"></label></div>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500" id="bibEnl"><input type="checkbox" name="l" checked style="width:auto"> Enviarle también el audio o enlace del tema</label>
   <button class="btn light">Añadir a su ruta</button></div></form>` : `<p class="small">Crea temas en «Biblioteca de temas» (arriba) y aquí podrás asignarlos con un toque.</p>`}</div>
   <div class="card"><p class="eyebrow">O escribir un tema solo para ella</p><form id="fTema" class="stack"><input name="t" placeholder="Título del tema, p. ej. «Poner límites con amor»" required><textarea name="pt" placeholder="Por qué este tema para ti (opcional)" style="min-height:56px"></textarea><textarea name="d" placeholder="Unas palabras para ella (opcional)"></textarea>
-  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><button class="btn">Añadir a su ruta</button></form></div>
+  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><label>Se abre el (opcional; hasta ese día ella solo verá «una puerta nueva se abre pronto»)<input name="ab" type="date"></label><button class="btn">Añadir a su ruta</button></form></div>
   <div class="card"><p class="eyebrow">Su ruta</p>${DC.temas.map((t, i) => `<div class="item"><div class="stack" style="gap:4px"><button class="btn sm line" data-subir="${t.id}" ${i === 0 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm line" data-bajar="${t.id}" ${i === DC.temas.length - 1 ? "disabled" : ""} aria-label="Bajar">▼</button></div>
-  <div class="grow stack" style="gap:6px"><b>${esc(t.titulo)}</b>${paraTi(t)}${t.descripcion ? `<p class="small">${esc(t.descripcion.slice(0, 160))}${t.descripcion.length > 160 ? "…" : ""}</p>` : ""}
+  <div class="grow stack" style="gap:6px"><b>${esc(t.titulo)}</b>${t.abre && t.abre > hoy() ? `<span class="pill">Se abre el ${esc(fDia(t.abre))}</span>` : ""}${paraTi(t)}${t.descripcion ? `<p class="small">${esc(t.descripcion.slice(0, 160))}${t.descripcion.length > 160 ? "…" : ""}</p>` : ""}
   <div class="row" style="justify-content:flex-start"><select data-tema="${t.id}" style="width:auto">${Object.entries(TEMA_ESTADO).map(([k, v]) => `<option value="${k}" ${t.estado === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm black" data-edtema="${t.id}">Editar</button><button class="link small" data-bortema="${t.id}">Quitar</button></div></div></div>`).join("") || `<p class="small">Sin temas todavía.</p>`}</div>
   ${DC.temas.length && AD.clientas.filter(x => x.id !== DC.id && x.estado !== "pendiente").length ? `<div class="card"><p class="eyebrow">Copiar esta ruta a otra persona</p><p class="small">Le copia los temas en el mismo orden como punto de partida. Luego personalizas su «por qué».</p>
   <form id="fCopiar" class="stack"><select name="p"><option value="">Elige a quién…</option>${AD.clientas.filter(x => x.id !== DC.id && x.estado !== "pendiente").map(x => `<option value="${x.id}">${esc(x.nombre || x.email)}</option>`).join("")}</select>
@@ -656,20 +681,20 @@ function enlazarDetalle(dt, c) {
       $("#bibPrN", dt).textContent = n ? `Asignarle también sus ${n} práctica${n > 1 ? "s" : ""}` : "Este tema no tiene prácticas"; fb.p.disabled = !n; fb.p.checked = !!n; $("#bibRitmo", dt).classList.toggle("hidden", n < 2);
       $("#bibEnl", dt).classList.toggle("hidden", !b.enlace); fb.l.checked = !!b.enlace; };
     form("fBibAsig", async f => { const b = AD.bib.find(x => x.id === f.b.value);
-      await q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, orden: DC.temas.length }));
+      await q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, ...(f.ab.value ? { abre: f.ab.value } : {}), orden: DC.temas.length }));
       const f0 = f.f0.value || hoy();
       if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map((p, i) => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: f.r.value === "dia" ? sumarDias(f0, i) : (f0 > hoy() ? f0 : null) }))));
       if (f.l.checked && b.enlace) await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: /youtu|vimeo/i.test(b.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(b.enlace) ? "audio" : "link", titulo: f.t.value.trim(), url: b.enlace }));
       ofrecerAviso(c, avisoNuevo(c));
     });
   }
-  form("fTema", f => q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, orden: DC.temas.length })));
+  form("fTema", f => q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, ...(f.ab.value ? { abre: f.ab.value } : {}), orden: DC.temas.length })));
   const guardarOrden = async lista => { await Promise.all(lista.map((t, i) => q(sb.from("temas").update({ orden: i }).eq("id", t.id)))); await recargar(); };
   on("[data-subir]", el => { const l = [...DC.temas]; const i = l.findIndex(t => t.id === el.dataset.subir); if (i > 0) { [l[i - 1], l[i]] = [l[i], l[i - 1]]; guardarOrden(l); } });
   on("[data-bajar]", el => { const l = [...DC.temas]; const i = l.findIndex(t => t.id === el.dataset.bajar); if (i < l.length - 1) { [l[i + 1], l[i]] = [l[i], l[i + 1]]; guardarOrden(l); } });
   on("[data-edtema]", el => { const t = DC.temas.find(x => x.id === el.dataset.edtema);
-    abrir(`<div class="card"><h3>Editar tema</h3><form id="fTe" class="stack"><input name="t" required value="${esc(t.titulo)}"><label>Por qué este tema para ti<textarea name="pt" style="min-height:64px">${esc(t.para_ti || "")}</textarea></label><label>Palabras para ella<textarea name="d">${esc(t.descripcion || "")}</textarea></label><button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
-    $("#fTe").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("temas").update({ titulo: f.t.value.trim(), para_ti: f.pt.value.trim(), descripcion: f.d.value.trim() }).eq("id", t.id)); cerrar(); toast("Tema actualizado"); await recargar(); };
+    abrir(`<div class="card"><h3>Editar tema</h3><form id="fTe" class="stack"><input name="t" required value="${esc(t.titulo)}"><label>Por qué este tema para ti<textarea name="pt" style="min-height:64px">${esc(t.para_ti || "")}</textarea></label><label>Palabras para ella<textarea name="d">${esc(t.descripcion || "")}</textarea></label><label>Se abre el (vacío = ya abierto)<input name="ab" type="date" value="${esc(t.abre || "")}"></label><button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#fTe").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("temas").update({ titulo: f.t.value.trim(), para_ti: f.pt.value.trim(), descripcion: f.d.value.trim(), abre: f.ab.value || null }).eq("id", t.id)); cerrar(); toast("Tema actualizado"); await recargar(); };
   });
   form("fCopiar", async f => { const destino = f.p.value; if (!destino) { toast("Elige a quién copiar"); throw new Error("sin destino"); }
     const base = (AD.clientas.find(x => x.id === destino) && (await q(sb.from("temas").select("id").eq("clienta_id", destino))).length) || 0;
@@ -744,6 +769,42 @@ function aBiblioteca() {
     const row = { titulo: f.t.value.trim(), descripcion: f.d.value.trim(), enlace: f.u.value.trim(), practicas };
     if (bibEdit) await q(sb.from("biblioteca").update(row).eq("id", bibEdit)); else await q(sb.from("biblioteca").insert(row));
     toast("Guardado en tu biblioteca"); bibEdit = null; await cargarAdam(); aBiblioteca(); };
+}
+function aVarias() {
+  const am = $("#am"); const act = AD.clientas.filter(c => c.estado === "activa");
+  am.innerHTML = `<div class="cols"><div class="stack"><div class="card"><p class="eyebrow">Para quién</p>
+  ${act.length ? `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="todas" style="width:auto"> Seleccionar todas</label>${act.map(c => `<label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" class="dest" value="${c.id}" style="width:auto"> ${esc(c.nombre || c.email)}</label>`).join("")}` : `<p class="small">Aún no hay acompañamientos activos.</p>`}</div></div>
+  <div class="stack"><div class="card"><p class="eyebrow">Enviar a la vez</p><form id="fVar" class="stack">
+  <select name="tipo"><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
+  <input name="t" placeholder="Título" required><textarea name="x" placeholder="Mensaje (opcional)"></textarea><input name="u" type="url" placeholder="Enlace https://... (opcional)">
+  <label>O sube un archivo (máx. 50 MB)<input name="a" type="file" accept="audio/*,video/*,application/pdf,image/*"></label>
+  <button class="btn">Enviar a las seleccionadas</button></form><p class="small">A cada una le llega en su canal, de forma privada: ninguna ve a quién más se lo enviaste.</p></div>
+  ${AD.bib?.length ? `<div class="card brown"><p class="eyebrow">Abrir un tema de tu biblioteca a varias</p><form id="fVarTema" class="stack"><select name="b" required><option value="">Elige un tema…</option>${AD.bib.map(b => `<option value="${b.id}">${esc(b.titulo)}</option>`).join("")}</select>
+  <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="p" checked style="width:auto"> Con sus prácticas, una cada día desde hoy</label><button class="btn light">Añadir a sus rutas</button></form></div>` : ""}</div></div>`;
+  const dests = () => [...am.querySelectorAll(".dest:checked")].map(x => x.value);
+  const td = $("#todas"); if (td) td.onchange = () => am.querySelectorAll(".dest").forEach(x => x.checked = td.checked);
+  $("#fVar").onsubmit = async e => { e.preventDefault(); const f = e.target, ids = dests(); if (!ids.length) return toast("Elige al menos una persona");
+    const b = f.querySelector("button"); b.disabled = true;
+    try {
+      const file = f.a.files[0]; let rutas = {};
+      if (!file && !f.u.value.trim() && !f.x.value.trim()) { toast("Añade un mensaje, enlace o archivo"); return; }
+      if (file) { if (file.size > 50 * 1024 * 1024) { toast("El archivo pasa de 50 MB. Usa un enlace."); return; }
+        toast("Subiendo archivo…"); const nombre = `${Date.now()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
+        const r0 = `${ids[0]}/${nombre}`; const up = await sb.storage.from("recursos").upload(r0, file, { contentType: file.type }); if (up.error) { toast("No se pudo subir el archivo"); return; }
+        rutas[ids[0]] = r0;
+        for (const id of ids.slice(1)) { const cp = await sb.storage.from("recursos").copy(r0, `${id}/${nombre}`); rutas[id] = cp.error ? "" : `${id}/${nombre}`; } }
+      await q(sb.from("recursos").insert(ids.map(id => ({ clienta_id: id, tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo: rutas[id] || "" }))));
+      toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); am.querySelectorAll(".dest,#todas").forEach(x => x.checked = false);
+    } finally { b.disabled = false; } };
+  const fvt = $("#fVarTema"); if (fvt) fvt.onsubmit = async e => { e.preventDefault(); const f = e.target, ids = dests(); if (!ids.length) return toast("Elige al menos una persona");
+    const bb = AD.bib.find(x => x.id === f.b.value); f.querySelector("button").disabled = true;
+    for (const id of ids) {
+      const n = (await q(sb.from("temas").select("id").eq("clienta_id", id))).length;
+      await q(sb.from("temas").insert({ clienta_id: id, titulo: bb.titulo, descripcion: bb.descripcion || "", estado: "abriendo", orden: n }));
+      if (f.p.checked && bb.practicas?.length) await q(sb.from("practicas").insert(bb.practicas.map((p, i) => ({ clienta_id: id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: sumarDias(hoy(), i) }))));
+      if (bb.enlace) await q(sb.from("recursos").insert({ clienta_id: id, tipo: /youtu|vimeo/i.test(bb.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(bb.enlace) ? "audio" : "link", titulo: bb.titulo, url: bb.enlace }));
+    }
+    toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
 }
 function aAjustes() {
   const am = $("#am"); const a = S.ajustes;

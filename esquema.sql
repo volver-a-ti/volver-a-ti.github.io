@@ -237,3 +237,6 @@ alter table practicas add column if not exists desde date;
 -- Mejoras 4 y 5 (2026-11-28): orden manual de los temas y "por qué este tema para ti".
 alter table temas add column if not exists orden int;
 alter table temas add column if not exists para_ti text default '';
+-- Mejoras 3 y 10 (2026-11-28): un tema puede abrirse en una fecha, y formulario de bienvenida.
+alter table temas add column if not exists abre date;
+alter table perfiles add column if not exists bienvenida jsonb;
