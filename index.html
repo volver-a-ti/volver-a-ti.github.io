@@ -324,7 +324,9 @@ function pantallaEspera() {
 
 /* ============ «Necesito hablar» (clienta) ============ */
 function emergencia() {
-  const wa = (S.ajustes.whatsapp || "").replace(/[^\d]/g, "");
+  const waRaw = (S.ajustes.whatsapp || "").trim();
+  const waLink = /^https:\/\/(wa\.me|api\.whatsapp\.com|whatsapp\.com)\//i.test(waRaw) ? waRaw : "";
+  const wa = waLink ? "link" : waRaw.replace(/[^\d]/g, "");
   abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Aquí estoy para ti</h3>
   <p class="small">${wa ? "Se abrirá WhatsApp con un mensaje para el Dr. Adam. Solo tienes que pulsar enviar y te responderá en cuanto pueda." : "El Dr. Adam verá tu mensaje y te responderá en cuanto pueda."}</p>
   <form id="fe" class="stack"><textarea name="m" placeholder="Si quieres, cuéntame un poco cómo te sientes (opcional)"></textarea>
@@ -334,7 +336,7 @@ function emergencia() {
     e.preventDefault(); const m = e.target.m.value.trim();
     const nombre = (S.perfil.nombre || "").trim();
     const texto = `Volver a Ti 🤍\nHola Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
-    const enlace = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : "";
+    const enlace = waLink || (wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : "");
     const win = enlace ? window.open(enlace, "_blank") : null;
     await q(sb.from("emergencias").insert({ clienta_id: S.user.id, mensaje: m }));
     if (enlace && !win) { abrir(`<div class="card"><h3>Último paso</h3><p class="small">Pulsa el botón para abrir WhatsApp y envía el mensaje.</p><a class="btn" style="text-align:center;text-decoration:none" href="${esc(enlace)}" target="_blank" rel="noopener" onclick="cerrar()">Abrir WhatsApp</a><button class="link" onclick="cerrar()">Cerrar</button></div>`); return; }
@@ -752,7 +754,7 @@ function aAjustes() {
   <button class="btn light">Programar</button></form><p class="small">Cada persona ve la más reciente hasta hoy. Puedes dejar varias programadas.</p></div>
   <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
   </div><div class="stack"><div class="card"><p class="eyebrow">Botón «Necesito hablar»</p><form id="fAj" class="stack">
-  <label>Tu WhatsApp (con código de país, sin + ni espacios, p. ej. 521XXXXXXXXXX)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
+  <label>Tu WhatsApp: tu número con código de país (p. ej. 521XXXXXXXXXX) o tu enlace de WhatsApp (https://wa.me/...)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
   <button class="btn black">Guardar ajustes</button></form></div></div></div>`;
   $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null })); toast("Motivación programada"); await cargarAdam(); aAjustes(); };
   am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
