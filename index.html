@@ -117,6 +117,10 @@ dialog::backdrop{background:rgba(11,8,7,.7)}
 dialog .card{border:0}
 .foot{text-align:center;color:var(--muted);font-size:.74rem;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);letter-spacing:.08em}
 .hidden{display:none!important}
+.bibgrid{display:grid;gap:10px}
+.mat{display:flex;gap:12px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;align-items:flex-start;width:100%;font:inherit;color:inherit}
+.mat:hover{border-color:var(--wine)}.mat b{display:block;font-family:var(--display);font-weight:500;font-size:1.15rem;line-height:1.25;margin:3px 0}
+.lector .texto{font-size:1.06rem;line-height:1.8;white-space:normal}.lector h2{font-family:var(--display)}
 .splash{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;background:radial-gradient(120% 70% at 100% 100%,#5C0F1E 0%,rgba(92,15,30,0) 60%),radial-gradient(90% 60% at 0% 100%,#4A2A1F 0%,rgba(74,42,31,0) 60%),#0B0807}
 .splash .logo{animation:aparecer 1.2s ease both}.splash .linea{width:120px;height:2px;background:linear-gradient(90deg,transparent,var(--brown-light),transparent);background-size:200% 100%;animation:brillo 1.6s linear infinite}
 @keyframes aparecer{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes brillo{from{background-position:200% 0}to{background-position:-200% 0}}
@@ -199,7 +203,7 @@ function abrir(html) { $("#dlgBody").innerHTML = html; $("#dlg").showModal(); }
 function cerrar() { $("#dlg").close(); }
 $("#dlg").addEventListener("click", e => { if (e.target.id === "dlg") cerrar(); });
 
-const TIPOS = { audio: ["♪", "Audio"], video: ["▶", "Vídeo"], pdf: ["❏", "PDF"], link: ["↗", "Enlace"], mensaje: ["✉", "Mensaje"], alimento: ["❦", "Alimentación"] };
+const TIPOS = { audio: ["♪", "Audio"], video: ["▶", "Vídeo"], pdf: ["❏", "PDF"], link: ["↗", "Enlace"], mensaje: ["✉", "Mensaje"], alimento: ["❦", "Alimentación"], lectura: ["❧", "Lectura"] };
 const PRACT = { respiracion: "Respiración", meditacion: "Meditación", manana: "Rutina de mañana", tarea: "Tarea" };
 const SENTIR = ["En calma", "Ligera", "Presente", "Agradecida", "Cansada", "Inquieta", "Triste", "Removida"];
 const MOODS = ["😔", "😕", "😐", "🙂", "😊"];
@@ -453,8 +457,11 @@ function pantallaEspera() {
   ${!("bienvenida" in S.perfil) ? "" : S.perfil.bienvenida ? `<div class="card"><p class="eyebrow">Gracias</p><p>Ya recibí lo que me contaste. Con eso prepararé tu ruta.</p></div>` : `<div class="card"><p class="eyebrow">Mientras tanto</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>`}
   ${S.perfil.estado === "pausada" ? `<p class="small">Tu espacio está en pausa por ahora.</p>` : ""}
   <p class="small" style="text-align:center">Esta pantalla se actualiza sola${S.perfil.telefono ? " y te avisaremos por WhatsApp" : ""}. Puedes cerrarla y volver cuando quieras.</p>
-  <button class="btn line" id="re">Volver a comprobar</button>${botonInstalarLogin()}</main>${pie()}</div>`;
+  <button class="btn line" id="re">Volver a comprobar</button>${botonInstalarLogin()}<div id="espBib"></div></main>${pie()}</div>`;
   $("#out").onclick = salir; $("#re").onclick = iniciar; enlazarBienvenida(pantallaEspera); enlazarInstalar();
+  sb.from("materiales").select("*").eq("publico", true).order("orden").order("creado", { ascending: false }).then(r => { CD_BIB = r.data || []; const c = $("#espBib"); if (!c || !CD_BIB.length) return;
+    c.innerHTML = `<div class="card brown" style="margin-top:6px"><p class="eyebrow">Mientras tanto</p><h3 style="font-family:var(--display)">Empieza a explorar tu biblioteca</h3><p class="small">Lecturas y audios del Dr. Adam, ya disponibles para ti.</p></div><div class="bibgrid">${CD_BIB.map(tarjetaMat).join("")}</div>`;
+    enlazarBiblioteca(c); }, () => {});
   clearInterval(window._esp); window._esp = setInterval(async () => { if (!$("#re")) return clearInterval(window._esp); if (document.hidden) return;
     const { data } = await sb.from("perfiles").select("estado").eq("id", S.user.id).maybeSingle(); if (data?.estado === "activa") { clearInterval(window._esp); toast("¡Tu espacio ya está listo!"); iniciar(); } }, 20000);
 }
@@ -482,7 +489,7 @@ function emergencia() {
 }
 
 /* ============ Vista clienta ============ */
-const CTABS = [["inicio", "Inicio", "⌂"], ["ruta", "Ruta", "✦"], ["practicas", "Prácticas", "◎"], ["canal", "Canal", "✉\uFE0E"], ["sesiones", "Sesiones", "◷"], ["diario", "Diario", "✎"]];
+const CTABS = [["inicio", "Inicio", "⌂"], ["ruta", "Ruta", "✦"], ["practicas", "Prácticas", "◎"], ["canal", "Canal", "✉\uFE0E"], ["biblioteca", "Biblioteca", "❧"], ["diario", "Diario", "✎"]];
 let CD = {};
 async function cargarClienta() {
   const id = S.como?.id || S.user.id;
@@ -499,6 +506,7 @@ async function cargarClienta() {
     q(sb.from("motivacion").select("*").or(`clienta_id.is.null,clienta_id.eq.${id}`).lte("dia", hoy()).order("dia", { ascending: false }).limit(15))
   ]);
   const tms = ordenTemas(temas).map(t => t.abre && t.abre > hoy() ? { ...t, _futuro: true } : t.abre && t.estado === "esperando" ? { ...t, estado: "abriendo" } : t);
+  CD_BIB = await sb.from("materiales").select("*").eq("publico", true).order("orden").order("creado", { ascending: false }).then(r => r.data || [], () => []);
   CD = { temas: tms, ses, rec, recs, pr: ordenPr(pr), regs, an, notas, com, mot: mot.find(x => (x.tipo || "frase") === "frase"), preg: mot.find(x => x.tipo === "pregunta") };
 }
 async function vistaClienta() {
@@ -528,16 +536,16 @@ function mostrarTour(i = 0) {
   $("#tourSig").onclick = () => ult ? fin() : mostrarTour(i + 1); if ($("#tourSal")) $("#tourSal").onclick = fin;
 }
 function pintarClienta(mantener) {
-  const y = window.scrollY; const m = $("#cm"); const f = { inicio: cInicio, ruta: cRuta, practicas: cPracticas, canal: cCanal, sesiones: cSesiones, diario: cDiario }[S.tab] || cInicio;
+  const y = window.scrollY; const m = $("#cm"); const f = { inicio: cInicio, ruta: cRuta, practicas: cPracticas, canal: cCanal, sesiones: cSesiones, biblioteca: cBiblioteca, diario: cDiario }[S.tab] || cInicio;
   m.innerHTML = f(); enlazarClienta(m); ajustarPlayer(); window.scrollTo({ top: mantener ? y : 0 });
 }
 const proxima = () => CD.ses.filter(s => s.estado === "programada" && new Date(s.fecha) > Date.now() - 2 * 36e5).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))[0];
 function tarjetaSesion(s) {
-  if (!s) return `<div class="card"><p class="eyebrow">Próxima sesión</p><p class="small">Aún no hay una sesión en agenda. El Dr. Adam te la programará aquí.</p></div>`;
+  if (!s) return `<div class="card"><p class="eyebrow">Próxima sesión</p><p class="small">Aún no hay una sesión en agenda. El Dr. Adam te la programará aquí.</p>${CD.ses.length && S.tab !== "sesiones" ? `<button class="link small" data-go="sesiones" style="align-self:flex-start">Ver mis sesiones y sus comentarios</button>` : ""}</div>`;
   return `<div class="card dark"><p class="eyebrow">Próxima sesión</p><h3 style="text-transform:capitalize">${esc(fFecha(s.fecha))}</h3>
   <p>${esc(fHora(s.fecha))}${s.lugar ? " · " + esc(s.lugar) : ""}</p>
   ${safeUrl(s.enlace) ? `<a class="btn light" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${safeUrl(s.enlace)}">Entrar a la sesión</a>` : ""}
-  <button class="btn line" style="color:#fff;border-color:rgba(255,255,255,.5)" data-nota="${s.id}">${s.nota_clienta ? "Editar cómo llego" : "Contarle cómo llego"}</button></div>`;
+  <button class="btn line" style="color:#fff;border-color:rgba(255,255,255,.5)" data-nota="${s.id}">${s.nota_clienta ? "Editar cómo llego" : "Contarle cómo llego"}</button>${S.tab !== "sesiones" ? `<button class="link small" data-go="sesiones" style="color:#fff;align-self:flex-start">Ver todas mis sesiones</button>` : ""}</div>`;
 }
 function respuestaAnimo(n) {
   const fav = CD.rec.some(r => r.favorito) || CD.pr.some(p => p.favorito);
@@ -625,6 +633,40 @@ function cPracticas() {
     <form id="fCom" class="stack"><input name="t" placeholder="¿Qué comiste hoy? (solo si quieres)" required><select name="s"><option value="">¿Cómo te sentó?</option>${SENTIR.map(s => `<option>${s}</option>`).join("")}</select><button class="btn line sm">Guardar</button></form>
     ${CD.com.slice(0, 5).map(c => `<p class="small">${esc(fCorta(c.dia))} · ${esc(c.texto)}${c.sentir ? " · " + esc(c.sentir) : ""}</p>`).join("")}
   </div>`;
+}
+let CD_BIB = [];
+const nombreTipo = t => (TIPOS[t] || ["•", t])[1];
+function tarjetaMat(m) {
+  const nuevo = Date.now() - new Date(m.creado) < 7 * 864e5;
+  const prev = (m.texto || "").replace(/\s+/g, " ").trim();
+  return `<button class="mat" data-mat="${m.id}"><span class="ic ${m.tipo === "lectura" ? "brown" : m.tipo === "audio" ? "wine" : ""}">${(TIPOS[m.tipo] || ["•"])[0]}</span><span class="grow"><span class="small">${m.categoria ? esc(m.categoria) + " · " : ""}${esc(nombreTipo(m.tipo))}${nuevo ? ` · <b style="display:inline;font-family:var(--body);font-size:.85rem;color:var(--wine)">Nuevo</b>` : ""}</span><b>${esc(m.titulo)}</b>${prev ? `<span class="small">${esc(prev.length > 95 ? prev.slice(0, 95).replace(/\s+\S*$/, "") + "…" : prev)}</span>` : ""}</span></button>`;
+}
+function cBiblioteca() {
+  const L = CD_BIB;
+  if (!L.length) return `<div class="card brown"><p class="eyebrow">Tu biblioteca</p><p>Muy pronto encontrarás aquí lecturas, audios y vídeos preparados por el Dr. Adam para acompañarte.</p></div>`;
+  const cats = [...new Set(L.map(m => m.categoria).filter(Boolean))]; const sel = cats.includes(S.bcat) ? S.bcat : "todo";
+  const lista = sel === "todo" ? L : L.filter(m => m.categoria === sel);
+  return `<div class="card brown"><p class="eyebrow">Tu biblioteca</p><h2 style="font-family:var(--display)">Para leer, escuchar y volver cuando quieras</h2><p class="small">Lo que el Dr. Adam ha preparado para acompañarte. Sin orden y sin prisa.</p></div>
+  ${cats.length > 1 ? `<div class="chips"><button class="tab" data-bcat="todo" aria-selected="${sel === "todo"}">Todo</button>${cats.map(c => `<button class="tab" data-bcat="${esc(c)}" aria-selected="${sel === c}">${esc(c)}</button>`).join("")}</div>` : ""}
+  <div class="bibgrid">${lista.map(tarjetaMat).join("")}</div>`;
+}
+async function abrirMaterial(m) {
+  const yt = !m.archivo && ytId(m.url);
+  const extra = `<button class="btn line" data-sobre="${m.id}">Escribir en mi diario sobre esto</button><button class="link" onclick="cerrar()" style="align-self:center">Cerrar</button>`;
+  const cab = `<p class="eyebrow">${m.categoria ? esc(m.categoria) + " · " : ""}${esc(nombreTipo(m.tipo))}</p><h2>${esc(m.titulo)}</h2>`;
+  const enlazar = () => { const b = document.querySelector("[data-sobre]"); if (b) b.onclick = () => { cerrar(); if (!S.perfil || S.perfil.estado !== "activa" || S.como) return; S.tab = "diario"; vistaClienta().then(() => { const t = $("#fNota")?.t; if (t) { t.value = `Sobre «${m.titulo}»:\n\n`; t.focus(); t.scrollIntoView({ block: "center" }); } }); }; if (!S.perfil || S.perfil.estado !== "activa") b?.remove(); };
+  if (yt) { abrir(`<div class="card lector">${cab}<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0" title="${esc(m.titulo)}"></iframe></div>${m.texto ? `<div class="texto">${nl(m.texto)}</div>` : ""}${extra}</div>`); return enlazar(); }
+  if (!m.archivo && !safeUrl(m.url)) { abrir(`<div class="card lector">${cab}<div class="texto">${nl(m.texto || "")}</div>${extra}</div>`); return enlazar(); }
+  const win = m.archivo && m.tipo === "pdf" ? window.open("", "_blank") : null;
+  let url = m.url;
+  if (m.archivo) { const { data } = await sb.storage.from("recursos").createSignedUrl(m.archivo, 3600); url = data?.signedUrl; if (!url) { win?.close(); return toast("No se pudo abrir"); } }
+  if (m.tipo === "audio" && m.archivo) { reproducir(m.titulo, url); if (m.texto) { abrir(`<div class="card lector">${cab}<div class="texto">${nl(m.texto)}</div><p class="small">El audio está sonando abajo.</p>${extra}</div>`); enlazar(); } return; }
+  if (m.tipo === "video" && m.archivo) { abrir(`<div class="card lector">${cab}<video controls playsinline autoplay src="${esc(url)}" style="width:100%;border-radius:12px"></video>${m.texto ? `<div class="texto">${nl(m.texto)}</div>` : ""}${extra}</div>`); return enlazar(); }
+  if (win) win.location = url; else window.open(url, "_blank", "noopener");
+}
+function enlazarBiblioteca(m) {
+  m.querySelectorAll("[data-bcat]").forEach(b => b.onclick = () => { S.bcat = b.dataset.bcat; pintarClienta(true); });
+  m.querySelectorAll("[data-mat]").forEach(b => b.onclick = () => abrirMaterial(CD_BIB.find(x => x.id === b.dataset.mat)));
 }
 function cCanal() {
   const favs = CD.rec.filter(r => r.favorito), favp = CD.pr.filter(p => p.favorito);
@@ -734,7 +776,7 @@ function enlazarClienta(m) {
   m.querySelectorAll("[data-resp]").forEach(b => b.onclick = () => { const r = CD.rec.find(x => x.id === b.dataset.resp);
     abrir(`<div class="card"><h3>Decirle algo al Dr. Adam</h3><p class="small">Sobre «${esc(r.titulo)}». Lo leerá en su panel.</p><form id="fResp" class="stack"><textarea name="t" required placeholder="Qué te hizo sentir, qué te quedó, una duda...">${esc(r.respuesta || "")}</textarea><button class="btn">Enviar</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
     $("#fResp").onsubmit = async e => { e.preventDefault(); cerrar(); await responder(r.id, e.target.t.value.trim()); }; });
-  enlazarVoz(); enlazarAvisos(m);
+  enlazarVoz(); enlazarAvisos(m); enlazarBiblioteca(m);
   m.querySelectorAll("[data-voz]").forEach(b => b.onclick = () => reproducirVoz(CD.notas.find(x => x.id === b.dataset.voz), $("#vz-" + b.dataset.voz)));
   const up = $("#usarPreg"); if (up) up.onclick = () => { const t = $("#fNota")?.t; if (!t) return; if (!t.value.trim()) t.value = `«${preguntaHoy()}»\n\n`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ behavior: "smooth", block: "center" }); };
   m.querySelectorAll("[data-mood]").forEach(b => b.onclick = async () => {
@@ -921,7 +963,7 @@ async function enviarMaterial(m, ids) {
   const filas = [];
   for (const id of ids) { let archivo = "";
     if (m.archivo) { const dest = `${id}/${Date.now()}-${m.archivo.split("/").pop()}`; const cp = await sb.storage.from("recursos").copy(m.archivo, dest); if (cp.error) { toast("No se pudo copiar el archivo"); throw cp.error; } archivo = dest; }
-    filas.push({ clienta_id: id, tipo: m.tipo, titulo: m.titulo, texto: m.texto || "", url: m.url || "", archivo }); }
+    filas.push({ clienta_id: id, tipo: m.tipo === "lectura" ? "mensaje" : m.tipo, titulo: m.titulo, texto: m.texto || "", url: m.url || "", archivo }); }
   await q(sb.from("recursos").insert(filas));
 }
 function dEnviar() {
@@ -1050,10 +1092,12 @@ function aBiblioteca() {
   ${b.descripcion ? `<p class="small">${esc(b.descripcion.slice(0, 140))}${b.descripcion.length > 140 ? "…" : ""}</p>` : ""}<span class="small">${(b.practicas || []).length} prácticas${b.enlace ? " · con audio/enlace" : ""}</span>
   <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edb="${b.id}">Editar</button><button class="link small" data-borb="${b.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay temas. Crea el primero a la izquierda.</p>`}</div></div></div>
   <div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su «Enviar» o desde «Enviar a varias». Si marcas uno como <b>bienvenida</b>, le llegará solo a cada persona nueva cuando abras su espacio.</p>
-  <form id="fMat" class="stack"><select name="tipo"><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
-  <input name="t" placeholder="Título" required><textarea name="x" placeholder="Mensaje que lo acompaña (opcional)" style="background:rgba(255,255,255,.95)"></textarea><input name="u" type="url" placeholder="Enlace https://... (opcional)">
-  <label style="color:#fff">O sube un archivo (máx. 50 MB)<input name="a" type="file" accept="audio/*,video/*,application/pdf,image/*" style="background:#fff"></label><button class="btn light">Guardar material</button></form></div></div>
-  <div class="stack"><div class="card"><p class="eyebrow">Tus materiales</p>${AD.mat?.length ? AD.mat.map(m => `<div class="item"><div class="ic ${m.tipo === "audio" ? "wine" : m.tipo === "alimento" ? "brown" : ""}">${(TIPOS[m.tipo] || ["•"])[0]}</div><div class="grow stack" style="gap:4px"><b>${esc(m.titulo)}</b><span class="small">${esc((TIPOS[m.tipo] || ["", m.tipo])[1])}${m.archivo ? " · archivo" : m.url ? " · enlace" : ""}</span>${m.texto ? `<p class="small">${esc(m.texto.slice(0, 140))}</p>` : ""}<div class="row" style="justify-content:flex-start">${S.ajustes.bienvenida_material === m.id ? `<span class="pill wine">Bienvenida automática</span><button class="link small" data-bienv="">Quitar</button>` : "bienvenida_material" in S.ajustes ? `<button class="btn sm line" data-bienv="${m.id}">Usar como bienvenida</button>` : ""}<button class="link small" data-bormat="${m.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay materiales.</p>`}</div></div></div>`;
+  <form id="fMat" class="stack"><select name="tipo"><option value="lectura">Lectura (texto para leer)</option><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
+  <input name="t" placeholder="Título" required><input name="cat" list="cats" placeholder="Categoría, p. ej. «Amor propio», «Calma», «Límites»"><datalist id="cats">${[...new Set((AD.mat || []).map(m => m.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+  <textarea name="x" placeholder="Si es una lectura, escribe aquí el texto completo. Si no, un mensaje que lo acompañe (opcional)" style="background:rgba(255,255,255,.95);min-height:140px"></textarea><input name="u" type="url" placeholder="Enlace https://... (YouTube, Spotify, Drive… opcional)">
+  <label style="color:#fff">O sube un archivo (máx. 50 MB)<input name="a" type="file" accept="audio/*,video/*,application/pdf,image/*" style="background:#fff"></label>
+  <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="pub" checked style="width:auto"> Que todas lo vean en su Biblioteca</label><button class="btn light">Guardar material</button></form></div></div>
+  <div class="stack"><div class="card"><p class="eyebrow">Tus materiales</p><p class="small">Los marcados «En su Biblioteca» los ven todas desde que crean su cuenta.</p>${AD.mat?.length ? AD.mat.map(m => `<div class="item"><div class="ic ${m.tipo === "audio" ? "wine" : m.tipo === "alimento" ? "brown" : ""}">${(TIPOS[m.tipo] || ["•"])[0]}</div><div class="grow stack" style="gap:4px"><b>${esc(m.titulo)}</b><span class="small">${esc((TIPOS[m.tipo] || ["", m.tipo])[1])}${m.categoria ? " · " + esc(m.categoria) : ""}${m.archivo ? " · archivo" : m.url ? " · enlace" : ""}</span>${m.publico ? `<div><span class="pill wine">En su Biblioteca</span></div>` : ""}${m.texto ? `<p class="small">${esc(m.texto.slice(0, 140))}</p>` : ""}<div class="row" style="justify-content:flex-start">${S.ajustes.bienvenida_material === m.id ? `<span class="pill wine">Bienvenida automática</span><button class="link small" data-bienv="">Quitar</button>` : "bienvenida_material" in S.ajustes ? `<button class="btn sm line" data-bienv="${m.id}">Usar como bienvenida</button>` : ""}<button class="btn sm black" data-edmat="${m.id}">Editar</button><button class="link small" data-bormat="${m.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay materiales.</p>`}</div></div></div>`;
   const prs = $("#prs");
   const bindQuitar = () => prs.querySelectorAll("[data-quitarp]").forEach(b => b.onclick = () => b.closest(".prow").remove());
   $("#addP").onclick = () => { prs.insertAdjacentHTML("beforeend", filaPractica()); bindQuitar(); };
@@ -1063,14 +1107,19 @@ function aBiblioteca() {
   am.querySelectorAll("[data-borb]").forEach(b => b.onclick = async () => { if (!confirm("¿Eliminar este tema de tu biblioteca? (No se quita de las rutas donde ya lo asignaste)")) return; await q(sb.from("biblioteca").delete().eq("id", b.dataset.borb)); await cargarAdam(); aBiblioteca(); });
   $("#fMat").onsubmit = async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button"); b.disabled = true;
     try { const file = f.a.files[0]; let archivo = "";
-      if (!file && !f.u.value.trim() && !f.x.value.trim()) return toast("Añade un enlace, un archivo o un mensaje");
+      if (!file && !f.u.value.trim() && !f.x.value.trim()) return toast(f.tipo.value === "lectura" ? "Escribe el texto de la lectura" : "Añade un enlace, un archivo o un mensaje");
       if (file) { if (file.size > 50 * 1024 * 1024) return toast("El archivo pasa de 50 MB. Usa un enlace.");
         toast("Subiendo archivo…"); archivo = `biblioteca/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
         const up = await sb.storage.from("recursos").upload(archivo, file, { contentType: file.type }); if (up.error) return toast("No se pudo subir el archivo"); }
-      await q(sb.from("materiales").insert({ tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo }));
-      toast("Guardado en tu biblioteca"); await cargarAdam(); aBiblioteca();
+      await q(sb.from("materiales").insert({ tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo, ...("publico" in (AD.mat[0] || { publico: 1 }) ? { publico: f.pub.checked, categoria: f.cat.value.trim() } : {}) }));
+      toast(f.pub.checked ? "Publicado en la Biblioteca de todas" : "Guardado en tu biblioteca"); await cargarAdam(); aBiblioteca();
     } finally { b.disabled = false; } };
   am.querySelectorAll("[data-bienv]").forEach(b => b.onclick = async () => { const v = b.dataset.bienv || null; await q(sb.from("ajustes").update({ bienvenida_material: v }).eq("id", 1)); S.ajustes.bienvenida_material = v; toast(v ? "Se enviará a cada persona nueva" : "Bienvenida automática quitada"); aBiblioteca(); });
+  am.querySelectorAll("[data-edmat]").forEach(b => b.onclick = () => { const m = AD.mat.find(x => x.id === b.dataset.edmat); const tienePub = "publico" in m;
+    abrir(`<div class="card"><h3>Editar material</h3><form id="fEm" class="stack"><input name="t" required value="${esc(m.titulo)}">${tienePub ? `<input name="cat" list="cats2" placeholder="Categoría" value="${esc(m.categoria || "")}"><datalist id="cats2">${[...new Set(AD.mat.map(x => x.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>` : ""}
+    <textarea name="x" style="min-height:220px">${esc(m.texto || "")}</textarea><input name="u" type="url" placeholder="Enlace (opcional)" value="${esc(m.url || "")}">
+    ${tienePub ? `<label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="pub" ${m.publico ? "checked" : ""} style="width:auto"> Que todas lo vean en su Biblioteca</label>` : ""}<button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#fEm").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("materiales").update({ titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), ...(tienePub ? { categoria: f.cat.value.trim(), publico: f.pub.checked } : {}) }).eq("id", m.id)); cerrar(); toast("Guardado"); await cargarAdam(); aBiblioteca(); }; });
   am.querySelectorAll("[data-bormat]").forEach(b => b.onclick = async () => { const m = AD.mat.find(x => x.id === b.dataset.bormat); if (!confirm("¿Eliminar este material de tu biblioteca? (A quienes ya se lo enviaste lo siguen teniendo)")) return;
     if (m.archivo) await sb.storage.from("recursos").remove([m.archivo]); await q(sb.from("materiales").delete().eq("id", m.id)); await cargarAdam(); aBiblioteca(); });
   $("#fBib").onsubmit = async ev => { ev.preventDefault(); const f = ev.target;
