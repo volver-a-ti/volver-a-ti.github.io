@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#0B0807">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Volver a Ti">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <title>Volver a Ti</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -185,6 +188,53 @@ function cabecera(hello, derecha = "", izquierda = "") {
 }
 const pie = () => `<div class="foot">VOLVER A TI · DR. ADAM ARÉVALO</div>`;
 
+/* ============ Instalar en el móvil ============ */
+let promptInstalar = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar = e; });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function tarjetaInstalar() {
+  let oculto = false; try { oculto = localStorage.getItem("vat_inst_oculto") === "1"; } catch (_) {}
+  if (instalada() || oculto) return "";
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<div class="card brown" id="cInst"><p class="eyebrow">Tenla siempre a mano</p><p>Pon Volver a Ti en la pantalla de inicio de tu móvil, como una app más.</p>
+  ${ios ? `<p class="small">En Safari pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba) y luego <b>«Añadir a pantalla de inicio»</b>.</p>`
+    : promptInstalar ? `<button class="btn light" id="btnInst">Añadir a mi pantalla de inicio</button>`
+    : `<p class="small">En el menú del navegador (los tres puntos) elige <b>«Añadir a pantalla de inicio»</b> o <b>«Instalar app»</b>.</p>`}
+  <button class="link small" id="ocInst" style="color:#fff;align-self:flex-start">Ahora no</button></div>`;
+}
+function enlazarInstalar() {
+  const b = $("#btnInst"); if (b) b.onclick = async () => { promptInstalar.prompt(); await promptInstalar.userChoice.catch(() => {}); promptInstalar = null; $("#cInst")?.remove(); };
+  const o = $("#ocInst"); if (o) o.onclick = () => { try { localStorage.setItem("vat_inst_oculto", "1"); } catch (_) {} $("#cInst")?.remove(); };
+}
+
+/* ============ PIN ============ */
+const clavePin = () => "vat_pin_" + (S.user?.id || "");
+const leerPin = () => { try { return localStorage.getItem(clavePin()); } catch (_) { return null; } };
+async function hashPin(pin) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin + "|" + S.user.id)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+let desbloqueada = false, ocultaDesde = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { ocultaDesde = Date.now(); return; }
+  if (leerPin() && desbloqueada && ocultaDesde && Date.now() - ocultaDesde > 5 * 60 * 1000) { desbloqueada = false; pantallaPin(); }
+});
+function pantallaPin() {
+  root.innerHTML = `<div class="app">${cabecera("Tu espacio está protegido.")}<main><div class="auth stack"><div class="card"><h2>Escribe tu PIN</h2>
+  <form id="fPin" class="stack"><input name="p" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required style="font-size:1.6rem;letter-spacing:.5em;text-align:center"><button class="btn full">Entrar</button></form>
+  <button class="link small" id="olvPin" style="align-self:center">Olvidé mi PIN</button></div></div></main>${pie()}</div>`;
+  const inp = $("#fPin").p; setTimeout(() => inp.focus(), 50);
+  $("#fPin").onsubmit = async e => { e.preventDefault(); if (await hashPin(inp.value) === leerPin()) { desbloqueada = true; iniciar(); } else { inp.value = ""; toast("PIN incorrecto"); } };
+  $("#olvPin").onclick = async () => { if (!confirm("Para quitar el PIN tendrás que entrar de nuevo con tu correo y contraseña. ¿Seguimos?")) return; try { localStorage.removeItem(clavePin()); } catch (_) {} salir(); };
+}
+function tarjetaPin() {
+  const tiene = !!leerPin();
+  return `<div class="card"><p class="eyebrow">Proteger mi espacio</p><p class="small">${tiene ? "Tu espacio pide un PIN al abrirlo en este móvil." : "Si compartes el móvil, pon un PIN de 4 a 6 números. Se pedirá al abrir la app en este dispositivo."}</p>
+  ${tiene ? `<button class="btn line sm" id="quitarPin" style="align-self:flex-start">Quitar PIN</button>` : `<form id="fNuevoPin" class="row" style="flex-wrap:nowrap"><input name="p" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="Nuevo PIN" required autocomplete="new-password"><button class="btn sm">Guardar</button></form>`}</div>`;
+}
+function enlazarPin() {
+  const f = $("#fNuevoPin"); if (f) f.onsubmit = async e => { e.preventDefault(); if (!/^\d{4,6}$/.test(f.p.value)) return toast("Usa de 4 a 6 números"); try { localStorage.setItem(clavePin(), await hashPin(f.p.value)); } catch (_) { return toast("No se pudo guardar en este navegador"); } desbloqueada = true; toast("PIN guardado"); pintarClienta(); };
+  const q2 = $("#quitarPin"); if (q2) q2.onclick = () => { try { localStorage.removeItem(clavePin()); } catch (_) {} toast("PIN quitado"); pintarClienta(); };
+}
+
 /* ============ Acceso ============ */
 function pantallaAcceso(modo = "entrar") {
   const reg = modo === "registro";
@@ -222,6 +272,7 @@ function pantallaAcceso(modo = "entrar") {
       } else {
         const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pass.value });
         if (error) throw error;
+        desbloqueada = true;
       }
       iniciar();
     } catch (err) {
@@ -243,6 +294,7 @@ async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return pantallaAcceso();
   S.user = session.user;
+  if (leerPin() && !desbloqueada) return pantallaPin();
   const [adm, perfil, aj] = await Promise.all([
     sb.from("admins").select("user_id").eq("user_id", S.user.id).maybeSingle(),
     sb.from("perfiles").select("*").eq("id", S.user.id).maybeSingle(),
@@ -340,7 +392,7 @@ function cInicio() {
   const hechasHoy = CD.regs.filter(r => r.dia === hoy()).length;
   const ultimo = CD.an[0]; const vuelta = ultimo && (Date.now() - new Date(ultimo.dia)) > 4 * 864e5;
   const tema = CD.temas.find(t => t.estado === "abriendo");
-  return `
+  return `${S.como ? "" : tarjetaInstalar()}
   ${vuelta ? `<div class="card brown"><p>Me alegra verte de vuelta. Aquí todo te sigue esperando, sin prisa.</p></div>` : ""}
   ${CD.mot ? `<div class="card wine"><p class="eyebrow">Para ti, hoy</p><p class="quote">${nl(CD.mot.texto)}</p><p class="small">Dr. Adam Arévalo</p></div>` : ""}
   <div class="card dark"><p class="eyebrow">¿Cómo estás hoy?</p>
@@ -403,7 +455,7 @@ function cSesiones() {
   ${s.tarea ? `<p class="small" style="color:var(--ink)"><b>Para llevar contigo:</b> ${nl(s.tarea)}</p>` : ""}</div></div>`).join("") : `<p class="small">Aquí verás tus sesiones con los comentarios del Dr. Adam.</p>`}</div>`;
 }
 function cDiario() {
-  return `<div class="card"><p class="eyebrow">Mi diario</p><form id="fNota" class="stack"><textarea name="t" placeholder="Escribe lo que quieras..." required></textarea>
+  return `${S.como ? "" : tarjetaPin()}<div class="card"><p class="eyebrow">Mi diario</p><form id="fNota" class="stack"><textarea name="t" placeholder="Escribe lo que quieras..." required></textarea>
   <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c" checked style="width:auto"> Compartir con el Dr. Adam</label><button class="btn">Guardar</button></form></div>
   <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p><button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>`;
 }
@@ -420,6 +472,7 @@ async function abrirRecurso(r, cont) {
   else window.open(url, "_blank", "noopener");
 }
 function enlazarClienta(m) {
+  enlazarInstalar(); enlazarPin();
   if (S.como) {
     const bloquear = e => { if (e.type === "submit" || e.target.closest("[data-mood],[data-pr],[data-sentir],[data-rec],[data-nota],[data-bornota]")) { e.preventDefault(); e.stopPropagation(); toast("Vista previa: aquí no se guarda nada"); } };
     m.addEventListener("click", bloquear, true); m.addEventListener("submit", bloquear, true);
