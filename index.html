@@ -325,7 +325,7 @@ function cInicio() {
     <input id="palabra" placeholder="Una palabra para hoy (opcional)" value="${esc(a?.palabra || "")}" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);color:#fff">
   </div>
   ${tarjetaSesion(proxima())}
-  ${tema ? `<div class="card"><p class="eyebrow">Se está abriendo ahora</p><h3>${esc(tema.titulo)}</h3>${tema.descripcion ? `<p class="small">${nl(tema.descripcion)}</p>` : ""}<button class="link" data-go="ruta">Ver mi ruta</button></div>` : ""}
+  ${tema ? `<div class="card"><p class="eyebrow">Se está abriendo ahora</p><h3>${esc(tema.titulo)}</h3>${tema.descripcion ? `<p class="small">${nl(tema.descripcion.length > 220 ? tema.descripcion.slice(0, 220).replace(/\s+\S*$/, "") + "…" : tema.descripcion)}</p>` : ""}<button class="link" data-go="ruta" style="align-self:flex-start">${(tema.descripcion || "").length > 220 ? "Seguir leyendo en mi ruta" : "Ver mi ruta"}</button></div>` : ""}
   <div class="card"><div class="row"><p class="eyebrow">Prácticas de hoy</p><span class="small">${hechasHoy} hechas</span></div>
     ${prHoy().length ? prHoy().slice(0, 3).map(checkPractica).join("") + (prHoy().length > 3 || prAntes().length ? `<button class="link" data-go="practicas">Ver todas</button>` : "") : CD.pr.length ? `<p class="small">Hoy no hay nada nuevo. Si quieres, retoma alguna anterior.</p><button class="link" data-go="practicas">Ver mis prácticas</button>` : `<p class="small">Cuando el Dr. Adam te envíe prácticas, aparecerán aquí.</p>`}
     ${prLuego().some(p => p.desde === sumarDias(hoy(), 1)) ? `<p class="small" style="color:var(--wine);font-weight:600">Mañana se abre algo nuevo para ti.</p>` : ""}</div>
@@ -384,8 +384,11 @@ function cDiario() {
   <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c" checked style="width:auto"> Compartir con el Dr. Adam</label><button class="btn">Guardar</button></form></div>
   <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p><button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>`;
 }
+const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/); return m ? m[1] : ""; };
 async function abrirRecurso(r, cont) {
   let url = safeUrl(r.url) ? r.url : "";
+  const yt = !r.archivo && ytId(url);
+  if (yt) { if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; } cont.innerHTML = `<div style="position:relative;padding-top:56.25%;margin-top:6px;border-radius:12px;overflow:hidden;background:#000"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0" title="${esc(r.titulo)}"></iframe></div>`; return; }
   if (r.archivo) { const { data } = await sb.storage.from("recursos").createSignedUrl(r.archivo, 3600); url = data?.signedUrl || ""; }
   if (!url) return toast("No se pudo abrir");
   if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; }
