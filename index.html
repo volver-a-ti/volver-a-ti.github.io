@@ -117,6 +117,10 @@ dialog::backdrop{background:rgba(11,8,7,.7)}
 dialog .card{border:0}
 .foot{text-align:center;color:var(--muted);font-size:.74rem;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);letter-spacing:.08em}
 .hidden{display:none!important}
+.pwd{position:relative;display:block}.pwd input{padding-right:64px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--wine);font-weight:700;font-size:.78rem;cursor:pointer;padding:8px}
+.tour .pts{display:flex;gap:6px;justify-content:center}.tour .pts span{width:8px;height:8px;border-radius:50%;background:var(--line)}.tour .pts span.on{background:var(--wine)}
+.tour .big{font-size:2.4rem;text-align:center;color:var(--wine);font-family:var(--display)}
+.grab{display:flex;gap:10px;align-items:center}.rec{width:12px;height:12px;border-radius:50%;background:#E0485E;animation:lat 1s infinite}@keyframes lat{50%{opacity:.25}}
 .guia .paso{display:flex;gap:12px;align-items:flex-start}.guia .num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--wine);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
 .guia .en{display:inline-block;font-size:.72rem;color:var(--muted);font-style:italic}.guia .ico{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:7px;background:#fff;border:1px solid var(--line);margin:0 2px}
 .guia .ico svg{width:16px;height:16px;stroke:#0A84FF;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -289,15 +293,15 @@ function enlazarPin() {
 }
 
 /* ============ Acceso ============ */
-function pantallaAcceso(modo = "entrar") {
+function pantallaAcceso(modo = new URLSearchParams(location.search).has("nueva") ? "registro" : "entrar") {
   const reg = modo === "registro";
   root.innerHTML = `<div class="app">${cabecera("Tu espacio privado, solo para ti.")}
   <main><div class="auth stack">
-    <div class="card"><h2>${reg ? "Crear mi espacio" : "Entrar"}</h2>
+    <div class="card"><h2>${reg ? "Crear mi espacio" : "Entrar"}</h2>${reg ? `<p class="small">Este será tu espacio privado con el Dr. Adam Arévalo. Crea tu cuenta y él lo abrirá para ti.</p>` : ""}
       <form id="fAuth" class="stack">
         ${reg ? `<label>Tu nombre<input name="nombre" required autocomplete="given-name"></label><label>Tu WhatsApp (opcional, para avisarte cuando haya algo nuevo)<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Con código de país"></label>` : ""}
         <label>Correo<input name="email" type="email" required autocomplete="email"></label>
-        <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="${reg ? "new-password" : "current-password"}"></label>
+        <label>Contraseña<span class="pwd"><input name="pass" type="password" required minlength="8" autocomplete="${reg ? "new-password" : "current-password"}"><button type="button" class="ojo" id="ojo" aria-label="Mostrar contraseña">Ver</button></span></label>
         ${reg ? `<p class="small">Mínimo 8 caracteres. Guárdala bien: es la llave de tu espacio.</p>` : ""}
         <button class="btn full">${reg ? "Crear mi espacio" : "Entrar"}</button>
       </form>
@@ -308,6 +312,7 @@ function pantallaAcceso(modo = "entrar") {
     <p class="small" style="text-align:center;color:#999">Lo que escribes aquí solo lo ves tú y el Dr. Adam Arévalo.</p>
   </div></main>${pie()}</div>`;
   $("#sw").onclick = () => pantallaAcceso(reg ? "entrar" : "registro");
+  $("#ojo").onclick = () => { const i = $("#fAuth").pass, v = i.type === "password"; i.type = v ? "text" : "password"; $("#ojo").textContent = v ? "Ocultar" : "Ver"; $("#ojo").setAttribute("aria-label", v ? "Ocultar contraseña" : "Mostrar contraseña"); };
   enlazarInstalar();
   if ($("#olvido")) $("#olvido").onclick = async () => {
     const email = $("#fAuth").email.value.trim();
@@ -323,6 +328,7 @@ function pantallaAcceso(modo = "entrar") {
         const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pass.value, options: { data: { nombre: f.nombre.value.trim() } } });
         if (error) throw error;
         if (!data.session) { toast("Revisa tu correo para confirmar tu cuenta"); b.disabled = false; return; }
+        if (location.search) history.replaceState(null, "", location.pathname);
         const tel = (f.tel.value || "").replace(/[^\d]/g, ""); if (tel) await sb.from("perfiles").update({ telefono: tel }).eq("id", data.user.id);
       } else {
         const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pass.value });
@@ -392,8 +398,11 @@ function pantallaEspera() {
   <p>El Dr. Adam Arévalo abrirá tu espacio muy pronto. Cuando esté listo, al entrar verás tu ruta, tus prácticas y todo lo que te envíe.</p></div>
   ${!("bienvenida" in S.perfil) ? "" : S.perfil.bienvenida ? `<div class="card"><p class="eyebrow">Gracias</p><p>Ya recibí lo que me contaste. Con eso prepararé tu ruta.</p></div>` : `<div class="card"><p class="eyebrow">Mientras tanto</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>`}
   ${S.perfil.estado === "pausada" ? `<p class="small">Tu espacio está en pausa por ahora.</p>` : ""}
+  <p class="small" style="text-align:center">Esta pantalla se actualiza sola${S.perfil.telefono ? " y te avisaremos por WhatsApp" : ""}. Puedes cerrarla y volver cuando quieras.</p>
   <button class="btn line" id="re">Volver a comprobar</button>${botonInstalarLogin()}</main>${pie()}</div>`;
   $("#out").onclick = salir; $("#re").onclick = iniciar; enlazarBienvenida(pantallaEspera); enlazarInstalar();
+  clearInterval(window._esp); window._esp = setInterval(async () => { if (!$("#re")) return clearInterval(window._esp); if (document.hidden) return;
+    const { data } = await sb.from("perfiles").select("estado").eq("id", S.user.id).maybeSingle(); if (data?.estado === "activa") { clearInterval(window._esp); toast("¡Tu espacio ya está listo!"); iniciar(); } }, 20000);
 }
 
 /* ============ «Necesito hablar» (clienta) ============ */
@@ -441,15 +450,28 @@ async function cargarClienta() {
 async function vistaClienta() {
   await cargarClienta();
   const nuevos = CD.rec.filter(r => !r.visto).length;
+  const respNueva = CD.notas.some(n => n.respuesta_fecha && Date.now() - new Date(n.respuesta_fecha) < 3 * 864e5);
   const nombre = esc(((S.como || S.perfil).nombre || "").split(" ")[0]);
   root.innerHTML = `<div class="app con-bnav">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Hola, ${nombre}. Me alegra verte.` : "Me alegra verte.", `<button class="sos" id="sos">Necesito hablar</button>`, S.como ? "" : `<button class="ghost" id="out">Salir</button>`, "mini")}
   <main id="cm"></main>${pie()}
-  <nav class="bnav" role="tablist" aria-label="Secciones">${CTABS.map(([k, t, i]) => `<button role="tab" data-t="${k}" aria-selected="${S.tab === k}"><span class="i" aria-hidden="true">${i}</span>${t}${k === "canal" && nuevos ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav></div>`;
+  <nav class="bnav" role="tablist" aria-label="Secciones">${CTABS.map(([k, t, i]) => `<button role="tab" data-t="${k}" aria-selected="${S.tab === k}"><span class="i" aria-hidden="true">${i}</span>${t}${(k === "canal" && nuevos) || (k === "diario" && respNueva) ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav></div>`;
   if ($("#out")) $("#out").onclick = salir;
   $("#sos").onclick = () => S.como ? toast("Vista previa: aquí ella te escribiría que necesita hablar") : emergencia();
   if ($("#volverPanel")) $("#volverPanel").onclick = () => { S.como = null; S.tab = "inicio"; vistaAdam(); };
+  let vioTour = true; try { vioTour = !!localStorage.getItem("vat_tour_" + S.user.id); } catch (_) {}
+  if (!S.como && !vioTour) setTimeout(() => { if (!$("#dlg").open) mostrarTour(); }, 600);
   root.querySelectorAll(".bnav [data-t]").forEach(b => b.onclick = () => { S.tab = b.dataset.t; root.querySelectorAll(".bnav [data-t]").forEach(x => x.setAttribute("aria-selected", x === b)); pintarClienta(); });
   pintarClienta();
+}
+const TOUR = [["❦", "Bienvenida a tu espacio", "Aquí todo es privado: solo lo ves tú y el Dr. Adam. Cada día, empieza en <b>Inicio</b> contando cómo estás."],
+  ["✦", "Tu ruta y tus prácticas", "En <b>Ruta</b> se van abriendo temas pensados para ti, sin prisa y sin final. En <b>Prácticas</b> tienes lo de cada día: márcalas cuando las hagas."],
+  ["✉︎", "Siempre acompañada", "En <b>Canal</b> te llega lo que el Dr. Adam te envía. En <b>Diario</b> puedes escribirle o mandarle un audio. Y si sientes que necesitas hablar, toca <b>«Necesito hablar»</b>, arriba."]];
+function mostrarTour(i = 0) {
+  const [ic, t, x] = TOUR[i], ult = i === TOUR.length - 1;
+  abrir(`<div class="card tour"><p class="big">${ic}</p><h3 style="text-align:center">${t}</h3><p style="text-align:center">${x}</p><div class="pts">${TOUR.map((_, k) => `<span class="${k === i ? "on" : ""}"></span>`).join("")}</div>
+  <button class="btn" id="tourSig">${ult ? "Empezar" : "Siguiente"}</button>${ult ? "" : `<button class="link" id="tourSal" style="align-self:center">Saltar</button>`}</div>`);
+  const fin = () => { try { localStorage.setItem("vat_tour_" + S.user.id, "1"); } catch (_) {} cerrar(); };
+  $("#tourSig").onclick = () => ult ? fin() : mostrarTour(i + 1); if ($("#tourSal")) $("#tourSal").onclick = fin;
 }
 function pintarClienta(mantener) {
   const y = window.scrollY; const m = $("#cm"); const f = { inicio: cInicio, ruta: cRuta, practicas: cPracticas, canal: cCanal, sesiones: cSesiones, diario: cDiario }[S.tab] || cInicio;
@@ -472,6 +494,20 @@ function respuestaAnimo(n) {
   if (n === 3) return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p>Está bien estar así, a medio camino. ¿Te regalas unos minutos para ti?</p><div class="chips">${CD.pr.length ? b(`data-go="practicas"`, "Ver mi práctica de hoy") : ""}<button class="btn line sm" style="${linea}" data-go="diario">Escribir en mi diario</button></div></div>`;
   return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p>Qué bonito leerte así. Guarda este momento: ¿qué te hizo sentir bien hoy?</p><div class="chips">${b(`data-go="diario"`, "Escribirlo en mi diario")}</div></div>`;
 }
+function tarjetaHito() {
+  if (S.como || !S.perfil.creado) return "";
+  const d0 = new Date(S.perfil.creado), ah = new Date(); let m = (ah.getFullYear() - d0.getFullYear()) * 12 + ah.getMonth() - d0.getMonth(); if (ah.getDate() < d0.getDate()) m--;
+  if (m < 1) return ""; const an = new Date(d0); an.setMonth(d0.getMonth() + m); if ((ah - an) / 864e5 > 7) return "";
+  let visto = null; try { visto = localStorage.getItem("vat_hito_" + S.user.id); } catch (_) {} if (visto === String(m)) return "";
+  const txt = m === 1 ? "un mes" : m === 12 ? "un año" : m % 12 === 0 ? `${m / 12} años` : `${m} meses`;
+  const abiertos = CD.temas.filter(t => !t._futuro && t.estado !== "esperando").length;
+  const dias = new Set([...CD.regs.map(r => r.dia), ...CD.an.map(a => a.dia)]).size;
+  const palabras = [...new Set(CD.an.filter(a => a.palabra).map(a => a.palabra))].slice(0, 5);
+  return `<div class="card wine"><p class="eyebrow">Tu camino</p><h2 style="font-family:var(--display)">Hace ${txt} empezaste a volver a ti</h2>
+  <p>Gracias por regalarte este espacio. Mira lo que has recorrido:</p>
+  ${abiertos ? `<p>✦ ${abiertos} ${abiertos === 1 ? "puerta abierta" : "puertas abiertas"} en tu ruta</p>` : ""}${dias ? `<p>✦ ${dias} ${dias === 1 ? "día" : "días"} en los que volviste a ti este último mes</p>` : ""}${palabras.length ? `<p>✦ Tus palabras: ${palabras.map(w => `«${esc(w)}»`).join(" · ")}</p>` : ""}
+  <p class="quote" style="font-size:1.05rem">Cada paso cuenta, también los pequeños.</p><p class="small">Dr. Adam Arévalo</p><button class="btn light sm" data-hito="${m}" style="align-self:flex-start">Gracias 🤍</button></div>`;
+}
 function cInicio() {
   const a = CD.an.find(x => x.dia === hoy());
   const pend = CD.recs.filter(r => !r.hecho);
@@ -479,6 +515,7 @@ function cInicio() {
   const ultimo = CD.an[0]; const vuelta = ultimo && (Date.now() - new Date(ultimo.dia)) > 4 * 864e5;
   const tema = CD.temas.find(t => t.estado === "abriendo" && !t._futuro);
   return `${!S.como && !S.perfil.bienvenida && "bienvenida" in S.perfil ? `<div class="card"><p class="eyebrow">Antes de empezar</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>` : ""}
+  ${tarjetaHito()}
   ${vuelta ? `<div class="card brown"><p>Me alegra verte de vuelta. Aquí todo te sigue esperando, sin prisa.</p></div>` : ""}
   <div class="card dark"><p class="eyebrow">¿Cómo estás hoy?</p>
     <div class="moods">${MOODS.map((e, i) => `<button data-mood="${i + 1}" aria-pressed="${a?.nivel === i + 1}" aria-label="Ánimo ${i + 1} de 5">${e}</button>`).join("")}</div>
@@ -565,11 +602,40 @@ function cSesiones() {
 }
 const PREGUNTAS = ["¿Qué necesitas hoy de ti misma?", "¿Qué te hizo sentir en paz esta semana?", "¿Qué te dirías si fueras tu mejor amiga?", "¿Qué límite te gustaría cuidar hoy?", "¿Por qué tres cosas pequeñas das gracias hoy?", "¿Qué emoción te ha acompañado hoy y qué te quería decir?", "¿Qué estás lista para soltar?", "¿En qué momento de hoy te sentiste tú?", "¿Qué le dirías a la niña que fuiste?", "¿Qué pequeño gesto de cuidado puedes regalarte mañana?", "¿Qué parte de ti merece hoy más ternura?", "¿Qué te está enseñando este momento de tu vida?"];
 const preguntaHoy = () => CD.preg?.texto || PREGUNTAS[Math.floor(new Date(hoy() + "T12:00").getTime() / 864e5) % PREGUNTAS.length];
+async function reproducirVoz(n, cont) { const { data } = await sb.storage.from("recursos").createSignedUrl(n.audio, 3600); if (!data?.signedUrl) return toast("No se pudo abrir el audio"); cont.innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}" style="width:100%;margin-top:6px"></audio>`; }
+const puedeGrabar = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+function tarjetaVoz() {
+  if (S.como || !puedeGrabar()) return "";
+  return `<div class="card brown"><p class="eyebrow">Mándale un audio</p><p class="small">A veces es más fácil decirlo con tu voz. Solo lo escuchará el Dr. Adam (máximo 3 minutos).</p><div id="vozUI"><button class="btn light" id="vozGo">🎙 Grabar un audio</button></div></div>`;
+}
+function enlazarVoz() {
+  const go = $("#vozGo"); if (!go) return;
+  let rec, trozos = [], t0, tick, stream;
+  const ui = html => { $("#vozUI").innerHTML = html; };
+  const parar = () => { if (rec?.state === "recording") rec.stop(); clearInterval(tick); stream?.getTracks().forEach(t => t.stop()); };
+  go.onclick = async () => {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { return toast("Necesito permiso para usar el micrófono"); }
+    const tipo = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(t => MediaRecorder.isTypeSupported?.(t)) || "";
+    rec = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined); trozos = [];
+    rec.ondataavailable = e => e.data.size && trozos.push(e.data);
+    rec.onstop = () => { const blob = new Blob(trozos, { type: rec.mimeType || "audio/mp4" }); const url = URL.createObjectURL(blob);
+      ui(`<div class="stack"><audio controls src="${url}" style="width:100%"></audio><div class="chips"><button class="btn light" id="vozEnv">Enviar al Dr. Adam</button><button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" id="vozRep">Repetir</button></div></div>`);
+      $("#vozRep").onclick = () => { ui(`<button class="btn light" id="vozGo">🎙 Grabar un audio</button>`); enlazarVoz(); };
+      $("#vozEnv").onclick = async () => { $("#vozEnv").disabled = true; toast("Enviando…");
+        const ext = /mp4|m4a|aac/.test(blob.type) ? "m4a" : "webm"; const ruta = `${S.user.id}/voz/${Date.now()}.${ext}`;
+        const up = await sb.storage.from("recursos").upload(ruta, blob, { contentType: blob.type }); if (up.error) { $("#vozEnv").disabled = false; return toast("No se pudo enviar el audio"); }
+        await q(sb.from("notas").insert({ clienta_id: S.user.id, texto: "🎙 Nota de voz", compartida: true, audio: ruta })); toast("Audio enviado al Dr. Adam 🤍"); await cargarClienta(); pintarClienta(true); }; };
+    rec.start(); t0 = Date.now();
+    ui(`<div class="grab"><span class="rec"></span><span id="vozT">0:00</span><button class="btn light sm" id="vozStop" style="margin-left:auto">Parar</button></div>`);
+    $("#vozStop").onclick = parar;
+    tick = setInterval(() => { const s2 = Math.floor((Date.now() - t0) / 1000); const el = $("#vozT"); if (el) el.textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, "0")}`; if (s2 >= 180 || !el) parar(); }, 500);
+  };
+}
 function cDiario() {
   return `<div class="card wine"><p class="eyebrow">Pregunta para hoy</p><p class="quote">${nl(preguntaHoy())}</p><button class="btn light sm" id="usarPreg" style="align-self:flex-start">Responder en mi diario</button></div>
   <div class="card"><p class="eyebrow">Mi diario</p><form id="fNota" class="stack"><textarea name="t" placeholder="Escribe lo que quieras..." required></textarea>
   <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c" checked style="width:auto"> Compartir con el Dr. Adam</label><button class="btn">Guardar</button></form></div>
-  <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p><button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>${S.como ? "" : tarjetaPin()}`;
+  <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p>${n.audio ? `<div><button class="btn sm black" data-voz="${n.id}">▶ Escuchar mi audio</button></div><div id="vz-${n.id}"></div>` : ""}${n.respuesta ? `<div class="resp"><b>El Dr. Adam te respondió:</b> ${nl(n.respuesta)}</div>` : ""}<button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>${"audio" in (CD.notas[0] || { audio: 1 }) ? tarjetaVoz() : ""}${S.como ? "" : tarjetaPin()}`;
 }
 const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/); return m ? m[1] : ""; };
 async function abrirRecurso(r, cont) {
@@ -592,6 +658,7 @@ function enlazarClienta(m) {
   }
   m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.tab = b.dataset.go; if (b.dataset.favIr) S.canal = "fav"; vistaClienta(); });
   m.querySelectorAll("[data-hablar]").forEach(b => b.onclick = () => S.como ? toast("Vista previa: aquí ella te escribiría") : emergencia());
+  m.querySelectorAll("[data-hito]").forEach(b => b.onclick = () => { try { localStorage.setItem("vat_hito_" + S.user.id, b.dataset.hito); } catch (_) {} pintarClienta(true); });
   m.querySelectorAll("[data-canal]").forEach(b => b.onclick = () => { S.canal = b.dataset.canal; pintarClienta(true); });
   m.querySelectorAll("[data-fav]").forEach(b => b.onclick = async () => { const r = CD.rec.find(x => x.id === b.dataset.fav); await q(sb.rpc("favorito_recurso", { rid: r.id, valor: !r.favorito })); toast(r.favorito ? "Quitado de tus favoritos" : "Guardado en tus favoritos ★"); await cargarClienta(); pintarClienta(true); });
   m.querySelectorAll("[data-favp]").forEach(b => b.onclick = async () => { const p = CD.pr.find(x => x.id === b.dataset.favp); await q(sb.rpc("favorito_practica", { pid: p.id, valor: !p.favorito })); toast(p.favorito ? "Quitada de tus favoritos" : "Guardada en tus favoritos ★"); await cargarClienta(); pintarClienta(true); });
@@ -600,6 +667,8 @@ function enlazarClienta(m) {
   m.querySelectorAll("[data-resp]").forEach(b => b.onclick = () => { const r = CD.rec.find(x => x.id === b.dataset.resp);
     abrir(`<div class="card"><h3>Decirle algo al Dr. Adam</h3><p class="small">Sobre «${esc(r.titulo)}». Lo leerá en su panel.</p><form id="fResp" class="stack"><textarea name="t" required placeholder="Qué te hizo sentir, qué te quedó, una duda...">${esc(r.respuesta || "")}</textarea><button class="btn">Enviar</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
     $("#fResp").onsubmit = async e => { e.preventDefault(); cerrar(); await responder(r.id, e.target.t.value.trim()); }; });
+  enlazarVoz();
+  m.querySelectorAll("[data-voz]").forEach(b => b.onclick = () => reproducirVoz(CD.notas.find(x => x.id === b.dataset.voz), $("#vz-" + b.dataset.voz)));
   const up = $("#usarPreg"); if (up) up.onclick = () => { const t = $("#fNota")?.t; if (!t) return; if (!t.value.trim()) t.value = `«${preguntaHoy()}»\n\n`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ behavior: "smooth", block: "center" }); };
   m.querySelectorAll("[data-mood]").forEach(b => b.onclick = async () => {
     await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: +b.dataset.mood, palabra: $("#palabra").value.trim() }, { onConflict: "clienta_id,dia" }));
@@ -678,13 +747,18 @@ function aPanel() {
     ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Próximas sesiones</p>${AD.ses.slice(0, 5).map(s => `<p><span style="text-transform:capitalize">${esc(fFecha(s.fecha))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>`).join("")}</div>` : ""}
     <div class="card"><p class="eyebrow">Tus acompañamientos</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una persona cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
     ${pau.length ? `<p class="small mt">En pausa</p>${pau.map(fila).join("")}` : ""}</div>
-    <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale el enlace de la app. Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
+    <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale este enlace: se abre directo en «Crear mi espacio». Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
   </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige un acompañamiento para ver y cuidar su espacio.</p></div>`}</div></div>`;
   am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; S.atab = b.dataset.ir || "resumen"; aPanel(); if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); });
   am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => { const c = AD.clientas.find(x => x.id === b.dataset.cari); ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Me acordé de ti y quería saber cómo estás. Tu espacio sigue aquí, sin prisa:\n${APP_URL}`); });
   am.querySelectorAll("[data-atender]").forEach(b => b.onclick = async () => { await q(sb.from("emergencias").update({ atendida: true }).eq("id", b.dataset.atender)); await cargarAdam(); aPanel(); });
-  am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", b.dataset.activar)); toast("Espacio abierto"); S.sel = b.dataset.activar; await cargarAdam(); aPanel(); });
-  $("#copiar").onclick = () => { const u = location.href.split("#")[0]; navigator.clipboard?.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia este enlace", u)); };
+  am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { const id = b.dataset.activar, c = AD.clientas.find(x => x.id === id); b.disabled = true;
+    await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", id));
+    const mb = S.ajustes.bienvenida_material && (AD.mat || []).find(m => m.id === S.ajustes.bienvenida_material); let env = false;
+    if (mb) { try { await enviarMaterial(mb, [id]); env = true; } catch (_) {} }
+    toast(env ? "Espacio abierto y bienvenida enviada" : "Espacio abierto"); S.sel = id; await cargarAdam(); aPanel();
+    ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Tu espacio en Volver a Ti ya está listo. Ya puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
+  $("#copiar").onclick = () => { const u = location.origin + location.pathname + "?nueva"; navigator.clipboard?.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia este enlace", u)); };
   if (S.sel) aDetalle();
 }
 const ATABS = [["resumen", "Resumen"], ["ruta", "Ruta"], ["sesiones", "Sesiones"], ["enviar", "Enviar"], ["practicas", "Prácticas"], ["recordatorios", "Recordatorios"], ["notas", "Notas"]];
@@ -739,7 +813,9 @@ function dResumen(c) {
   return `${tarjetaBienvenida(c)}<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
   <div class="card"><p class="eyebrow">Ánimo reciente</p><p style="font-size:1.4rem">${DC.an.slice(0, 7).reverse().map(a => a.nivel ? MOODS[a.nivel - 1] : "·").join(" ") || `<span class="small">Sin registros</span>`}</p>${DC.an[0]?.palabra ? `<p class="small">Hoy: «${esc(DC.an[0].palabra)}»</p>` : ""}</div></div>
   <div class="card"><p class="eyebrow">Cómo se sintió en sus prácticas</p>${DC.regs.slice(0, 8).map(r => `<p class="small">${esc(fCorta(r.dia))} · ${esc(DC.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica")}${r.sentir ? " · <b>" + esc(r.sentir) + "</b>" : ""}</p>`).join("") || `<p class="small">Aún nada.</p>`}</div>
-  <div class="card"><p class="eyebrow">Notas que comparte contigo</p>${DC.notas.slice(0, 5).map(n => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(n.creado))}</span><p>${nl(n.texto)}</p></div></div>`).join("") || `<p class="small">Aún nada.</p>`}</div>
+  <div class="card"><p class="eyebrow">Notas y audios que comparte contigo</p>${DC.notas.slice(0, 8).map(n => `<div class="item"><div class="grow stack" style="gap:6px"><span class="small">${esc(fCorta(n.creado))} · ${esc(fHora(n.creado))}</span><p>${nl(n.texto)}</p>
+    ${n.audio ? `<div><button class="btn sm" data-vozadm="${n.id}">▶ Escuchar su audio</button></div><div id="vz-${n.id}"></div>` : ""}
+    ${n.respuesta ? `<div class="resp"><b>Le respondiste:</b> ${nl(n.respuesta)}</div>` : ""}${"respuesta" in n ? `<div><button class="btn sm line" data-respnota="${n.id}">${n.respuesta ? "Cambiar respuesta" : "Responderle"}</button></div>` : ""}</div></div>`).join("") || `<p class="small">Aún nada.</p>`}</div>
   ${DC.com.length ? `<div class="card"><p class="eyebrow">Alimentación (opcional)</p>${DC.com.slice(0, 6).map(x => `<p class="small">${esc(fCorta(x.dia))} · ${esc(x.texto)}${x.sentir ? " · " + esc(x.sentir) : ""}</p>`).join("")}</div>` : ""}`;
 }
 function dRuta() {
@@ -878,6 +954,10 @@ function enlazarDetalle(dt, c) {
   });
   const rp = $("#repartir", dt); if (rp) rp.onclick = async () => { const l = ordenPr(DC.pr.filter(p => p.activa && !p.desde)); if (!confirm(`Se abrirá una práctica cada día, empezando hoy con «${l[0].titulo}». ¿Seguimos?`)) return;
     rp.disabled = true; await Promise.all(l.map((p, i) => q(sb.from("practicas").update({ desde: sumarDias(hoy(), i) }).eq("id", p.id)))); toast("Listo: una práctica cada día"); await recargar(); };
+  on("[data-respnota]", el => { const n = DC.notas.find(x => x.id === el.dataset.respnota);
+    abrir(`<div class="card"><h3>Responder a ${esc(primerNombre(c) || "ella")}</h3><p class="small">Lo verá debajo de su nota, en su Diario.</p><form id="fRn" class="stack"><textarea name="t" required>${esc(n.respuesta || "")}</textarea><button class="btn">Enviar respuesta</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#fRn").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("responder_nota", { nid: n.id, txt: e.target.t.value.trim() })); cerrar(); toast("Respuesta enviada"); await recargar(); ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Te respondí en tu diario de Volver a Ti:\n${APP_URL}`); }; });
+  on("[data-vozadm]", el => reproducirVoz(DC.notas.find(x => x.id === el.dataset.vozadm), $("#vz-" + el.dataset.vozadm, dt)));
   on("[data-prtog]", async el => { await q(sb.from("practicas").update({ activa: el.dataset.on !== "true" }).eq("id", el.dataset.prtog)); await recargar(); });
   form("fRec", f => q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })));
   on("[data-borrecor]", el => del("recordatorios", el.dataset.borrecor));
@@ -902,11 +982,11 @@ function aBiblioteca() {
   <div class="stack"><div class="card"><p class="eyebrow">Tu biblioteca</p>${AD.bib.length ? AD.bib.map(b => `<div class="item"><div class="ic wine">❖</div><div class="grow stack" style="gap:4px"><b>${esc(b.titulo)}</b>
   ${b.descripcion ? `<p class="small">${esc(b.descripcion.slice(0, 140))}${b.descripcion.length > 140 ? "…" : ""}</p>` : ""}<span class="small">${(b.practicas || []).length} prácticas${b.enlace ? " · con audio/enlace" : ""}</span>
   <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edb="${b.id}">Editar</button><button class="link small" data-borb="${b.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay temas. Crea el primero a la izquierda.</p>`}</div></div></div>
-  <div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su «Enviar» o desde «Enviar a varias».</p>
+  <div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su «Enviar» o desde «Enviar a varias». Si marcas uno como <b>bienvenida</b>, le llegará solo a cada persona nueva cuando abras su espacio.</p>
   <form id="fMat" class="stack"><select name="tipo"><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
   <input name="t" placeholder="Título" required><textarea name="x" placeholder="Mensaje que lo acompaña (opcional)" style="background:rgba(255,255,255,.95)"></textarea><input name="u" type="url" placeholder="Enlace https://... (opcional)">
   <label style="color:#fff">O sube un archivo (máx. 50 MB)<input name="a" type="file" accept="audio/*,video/*,application/pdf,image/*" style="background:#fff"></label><button class="btn light">Guardar material</button></form></div></div>
-  <div class="stack"><div class="card"><p class="eyebrow">Tus materiales</p>${AD.mat?.length ? AD.mat.map(m => `<div class="item"><div class="ic ${m.tipo === "audio" ? "wine" : m.tipo === "alimento" ? "brown" : ""}">${(TIPOS[m.tipo] || ["•"])[0]}</div><div class="grow stack" style="gap:4px"><b>${esc(m.titulo)}</b><span class="small">${esc((TIPOS[m.tipo] || ["", m.tipo])[1])}${m.archivo ? " · archivo" : m.url ? " · enlace" : ""}</span>${m.texto ? `<p class="small">${esc(m.texto.slice(0, 140))}</p>` : ""}<div><button class="link small" data-bormat="${m.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay materiales.</p>`}</div></div></div>`;
+  <div class="stack"><div class="card"><p class="eyebrow">Tus materiales</p>${AD.mat?.length ? AD.mat.map(m => `<div class="item"><div class="ic ${m.tipo === "audio" ? "wine" : m.tipo === "alimento" ? "brown" : ""}">${(TIPOS[m.tipo] || ["•"])[0]}</div><div class="grow stack" style="gap:4px"><b>${esc(m.titulo)}</b><span class="small">${esc((TIPOS[m.tipo] || ["", m.tipo])[1])}${m.archivo ? " · archivo" : m.url ? " · enlace" : ""}</span>${m.texto ? `<p class="small">${esc(m.texto.slice(0, 140))}</p>` : ""}<div class="row" style="justify-content:flex-start">${S.ajustes.bienvenida_material === m.id ? `<span class="pill wine">Bienvenida automática</span><button class="link small" data-bienv="">Quitar</button>` : "bienvenida_material" in S.ajustes ? `<button class="btn sm line" data-bienv="${m.id}">Usar como bienvenida</button>` : ""}<button class="link small" data-bormat="${m.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay materiales.</p>`}</div></div></div>`;
   const prs = $("#prs");
   const bindQuitar = () => prs.querySelectorAll("[data-quitarp]").forEach(b => b.onclick = () => b.closest(".prow").remove());
   $("#addP").onclick = () => { prs.insertAdjacentHTML("beforeend", filaPractica()); bindQuitar(); };
@@ -923,6 +1003,7 @@ function aBiblioteca() {
       await q(sb.from("materiales").insert({ tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo }));
       toast("Guardado en tu biblioteca"); await cargarAdam(); aBiblioteca();
     } finally { b.disabled = false; } };
+  am.querySelectorAll("[data-bienv]").forEach(b => b.onclick = async () => { const v = b.dataset.bienv || null; await q(sb.from("ajustes").update({ bienvenida_material: v }).eq("id", 1)); S.ajustes.bienvenida_material = v; toast(v ? "Se enviará a cada persona nueva" : "Bienvenida automática quitada"); aBiblioteca(); });
   am.querySelectorAll("[data-bormat]").forEach(b => b.onclick = async () => { const m = AD.mat.find(x => x.id === b.dataset.bormat); if (!confirm("¿Eliminar este material de tu biblioteca? (A quienes ya se lo enviaste lo siguen teniendo)")) return;
     if (m.archivo) await sb.storage.from("recursos").remove([m.archivo]); await q(sb.from("materiales").delete().eq("id", m.id)); await cargarAdam(); aBiblioteca(); });
   $("#fBib").onsubmit = async ev => { ev.preventDefault(); const f = ev.target;
