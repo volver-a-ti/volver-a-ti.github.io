@@ -261,7 +261,6 @@ function emergencia() {
   <p class="small">${wa ? "Se abrirá WhatsApp con un mensaje para el Dr. Adam. Solo tienes que pulsar enviar y te responderá en cuanto pueda." : "El Dr. Adam verá tu mensaje y te responderá en cuanto pueda."}</p>
   <form id="fe" class="stack"><textarea name="m" placeholder="Si quieres, cuéntame un poco cómo te sientes (opcional)"></textarea>
   <button class="btn">${wa ? "Escribir al Dr. Adam por WhatsApp" : "Enviar mensaje al Dr. Adam"}</button></form>
-  <p class="small" style="border-top:1px solid var(--line);padding-top:10px;font-size:.74rem;color:#8a8080">${esc(S.ajustes.texto_emergencia || "")}</p>
   <button class="link" onclick="cerrar()">Cerrar</button></div>`);
   $("#fe").onsubmit = async e => {
     e.preventDefault(); const m = e.target.m.value.trim();
@@ -663,10 +662,10 @@ function aAjustes() {
   <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
   </div><div class="stack"><div class="card"><p class="eyebrow">Botón «Necesito hablar»</p><form id="fAj" class="stack">
   <label>Tu WhatsApp (con código de país, sin + ni espacios, p. ej. 521XXXXXXXXXX)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
-  <label>Nota discreta que verán debajo<textarea name="e">${esc(a.texto_emergencia || "")}</textarea></label><button class="btn black">Guardar ajustes</button></form></div></div></div>`;
+  <button class="btn black">Guardar ajustes</button></form></div></div></div>`;
   $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null })); toast("Motivación programada"); await cargarAdam(); aAjustes(); };
   am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
-  $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("ajustes").update({ whatsapp: f.w.value.trim(), texto_emergencia: f.e.value.trim() }).eq("id", 1)); S.ajustes.whatsapp = f.w.value.trim(); S.ajustes.texto_emergencia = f.e.value.trim(); toast("Ajustes guardados"); };
+  $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("ajustes").update({ whatsapp: f.w.value.trim() }).eq("id", 1)); S.ajustes.whatsapp = f.w.value.trim(); toast("Ajustes guardados"); };
 }
 setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = AD.emer?.length || 0; await cargarAdam(); if (AD.emer.length > n) { toast("Alguien quiere hablar contigo"); aPanel(); } } }, 60000);
 
