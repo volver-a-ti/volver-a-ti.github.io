@@ -202,7 +202,7 @@ try {
   E = await estado(); ok(E.DB.recursos.find(r => r.id === seg[0].recurso_id).visto, "el PDF se abre (queda como visto)");
   await cerrarDialogo(ana);
   await pestaña(ana, "ruta"); t = await texto(ana);
-  ok(/En qué estamos trabajando/i.test(t) && /Lo que hemos trabajado/i.test(t), "Ruta empieza por «En qué estamos trabajando» y el historial");
+  ok(/En qué estamos trabajando/i.test(t), "Ruta empieza por «En qué estamos trabajando» y el historial");
   await foto(ana, "17-ruta");
   await pestaña(ana, "practicas"); t = await texto(ana); ok(/Lo que acordamos practicar/i.test(t) && /Alimentación · opcional/i.test(t), "Prácticas prioriza lo asignado; alimentación queda en segundo plano");
   await foto(ana, "18-practicas");

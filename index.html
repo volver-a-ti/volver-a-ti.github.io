@@ -625,6 +625,7 @@ const recursoPorId = id => id && CD.rec.find(r => r.id === id);
 const hechaHoy = p => !!CD.regs.find(x => x.practica_id === p.id && x.dia === hoy());
 const lecturaInicial = () => CD_BIB.find(m => m.titulo === "Volver a ti empieza aquí") || CD_BIB.find(m => m.categoria === "Para empezar") || null;
 const verbo = r => r.tipo === "audio" ? "Escuchar" : r.tipo === "video" ? "Ver" : r.tipo === "pdf" ? "Abrir el PDF" : r.tipo === "link" ? "Abrir" : "Leer";
+const tituloCorto = r => esc(String(r.titulo || "").replace(/\s*\((pdf|audio|v[ií]deo)\)\s*$/i, ""));
 const abreAlgo = r => r && (r.archivo || safeUrl(r.url) || r.tipo === "mensaje");
 function conoceEspacio() {
   if (S.como) return false;
@@ -645,7 +646,7 @@ function tarjetaSesion(s, principal = false) {
 function botonesPrRec(pr, rec, claro = true) {
   return `${pr ? `<div class="meta"><span class="pill">${esc(PRACT[pr.tipo] || pr.tipo)}</span>${pr.duracion ? `<span class="pill">◷ ${esc(pr.duracion)}</span>` : ""}${hechaHoy(pr) ? `<span class="pill">✓ Hecha hoy</span>` : ""}</div>
     <button class="btn ${claro ? "light" : ""}" data-verpr="${pr.id}">Abrir mi práctica: ${esc(pr.titulo)}</button>` : ""}
-  ${rec && abreAlgo(rec) ? `<div><button class="btn ${pr ? "line" : claro ? "light" : ""}" ${pr && claro ? `style="color:#fff;border-color:rgba(255,255,255,.55)"` : ""} data-abrir="${rec.id}">${(TIPOS[rec.tipo] || ["•"])[0]} ${verbo(rec)} «${esc(rec.titulo)}»</button></div><div></div>` : ""}`;
+  ${rec && abreAlgo(rec) ? `<div><button class="btn ${pr ? "line" : claro ? "light" : ""}" ${pr && claro ? `style="color:#fff;border-color:rgba(255,255,255,.55)"` : ""} data-abrir="${rec.id}">${(TIPOS[rec.tipo] || ["•"])[0]} ${verbo(rec)} «${tituloCorto(rec)}»</button></div><div></div>` : ""}`;
 }
 // Usada en Inicio y en la vista previa del panel: lo que ella ve es exactamente esto
 function tarjetaAcuerdo(sg, pr, rec, principal = true) {
@@ -734,7 +735,7 @@ function checkPractica(p, abierta = false) {
   <div class="grow stack" style="gap:4px"><div class="row"><span class="meta"><span class="pill">${esc(PRACT[p.tipo] || p.tipo)}</span>${p.duracion ? `<span class="pill">◷ ${esc(p.duracion)}</span>` : ""}</span>${"favorito" in p ? `<button class="estrella" data-favp="${p.id}" aria-pressed="${!!p.favorito}" aria-label="${p.favorito ? "Quitar de mis favoritos" : "Guardar en mis favoritos"}">${p.favorito ? "★" : "☆"}</button>` : ""}</div>
   ${abierta ? `<h3>${esc(p.titulo)}</h3>` : `<button class="link" data-verpr="${p.id}" style="text-decoration:none;color:var(--ink);text-align:left;font-weight:600">${esc(p.titulo)}</button>`}
   ${p.descripcion ? (abierta ? `<p style="white-space:pre-line">${esc(p.descripcion)}</p>` : p.descripcion.length > 90 ? `<details class="mas"><summary>Ver cómo hacerla</summary><p class="small">${nl(p.descripcion)}</p></details>` : `<p class="small">${nl(p.descripcion)}</p>`) : ""}
-  ${rec && abreAlgo(rec) ? `<div><button class="btn sm ${rec.tipo === "audio" ? "" : "black"}" data-abrir="${rec.id}">${(TIPOS[rec.tipo] || ["•"])[0]} ${verbo(rec)} «${esc(rec.titulo)}»</button></div><div></div>` : ""}
+  ${rec && abreAlgo(rec) ? `<div><button class="btn sm ${rec.tipo === "audio" ? "" : "black"}" data-abrir="${rec.id}">${(TIPOS[rec.tipo] || ["•"])[0]} ${verbo(rec)} «${tituloCorto(rec)}»</button></div><div></div>` : ""}
   ${safeUrl(p.url) ? `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener" class="small">Abrir guía ↗</a>` : ""}
   <p class="small" style="font-weight:600;color:${r ? "var(--wine)" : "var(--muted)"}">${r ? (r.dia === hoy() ? "✓ Hecha hoy" : `✓ Hecha el ${esc(fCorta(r.dia + "T12:00"))}`) : "Pendiente: toca el círculo cuando la hagas"}</p>
   ${r ? `<p class="small">¿Cómo te sentiste?</p><div class="feel">${SENTIR.map(s => `<button data-sentir="${r.id}" data-v="${s}" aria-pressed="${r.sentir === s}">${s}</button>`).join("")}</div>` : ""}</div></div>`;
@@ -763,7 +764,7 @@ function cRuta() {
   const cab = act ? `<div class="card wine"><p class="eyebrow">${act.tipo === "cierre" ? "Lo que trabajamos" : "En qué estamos trabajando"}</p><h2>${esc(act.tema || temaAb?.titulo || "Tu proceso")}</h2>${act.acuerdo ? `<p class="quote" style="font-size:1.2rem">${nl(act.acuerdo)}</p>` : ""}${pie}</div>`
     : temaAb ? `<div class="card wine"><p class="eyebrow">En qué estamos trabajando</p><h2>${esc(temaAb.titulo)}</h2>${paraTi(temaAb).replace("color:var(--wine)", "color:#fff").replace("var(--wine)", "rgba(255,255,255,.6)")}${pie}</div>`
     : `<div class="card brown"><p class="eyebrow">Mi ruta</p><h2>Tu camino empieza aquí</h2><p>Cada tema que trabajemos se irá guardando en esta ruta, para que puedas volver a él cuando quieras.</p></div>`;
-  const hist = sg.length ? `<div class="card"><p class="eyebrow">Lo que hemos trabajado</p><div class="path">${sg.map((x, i) => { const ses = x.sesion_id && CD.ses.find(s => s.id === x.sesion_id);
+  const hist = sg.length > 1 ? `<div class="card"><p class="eyebrow">Lo que hemos trabajado</p><div class="path">${sg.map((x, i) => { const ses = x.sesion_id && CD.ses.find(s => s.id === x.sesion_id);
     return `<div class="node ${i ? "abierto" : ""}"><p class="small">${esc(fDia(diaLocal(ses ? ses.fecha : x.publicado)))}${i === 0 ? " · ahora" : ""}${x.tipo === "cierre" ? " · lo que te llevas" : ""}</p><h3>${esc(x.tema || "Sesión")}</h3>${x.acuerdo ? `<p class="small" style="color:var(--ink)">${nl(x.acuerdo)}</p>` : ""}${x.practica_id && practicaPorId(x.practica_id) ? `<button class="link small" data-verpr="${x.practica_id}" style="align-self:flex-start">Práctica: ${esc(practicaPorId(x.practica_id).titulo)}</button>` : ""}</div>`; }).join("")}</div></div>` : "";
   const temas = grupos.map(g => { const ts = CD.temas.filter(t => t.estado === g && !t._futuro); if (!ts.length) return ""; return `<div class="card"><p class="eyebrow">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${paraTi(t)}${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div></div>`; }).join("");
   const futuros = CD.temas.filter(t => t._futuro).sort((a, b) => a.abre.localeCompare(b.abre)).map(t => `<div class="card dark"><p class="eyebrow">Pronto</p><p class="serif" style="font-size:1.15rem">Una puerta nueva se abre el ${esc(fDia(t.abre))}.</p></div>`).join("");
