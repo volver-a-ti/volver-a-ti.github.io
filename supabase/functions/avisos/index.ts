@@ -1,101 +1,142 @@
 // Volver a Ti · función «avisos»: envía notificaciones al móvil (Web Push).
-// - {tipo:"clave"}            → devuelve la clave pública (cualquiera)
-// - {tipo:"prueba"}           → aviso de prueba a la persona que la llama (sesión iniciada)
+// Sin librerías externas: solo fetch y WebCrypto, para que arranque rápido.
+// - GET o {tipo:"clave"}        → comprobar que funciona y devolver la clave pública
+// - {tipo:"prueba"}             → aviso de prueba a quien la llama (sesión iniciada)
 // - {tipo:"nuevo", ids, cuerpo} → solo el Dr. Adam: avisa a esas personas
-// - {tipo:"diario"}           → solo el reloj de la base de datos (cabecera x-clave): recordatorio diario
-import webpush from "npm:web-push@3.6.7";
-import { createClient } from "npm:@supabase/supabase-js@2.118.0";
+// - {tipo:"diario"}             → solo el reloj de la base de datos (cabecera x-clave)
 
-const db = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-clave", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const SB = Deno.env.get("SUPABASE_URL");
+const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-clave", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const resp = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+const enc = new TextEncoder();
 
-async function config() {
-  const { data } = await db.from("push_config").select("*").eq("id", 1).single();
-  let cfg = data;
-  if (!cfg.vapid_public) {
-    const k = webpush.generateVAPIDKeys();
-    await db.from("push_config").update({ vapid_public: k.publicKey, vapid_private: k.privateKey }).eq("id", 1);
-    cfg = { ...cfg, vapid_public: k.publicKey, vapid_private: k.privateKey };
-  }
-  webpush.setVapidDetails("https://volver-a-ti.github.io", cfg.vapid_public, cfg.vapid_private);
-  return cfg;
+// ---------- base de datos (REST con la clave de servicio) ----------
+async function rest(path, { method = "GET", body, prefer } = {}) {
+  const r = await fetch(`${SB}/rest/v1/${path}`, { method, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(10000),
+    headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) } });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`db ${r.status}: ${t.slice(0, 200)}`);
+  return t ? JSON.parse(t) : null;
 }
 
-async function enviar(subs, cuerpo, titulo = "Volver a Ti", url = "/") {
-  let n = 0;
-  for (const s of subs || []) {
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ titulo, cuerpo, url }), { TTL: 86400 });
-      n++;
-    } catch (e) {
-      if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subs").delete().eq("id", s.id);
-    }
+// ---------- utilidades ----------
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deB64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); s += "=".repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const unir = (...ps) => { const out = new Uint8Array(ps.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of ps) { out.set(p, o); o += p.length; } return out; };
+async function hkdf(salt, ikm, info, len) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8));
+}
+
+// ---------- claves VAPID (se crean solas la primera vez) ----------
+let CFG = null;
+async function config() {
+  if (CFG) return CFG;
+  const [row] = await rest("push_config?id=eq.1&select=*");
+  if (row?.vapid_public && String(row.vapid_private || "").startsWith("{")) {
+    CFG = { ...row, priv: await crypto.subtle.importKey("jwk", JSON.parse(row.vapid_private), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]) };
+    return CFG;
   }
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const publica = b64u(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+  await rest("push_config?id=eq.1", { method: "PATCH", body: { vapid_public: publica, vapid_private: JSON.stringify(jwk) } });
+  CFG = { ...row, vapid_public: publica, priv: kp.privateKey };
+  return CFG;
+}
+
+async function jwtVapid(aud, cfg) {
+  const h = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const c = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://volver-a-ti.github.io" })));
+  const firma = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, cfg.priv, enc.encode(`${h}.${c}`));
+  return `${h}.${c}.${b64u(firma)}`;
+}
+
+// Cifrado aes128gcm (RFC 8291)
+async function cifrar(sub, texto) {
+  const uaPub = deB64u(sub.p256dh), auth = deB64u(sub.auth);
+  const local = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", local.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, local.privateKey, 256));
+  const ikm = await hkdf(auth, shared, unir(enc.encode("WebPush: info\0"), uaPub, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const k = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, k, unir(enc.encode(texto), new Uint8Array([2]))));
+  return unir(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
+}
+
+async function enviarUno(sub, datos, cfg) {
+  const u = new URL(sub.endpoint);
+  const r = await fetch(sub.endpoint, { method: "POST", body: await cifrar(sub, JSON.stringify(datos)), signal: AbortSignal.timeout(10000),
+    headers: { TTL: "86400", Urgency: "normal", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
+      Authorization: `vapid t=${await jwtVapid(u.origin, cfg)}, k=${cfg.vapid_public}` } });
+  if (r.status === 404 || r.status === 410) await rest(`push_subs?id=eq.${sub.id}`, { method: "DELETE" });
+  if (!r.ok) console.log("push", r.status, (await r.text()).slice(0, 200));
+  return r.ok;
+}
+async function enviar(subs, cuerpo) {
+  const cfg = await config(); let n = 0;
+  for (const s of subs || []) { try { if (await enviarUno(s, { titulo: "Volver a Ti", cuerpo, url: "/" }, cfg)) n++; } catch (e) { console.log("error push", String(e)); } }
   return n;
 }
 
 async function usuario(req) {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
-  const { data } = await db.auth.getUser(token);
-  return data?.user || null;
+  const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: SR, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
+  return r.ok ? await r.json() : null;
 }
-
-const fechaLocal = (d, offMin) => new Date(d.getTime() - offMin * 60000);
-const iso = d => d.toISOString().slice(0, 10);
+const inList = ids => `(${ids.map(i => `"${String(i).replace(/[^0-9a-f-]/gi, "")}"`).join(",")})`;
 
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  let body = {};
-  try { body = await req.json(); } catch (_) {}
-  const cfg = await config();
+  try {
+    let body = {};
+    if (req.method === "POST") { try { body = await req.json(); } catch (_) {} }
+    if (req.method === "GET" || body.tipo === "clave") { const cfg = await config(); return resp({ ok: true, publica: cfg.vapid_public }); }
 
-  if (body.tipo === "clave") return resp({ publica: cfg.vapid_public });
-
-  if (body.tipo === "prueba") {
-    const u = await usuario(req); if (!u) return resp({ error: "sin sesión" }, 401);
-    const { data: subs } = await db.from("push_subs").select("*").eq("clienta_id", u.id);
-    return resp({ enviados: await enviar(subs, "Así te llegarán los avisos de tu espacio 🤍") });
-  }
-
-  if (body.tipo === "nuevo") {
-    const u = await usuario(req); if (!u) return resp({ error: "sin sesión" }, 401);
-    const { data: adm } = await db.from("admins").select("user_id").eq("user_id", u.id).maybeSingle();
-    if (!adm) return resp({ error: "no permitido" }, 403);
-    const ids = (body.ids || []).slice(0, 500);
-    const { data: subs } = await db.from("push_subs").select("*").in("clienta_id", ids);
-    return resp({ enviados: await enviar(subs, String(body.cuerpo || "Tienes algo nuevo esperándote").slice(0, 200)) });
-  }
-
-  if (body.tipo === "diario") {
-    if (req.headers.get("x-clave") !== cfg.clave) return resp({ error: "no permitido" }, 403);
-    const ahora = new Date();
-    const { data: subs } = await db.from("push_subs").select("*");
-    const porPersona = {};
-    for (const s of subs || []) {
-      const loc = fechaLocal(ahora, s.tz_offset || 0);
-      if (loc.getUTCHours() !== (s.hora ?? 9)) continue;
-      (porPersona[s.clienta_id] ||= { dia: iso(loc), subs: [] }).subs.push(s);
+    if (body.tipo === "prueba") {
+      const u = await usuario(req); if (!u) return resp({ error: "sin sesión" }, 401);
+      const subs = await rest(`push_subs?clienta_id=eq.${u.id}&select=*`);
+      return resp({ enviados: await enviar(subs, "Así te llegarán los avisos de tu espacio 🤍") });
     }
-    let total = 0;
-    for (const [id, { dia, subs: ss }] of Object.entries(porPersona)) {
-      const { data: p } = await db.from("perfiles").select("estado").eq("id", id).maybeSingle();
-      if (p?.estado !== "activa") continue;
-      const { error: dup } = await db.from("push_log").insert({ clienta_id: id, dia, tipo: "diario" });
-      if (dup) continue; // ya se avisó hoy
-      const [{ data: hechas }, { data: prs }] = await Promise.all([
-        db.from("registros").select("id").eq("clienta_id", id).eq("dia", dia).limit(1),
-        db.from("practicas").select("desde").eq("clienta_id", id).eq("activa", true)
-      ]);
-      if (hechas?.length) continue;
-      const abreHoy = (prs || []).some(x => x.desde === dia);
-      const hayHoy = (prs || []).some(x => !x.desde || x.desde === dia);
-      const cuerpo = abreHoy ? "Hoy se abre algo nuevo para ti 🤍" : hayHoy ? "Tu práctica de hoy te espera, sin prisa 🤍" : "¿Cómo estás hoy? Tu espacio te espera 🤍";
-      total += await enviar(ss, cuerpo);
-    }
-    return resp({ enviados: total });
-  }
 
-  return resp({ error: "tipo desconocido" }, 400);
+    if (body.tipo === "nuevo") {
+      const u = await usuario(req); if (!u) return resp({ error: "sin sesión" }, 401);
+      const adm = await rest(`admins?user_id=eq.${u.id}&select=user_id`);
+      if (!adm?.length) return resp({ error: "no permitido" }, 403);
+      const ids = (body.ids || []).slice(0, 500); if (!ids.length) return resp({ enviados: 0 });
+      const subs = await rest(`push_subs?clienta_id=in.${inList(ids)}&select=*`);
+      return resp({ enviados: await enviar(subs, String(body.cuerpo || "Tienes algo nuevo esperándote").slice(0, 200)) });
+    }
+
+    if (body.tipo === "diario") {
+      const cfg = await config();
+      if (req.headers.get("x-clave") !== cfg.clave) return resp({ error: "no permitido" }, 403);
+      const ahora = Date.now(); const porPersona = {};
+      for (const s of (await rest("push_subs?select=*")) || []) {
+        const loc = new Date(ahora - (s.tz_offset || 0) * 60000);
+        if (loc.getUTCHours() !== (s.hora ?? 9)) continue;
+        (porPersona[s.clienta_id] ||= { dia: loc.toISOString().slice(0, 10), subs: [] }).subs.push(s);
+      }
+      let total = 0;
+      for (const [id, { dia, subs }] of Object.entries(porPersona)) {
+        const [p] = await rest(`perfiles?id=eq.${id}&select=estado`); if (p?.estado !== "activa") continue;
+        try { await rest("push_log", { method: "POST", body: { clienta_id: id, dia, tipo: "diario" }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisada hoy
+        const hechas = await rest(`registros?clienta_id=eq.${id}&dia=eq.${dia}&select=id&limit=1`); if (hechas?.length) continue;
+        const prs = (await rest(`practicas?clienta_id=eq.${id}&activa=eq.true&select=desde`)) || [];
+        const cuerpo = prs.some(x => x.desde === dia) ? "Hoy se abre algo nuevo para ti 🤍" : prs.some(x => !x.desde || x.desde === dia) ? "Tu práctica de hoy te espera, sin prisa 🤍" : "¿Cómo estás hoy? Tu espacio te espera 🤍";
+        total += await enviar(subs, cuerpo);
+      }
+      return resp({ enviados: total });
+    }
+    return resp({ error: "tipo desconocido" }, 400);
+  } catch (e) {
+    console.log("error", String(e));
+    return resp({ error: String(e).slice(0, 300) }, 500);
+  }
 });
