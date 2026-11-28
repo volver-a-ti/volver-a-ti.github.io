@@ -266,7 +266,7 @@ function emergencia() {
 const CTABS = [["inicio", "Inicio"], ["ruta", "Mi ruta"], ["practicas", "Prácticas"], ["canal", "Mi canal"], ["sesiones", "Sesiones"], ["diario", "Mi diario"]];
 let CD = {};
 async function cargarClienta() {
-  const id = S.user.id;
+  const id = S.como?.id || S.user.id;
   const [temas, ses, rec, recs, pr, regs, an, notas, com, mot] = await Promise.all([
     q(sb.from("temas").select("*").eq("clienta_id", id).order("creado")),
     q(sb.from("sesiones").select("*").eq("clienta_id", id).order("fecha", { ascending: false })),
@@ -277,18 +277,20 @@ async function cargarClienta() {
     q(sb.from("animo").select("*").eq("clienta_id", id).order("dia", { ascending: false }).limit(30)),
     q(sb.from("notas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
     q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(30)),
-    q(sb.from("motivacion").select("*").lte("dia", hoy()).order("dia", { ascending: false }).limit(1))
+    q(sb.from("motivacion").select("*").or(`clienta_id.is.null,clienta_id.eq.${id}`).lte("dia", hoy()).order("dia", { ascending: false }).limit(1))
   ]);
   CD = { temas, ses, rec, recs, pr, regs, an, notas, com, mot: mot[0] };
 }
 async function vistaClienta() {
   await cargarClienta();
   const nuevos = CD.rec.filter(r => !r.visto).length;
-  const nombre = esc((S.perfil.nombre || "").split(" ")[0]);
-  root.innerHTML = `<div class="app">${cabecera(nombre ? `Hola, ${nombre}. Me alegra verte.` : "Me alegra verte.", `<button class="sos" id="sos">Emergencia</button>`, `<button class="ghost" id="out">Salir</button>`)}
+  const nombre = esc(((S.como || S.perfil).nombre || "").split(" ")[0]);
+  root.innerHTML = `<div class="app">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Hola, ${nombre}. Me alegra verte.` : "Me alegra verte.", `<button class="sos" id="sos">Emergencia</button>`, S.como ? "" : `<button class="ghost" id="out">Salir</button>`)}
   <nav class="tabs" role="tablist">${CTABS.map(([k, t]) => `<button class="tab" role="tab" data-t="${k}" aria-selected="${S.tab === k}">${t}${k === "canal" && nuevos ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav>
   <main id="cm"></main>${pie()}</div>`;
-  $("#out").onclick = salir; $("#sos").onclick = emergencia;
+  if ($("#out")) $("#out").onclick = salir;
+  $("#sos").onclick = () => S.como ? toast("Vista previa: aquí ella te enviaría un aviso de emergencia") : emergencia();
+  if ($("#volverPanel")) $("#volverPanel").onclick = () => { S.como = null; S.tab = "inicio"; vistaAdam(); };
   root.querySelectorAll(".tab").forEach(b => b.onclick = () => { S.tab = b.dataset.t; root.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === b)); pintarClienta(); });
   pintarClienta();
 }
@@ -383,6 +385,11 @@ async function abrirRecurso(r, cont) {
   else window.open(url, "_blank", "noopener");
 }
 function enlazarClienta(m) {
+  if (S.como) {
+    const bloquear = e => { if (e.type === "submit" || e.target.closest("[data-mood],[data-pr],[data-sentir],[data-rec],[data-nota],[data-bornota]")) { e.preventDefault(); e.stopPropagation(); toast("Vista previa: aquí no se guarda nada"); } };
+    m.addEventListener("click", bloquear, true); m.addEventListener("submit", bloquear, true);
+    const pal = $("#palabra"); if (pal) pal.disabled = true;
+  }
   m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.tab = b.dataset.go; vistaClienta(); });
   m.querySelectorAll("[data-mood]").forEach(b => b.onclick = async () => {
     await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: +b.dataset.mood, palabra: $("#palabra").value.trim() }, { onConflict: "clienta_id,dia" }));
@@ -474,10 +481,11 @@ async function aDetalle() {
   const det = $("#det"); const c = AD.clientas.find(x => x.id === S.sel); if (!c) return;
   if (DC.id !== c.id || !DC._ok) { det.innerHTML = `<div class="card"><p class="small">Cargando…</p></div>`; await cargarDetalle(c.id); DC._ok = true; }
   det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}</p></div></div>
-  <select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
+  <button class="btn light sm" id="verComo">Ver como ella</button><select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
   <nav class="tabs" style="position:static;padding:0;border:0">${ATABS.map(([k, t]) => `<button class="tab" data-at="${k}" aria-selected="${S.atab === k}">${t}</button>`).join("")}</nav>
   <div id="dt" class="stack"></div>`;
   $("#estado").value = c.estado;
+  $("#verComo").onclick = () => { S.como = c; S.tab = "inicio"; vistaClienta(); };
   $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
   det.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { S.atab = b.dataset.at; aDetalle(); });
   const dt = $("#dt");
