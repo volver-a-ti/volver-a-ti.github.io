@@ -19,69 +19,79 @@ create policy r_bib on storage.objects for select
 insert into materiales (tipo, titulo, categoria, publico, orden, texto)
 select * from (values
 ('lectura', 'Volver a ti empieza aquí', 'Para empezar', true, 1,
-'Si estás leyendo esto, ya diste un paso importante: elegiste dedicarte un espacio.
+'Si estás leyendo esto, ya tomaste una decisión importante: dedicarte un espacio a ti.
 
-Volver a ti no es convertirte en otra persona. Es recordar quién eres debajo de todo lo que cargas: las prisas, las expectativas, el cuidado de los demás.
+En mi trabajo con mujeres veo algo que se repite: muchas pasan años sosteniendo a todos y, en el camino, dejan de escucharse. Volver a ti no es convertirte en otra persona. Es reencontrarte con quien eres debajo de las exigencias, las prisas y el cuidado constante de los demás.
 
-Aquí no hay exámenes ni fechas de entrega. Hay temas que se irán abriendo, prácticas pequeñas para cada día y un lugar donde puedes escribir lo que sientes sin que nadie te juzgue.
+Este espacio está pensado para eso. Aquí no hay evaluaciones ni fechas límite. Irás encontrando temas que se abren a tu ritmo, prácticas breves para cada día y un diario donde puedes escribir con total libertad. Yo te leo y te acompaño en el proceso.
 
-Te propongo algo sencillo para hoy: antes de dormir, pon una mano en tu pecho y dite: «Hoy también hice lo que pude». Aunque no lo creas del todo. Las palabras amables se aprenden repitiéndolas.
+Te propongo un primer ejercicio para esta noche: antes de dormir, coloca una mano sobre tu pecho y di en voz baja: «Hoy hice lo que pude». Aunque todavía no lo creas del todo. La forma en que te hablas también se aprende.
 
-Bienvenida. Este espacio es tuyo.'),
+Bienvenida. Este espacio es tuyo.
+
+Dr. Adam Arévalo'),
 
 ('lectura', 'La culpa que no es tuya', 'Amor propio', true, 2,
-'Muchas mujeres cargamos con una culpa que no nos pertenece: por descansar, por decir que no, por pensar en nosotras mismas.
+'Una de las cargas que más escucho en las mujeres que acompaño es la culpa: por descansar, por decir que no, por pensar en sí mismas.
 
-Esa culpa suele venir de mensajes que aprendimos muy pronto: «una buena mujer siempre está disponible», «primero los demás». Pero cuidarte no es egoísmo. Es la base desde la que puedes cuidar a otros sin vaciarte.
+Esa culpa rara vez nace contigo. Suele venir de mensajes aprendidos muy temprano: «una buena mujer siempre está disponible», «primero los demás». Pero cuidarte no es egoísmo. Es la base desde la que puedes cuidar a otros sin vaciarte.
 
-Cuando aparezca la culpa, prueba a preguntarte con suavidad:
-• ¿De quién es esta voz?
-• ¿Le diría esto a alguien que quiero?
-• ¿Qué necesito yo ahora mismo?
+La próxima vez que aparezca, te invito a detenerte y preguntarte:
+• ¿De quién es realmente esta voz?
+• ¿Le diría esto a una persona que quiero?
+• ¿Qué necesito yo en este momento?
 
-No tienes que callar la culpa de golpe. Basta con dejar de obedecerla siempre. Cada vez que te eliges sin castigarte, estás volviendo a ti.'),
+No se trata de silenciar la culpa de un día para otro, sino de dejar de obedecerla siempre. Cada vez que te eliges sin castigarte, estás volviendo a ti.
+
+Dr. Adam Arévalo'),
 
 ('lectura', 'Poner límites sin dejar de amar', 'Límites', true, 3,
-'Un límite no es un muro. Es una puerta con llave que tú decides cuándo abrir.
+'Un límite no es un muro. Es una puerta cuya llave tienes tú.
 
-A veces creemos que si ponemos un límite vamos a perder el cariño de los demás. Pero los vínculos sanos sobreviven a un «no». De hecho, se vuelven más honestos.
+Muchas mujeres temen que, al poner un límite, perderán el afecto de los demás. Lo que observo una y otra vez es lo contrario: los vínculos sanos resisten un «no» y, con el tiempo, se vuelven más honestos.
 
-Tres frases que te pueden ayudar:
-• «Ahora no puedo, te aviso cuando pueda.»
-• «Esto no me hace bien, prefiero no hacerlo.»
+Tres frases que puedes empezar a usar:
+• «Ahora no puedo. Te aviso cuando pueda.»
+• «Esto no me hace bien; prefiero no hacerlo.»
 • «Necesito pensarlo antes de responder.»
 
-No hace falta dar mil explicaciones. Un límite dicho con calma ya es suficiente.
+No necesitas justificarte. Un límite expresado con serenidad es suficiente.
 
-Empieza por algo pequeño. Observa qué sientes después: quizá incomodidad, quizá alivio. Las dos cosas son normales mientras aprendes.'),
+Empieza por algo pequeño y observa lo que sientes después. Puede ser incomodidad o alivio; ambas son parte natural del aprendizaje.
+
+Dr. Adam Arévalo'),
 
 ('lectura', 'Respirar cuando todo pesa', 'Calma', true, 4,
-'Cuando el día se hace cuesta arriba, tu respiración es una ancla que siempre llevas contigo.
+'Cuando el día se vuelve pesado, la respiración es un recurso que siempre llevas contigo.
 
-Prueba la respiración 4-7-8:
+Te propongo la respiración 4-7-8:
 1. Inhala por la nariz contando hasta 4.
 2. Sostén el aire contando hasta 7.
-3. Suelta el aire por la boca, despacio, contando hasta 8.
+3. Exhala lentamente por la boca contando hasta 8.
 
-Repítelo cuatro veces. Si te mareas un poco, vuelve a respirar normal y descansa.
+Repite el ciclo cuatro veces. Si sientes un ligero mareo, vuelve a tu respiración habitual y descansa.
 
-No se trata de hacerlo perfecto. Se trata de regalarte un minuto en el que no tienes que resolver nada.
+No busques hacerlo perfecto. El objetivo es concederte un minuto en el que no tienes que resolver nada.
 
-Puedes hacerlo en el coche, antes de una conversación difícil o al despertar. Tu cuerpo aprende a calmarse cuando le das la oportunidad.'),
+Puedes practicarla al despertar, antes de una conversación difícil o al final del día. Con la práctica, tu cuerpo aprende a encontrar la calma con más facilidad.
+
+Dr. Adam Arévalo'),
 
 ('lectura', 'Una carta para ti misma', 'Ejercicios', true, 5,
-'Este ejercicio es sencillo y muy poderoso. Busca un momento tranquilo y escribe una carta que empiece así:
+'Este ejercicio es sencillo y, a la vez, profundo. Busca un momento de tranquilidad y escribe una carta que comience así:
 
 «Querida [tu nombre]: …»
 
-Escríbele como lo haría una amiga que te quiere de verdad. Dile:
+Escríbete con el respeto y la ternura con que le hablarías a alguien a quien quieres profundamente. Incluye:
 • Algo que has logrado y que nadie vio.
 • Algo que te ha dolido y que mereces soltar.
-• Algo que le prometes a partir de hoy.
+• Un compromiso contigo a partir de hoy.
 
-No la corrijas. No tiene que ser bonita. Solo honesta.
+No la corrijas. No tiene que ser perfecta, solo honesta.
 
-Si quieres, guárdala en tu Diario y vuelve a leerla dentro de un mes. Te sorprenderá ver cuánto has caminado.')
+Si lo deseas, guárdala en tu Diario y vuelve a leerla dentro de un mes. Notarás cuánto has avanzado.
+
+Dr. Adam Arévalo')
 ) as v(tipo, titulo, categoria, publico, orden, texto)
 where not exists (select 1 from materiales where titulo = 'Volver a ti empieza aquí');
 -- FIN (si copiaste bien, esta es la última línea)

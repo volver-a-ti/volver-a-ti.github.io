@@ -12,21 +12,21 @@
 <meta name="robots" content="noindex">
 <title>Volver a Ti</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0807'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-size='34' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
 <style>
 :root{
   --black:#0B0807; --ink:#141010; --paper:#FFFFFF; --soft:#F5F2F2; --line:#E4DEDE; --muted:#4F4646;
   --wine:#6E1423; --wine-deep:#4A0D18; --wine-light:#F1DDE1; --brown:#3B2219; --brown-light:#C9A08C; --alert:#B3192E;
-  --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
-  --body:"Jost","Futura","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --display:"Cormorant Garamond","Cormorant","Garamond","Baskerville",Georgia,serif;
+  --body:"Montserrat","Avenir Next","Helvetica Neue","Segoe UI",system-ui,sans-serif;
   color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--black);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;line-height:1.15;text-wrap:balance}
-h2{font-size:1.5rem} h3{font-size:1.15rem}
+body{background:var(--black);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.7;letter-spacing:.005em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;line-height:1.12;letter-spacing:.005em;text-wrap:balance}
+h2{font-size:1.85rem} h3{font-size:1.45rem}
 p{margin:0}
 a{color:var(--wine)}
 button,input,select,textarea{font:inherit}
@@ -37,7 +37,7 @@ button,input,select,textarea{font:inherit}
   background:radial-gradient(130% 90% at 105% 110%,#8A1A2C 0%,#5C0F1E 30%,rgba(92,15,30,0) 60%),radial-gradient(90% 80% at -10% 110%,#4A2A1F 0%,rgba(74,42,31,0) 62%),linear-gradient(160deg,#0B0807 0%,#140D0B 60%,#1E1210 100%)}
 .top::after{content:"";position:absolute;left:-12%;right:-12%;bottom:-1px;height:30px;background:var(--paper);border-radius:50% 50% 0 0/100% 100% 0 0}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1;min-height:34px}
-.logo{font-family:var(--display);font-size:clamp(2.3rem,10vw,3.4rem);letter-spacing:.08em;text-align:center;line-height:1;margin-top:10px;position:relative;z-index:1}
+.logo{font-family:var(--display);font-weight:500;font-size:clamp(2.6rem,11.5vw,3.9rem);letter-spacing:.12em;text-align:center;line-height:1;margin-top:10px;position:relative;z-index:1}
 .logo small{display:block;font-family:var(--body);font-size:.66rem;letter-spacing:.26em;color:var(--brown-light);margin-top:10px;text-transform:uppercase}
 .hello{text-align:center;color:rgba(255,255,255,.82);margin-top:12px;font-size:.95rem;position:relative;z-index:1}
 .ghost{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 12px;font-size:.78rem;cursor:pointer}
@@ -56,15 +56,16 @@ main{flex:1;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
 .card.brown{background:linear-gradient(150deg,var(--brown) 0%,#24140F 100%);border-color:var(--brown);color:#fff}
 .card.dark .small,.card.wine .small,.card.brown .small{color:rgba(255,255,255,.86)}
 .card.alert{border:2px solid var(--wine);background:#FBF3F4}
-.eyebrow{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--wine)}
+.eyebrow{font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:var(--wine)}
 .card.dark .eyebrow,.card.wine .eyebrow{color:var(--wine-light)}
 .card.brown .eyebrow{color:var(--brown-light)}
 .small{font-size:.9rem;color:var(--muted)}
-.quote{font-family:var(--display);font-style:italic;font-size:1.2rem;line-height:1.4}
+.voz{font-family:var(--display);font-style:italic;font-weight:500;font-size:1.3rem;line-height:1.4}
+.quote{font-family:var(--display);font-style:italic;font-weight:500;font-size:1.45rem;line-height:1.35}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 .stack{display:flex;flex-direction:column;gap:8px}
-.btn{border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--wine);color:#fff;font-weight:700;font-size:.9rem}
+.btn{border:0;border-radius:12px;padding:12px 16px;cursor:pointer;background:var(--wine);color:#fff;font-weight:600;font-size:.88rem;letter-spacing:.03em}
 .btn.black{background:var(--black)}
 .btn.light{background:#fff;color:var(--wine)}
 .btn.line{background:transparent;color:var(--wine);border:1.5px solid var(--wine)}
@@ -106,7 +107,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid r
 @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 .clienta{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line);cursor:pointer;background:#fff;text-align:left;width:100%}
 .clienta[aria-current="true"]{border-color:var(--wine);box-shadow:0 0 0 2px var(--wine-light)}
-.avatar{flex:0 0 38px;height:38px;border-radius:50%;background:var(--brown);color:#fff;display:grid;place-items:center;font-family:var(--display);font-size:1.05rem}
+.avatar{flex:0 0 38px;height:38px;border-radius:50%;background:var(--brown);color:#fff;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:1.25rem}
 .bars{display:flex;gap:4px;align-items:flex-end;height:56px}
 .bars span{flex:1;background:var(--wine);border-radius:4px 4px 0 0;min-height:3px;opacity:.85}
 .bars span.none{background:var(--line)}
@@ -119,8 +120,8 @@ dialog .card{border:0}
 .hidden{display:none!important}
 .bibgrid{display:grid;gap:10px}
 .mat{display:flex;gap:12px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;align-items:flex-start;width:100%;font:inherit;color:inherit}
-.mat:hover{border-color:var(--wine)}.mat b{display:block;font-family:var(--display);font-weight:500;font-size:1.15rem;line-height:1.25;margin:3px 0}
-.lector .texto{font-size:1.06rem;line-height:1.8;white-space:normal}.lector h2{font-family:var(--display)}
+.mat:hover{border-color:var(--wine)}.mat b{display:block;font-family:var(--display);font-weight:600;font-size:1.4rem;line-height:1.25;margin:3px 0}
+.lector .texto{font-family:var(--display);font-size:1.32rem;line-height:1.65;white-space:normal}.lector h2{font-family:var(--display)}
 .splash{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;background:radial-gradient(120% 70% at 100% 100%,#5C0F1E 0%,rgba(92,15,30,0) 60%),radial-gradient(90% 60% at 0% 100%,#4A2A1F 0%,rgba(74,42,31,0) 60%),#0B0807}
 .splash .logo{animation:aparecer 1.2s ease both}.splash .linea{width:120px;height:2px;background:linear-gradient(90deg,transparent,var(--brown-light),transparent);background-size:200% 100%;animation:brillo 1.6s linear infinite}
 @keyframes aparecer{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes brillo{from{background-position:200% 0}to{background-position:-200% 0}}
@@ -180,7 +181,7 @@ const prHoy = () => CD.pr.filter(p => !p.desde || p.desde === hoy());
 const prAntes = () => CD.pr.filter(p => p.desde && p.desde < hoy()).sort((a, b) => b.desde.localeCompare(a.desde));
 const prLuego = () => CD.pr.filter(p => p.desde && p.desde > hoy());
 const ordenTemas = ts => [...ts].sort((a, b) => (a.orden ?? 1e9) - (b.orden ?? 1e9) || String(a.creado).localeCompare(String(b.creado)));
-const paraTi = t => t.para_ti ? `<p style="font-family:var(--display);font-style:italic;color:var(--wine);border-left:3px solid var(--wine);padding-left:10px;margin:4px 0">${nl(t.para_ti)}</p>` : "";
+const paraTi = t => t.para_ti ? `<p style="font-family:var(--display);font-style:italic;font-size:1.2rem;color:var(--wine);border-left:3px solid var(--wine);padding-left:10px;margin:4px 0">${nl(t.para_ti)}</p>` : "";
 const APP_URL = location.origin + location.pathname;
 const WA_ADAM = (window.VOLVER_CONFIG && VOLVER_CONFIG.whatsapp) || "";
 function ofrecerAviso(c, texto) {
@@ -193,8 +194,8 @@ function ofrecerAviso(c, texto) {
     if (!tel) { sb.from("perfiles").update({ telefono: t }).eq("id", c.id).then(() => {}); c.telefono = t; } cerrar(); };
 }
 const primerNombre = c => ((c.nombre || "").trim().split(" ")[0] || "");
-const avisoNuevo = c => `Hola ${primerNombre(c)} 🤍 Tienes algo nuevo esperándote en Volver a Ti:\n${APP_URL}`;
-const avisoSesion = (c, s) => `Hola ${primerNombre(c)} 🤍 Te recuerdo nuestra sesión del ${fFecha(s.fecha)} a las ${fHora(s.fecha)}.${s.enlace ? "\nEnlace: " + s.enlace : ""}\nNos vemos en Volver a Ti: ${APP_URL}`;
+const avisoNuevo = c => `Hola, ${primerNombre(c)}. Te he dejado algo nuevo en tu espacio de Volver a Ti:\n${APP_URL}`;
+const avisoSesion = (c, s) => `Hola, ${primerNombre(c)}. Te recuerdo nuestra sesión del ${fFecha(s.fecha)} a las ${fHora(s.fecha)}.${s.enlace ? "\nEnlace: " + s.enlace : ""}\nLo tienes también en tu espacio de Volver a Ti: ${APP_URL}`;
 const fCorta = d => new Date(d).toLocaleDateString("es", { day: "numeric", month: "short" });
 const inicial = n => esc((n || "?").trim().charAt(0).toUpperCase() || "?");
 const nl = t => esc(t).replace(/\n/g, "<br>");
@@ -253,7 +254,7 @@ async function activarAvisos() {
     const j = sub.toJSON();
     await q(sb.from("push_subs").upsert({ clienta_id: S.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz_offset: new Date().getTimezoneOffset(), hora: S.subHora || 9 }, { onConflict: "endpoint" }));
     sb.functions.invoke("avisos", { body: { tipo: "prueba" } });
-    toast("Listo: te avisaré en este móvil 🤍"); await cargarAvisos(); pintarClienta(true);
+    toast("Avisos activados en este dispositivo"); await cargarAvisos(); pintarClienta(true);
   } catch (e) { console.error(e); toast("No se pudieron activar los avisos en este móvil"); }
 }
 async function desactivarAvisos() { const sub = S.sub; if (!sub) return; await sb.from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe().catch(() => {}); toast("Avisos desactivados en este móvil"); await cargarAvisos(); pintarClienta(true); }
@@ -436,7 +437,7 @@ const AREAS = ["Volver a quererme", "Poner límites", "Soltar la culpa", "Calmar
 function formBienvenida() {
   const b = S.perfil.bienvenida || {};
   return `<form id="fBien" class="stack">
-  <label>¿Qué te trae hasta aquí?<textarea name="trae" placeholder="Cuéntalo con tus palabras, sin prisa">${esc(b.trae || "")}</textarea></label>
+  <label>¿Qué te trae hasta aquí?<textarea name="trae" placeholder="Con tus propias palabras">${esc(b.trae || "")}</textarea></label>
   <p class="small" style="font-weight:600;color:var(--brown)">¿Qué te gustaría trabajar? (elige las que quieras)</p>
   <div class="feel">${AREAS.map(a => `<button type="button" data-area="${esc(a)}" aria-pressed="${(b.areas || []).includes(a)}">${esc(a)}</button>`).join("")}</div>
   <label>¿Cómo te gustaría sentirte dentro de un tiempo?<textarea name="sentir">${esc(b.sentir || "")}</textarea></label>
@@ -471,20 +472,20 @@ function emergencia() {
   const waRaw = (S.ajustes.whatsapp || "").trim();
   const waLink = /^https:\/\/(wa\.me|api\.whatsapp\.com|whatsapp\.com)\//i.test(waRaw) ? waRaw : "";
   const wa = waLink ? "link" : waRaw.replace(/[^\d]/g, "");
-  abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Aquí estoy para ti</h3>
+  abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Hablemos</h3>
   <p class="small">${wa ? "Se abrirá WhatsApp con un mensaje para el Dr. Adam. Solo tienes que pulsar enviar y te responderá en cuanto pueda." : "El Dr. Adam verá tu mensaje y te responderá en cuanto pueda."}</p>
-  <form id="fe" class="stack"><textarea name="m" placeholder="Si quieres, cuéntame un poco cómo te sientes (opcional)"></textarea>
+  <form id="fe" class="stack"><textarea name="m" placeholder="Si lo deseas, cuéntame brevemente cómo te sientes (opcional)"></textarea>
   <button class="btn">${wa ? "Escribir al Dr. Adam por WhatsApp" : "Enviar mensaje al Dr. Adam"}</button></form>
   <button class="link" onclick="cerrar()">Cerrar</button></div>`);
   $("#fe").onsubmit = async e => {
     e.preventDefault(); const m = e.target.m.value.trim();
     const nombre = (S.perfil.nombre || "").trim();
-    const texto = `Volver a Ti 🤍\nHola Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
+    const texto = `Volver a Ti\nHola, Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
     const enlace = waLink || (wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : "");
     const win = enlace ? window.open(enlace, "_blank") : null;
     await q(sb.from("emergencias").insert({ clienta_id: S.user.id, mensaje: m }));
     if (enlace && !win) { abrir(`<div class="card"><h3>Último paso</h3><p class="small">Pulsa el botón para abrir WhatsApp y envía el mensaje.</p><a class="btn" style="text-align:center;text-decoration:none" href="${esc(enlace)}" target="_blank" rel="noopener" onclick="cerrar()">Abrir WhatsApp</a><button class="link" onclick="cerrar()">Cerrar</button></div>`); return; }
-    cerrar(); toast("Mensaje enviado. No estás sola.");
+    cerrar(); toast("Mensaje enviado. El Dr. Adam te responderá en cuanto pueda.");
   };
 }
 
@@ -514,7 +515,7 @@ async function vistaClienta() {
   const nuevos = CD.rec.filter(r => !r.visto).length;
   const respNueva = CD.notas.some(n => n.respuesta_fecha && Date.now() - new Date(n.respuesta_fecha) < 3 * 864e5);
   const nombre = esc(((S.como || S.perfil).nombre || "").split(" ")[0]);
-  root.innerHTML = `<div class="app con-bnav">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Hola, ${nombre}. Me alegra verte.` : "Me alegra verte.", `<button class="sos" id="sos">Necesito hablar</button>`, S.como ? "" : `<button class="ghost" id="out">Salir</button>`, "mini")}
+  root.innerHTML = `<div class="app con-bnav">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Bienvenida, ${nombre}.` : "Bienvenida.", `<button class="sos" id="sos">Necesito hablar</button>`, S.como ? "" : `<button class="ghost" id="out">Salir</button>`, "mini")}
   <main id="cm"></main>${pie()}
   <nav class="bnav" role="tablist" aria-label="Secciones">${CTABS.map(([k, t, i]) => `<button role="tab" data-t="${k}" aria-selected="${S.tab === k}"><span class="i" aria-hidden="true">${i}</span>${t}${(k === "canal" && nuevos) || (k === "diario" && respNueva) ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav></div>`;
   if ($("#out")) $("#out").onclick = salir;
@@ -526,8 +527,8 @@ async function vistaClienta() {
   pintarClienta();
 }
 const TOUR = [["❦", "Bienvenida a tu espacio", "Aquí todo es privado: solo lo ves tú y el Dr. Adam. Cada día, empieza en <b>Inicio</b> contando cómo estás."],
-  ["✦", "Tu ruta y tus prácticas", "En <b>Ruta</b> se van abriendo temas pensados para ti, sin prisa y sin final. En <b>Prácticas</b> tienes lo de cada día: márcalas cuando las hagas."],
-  ["✉︎", "Siempre acompañada", "En <b>Canal</b> te llega lo que el Dr. Adam te envía. En <b>Diario</b> puedes escribirle o mandarle un audio. Y si sientes que necesitas hablar, toca <b>«Necesito hablar»</b>, arriba."]];
+  ["✦", "Tu ruta y tus prácticas", "En <b>Ruta</b> se van abriendo temas pensados para ti, a tu ritmo. En <b>Prácticas</b> tienes lo de cada día: márcalas cuando las hagas."],
+  ["✉︎", "Un acompañamiento cercano", "En <b>Canal</b> te llega lo que el Dr. Adam te envía. En <b>Diario</b> puedes escribirle o mandarle un audio. Y si sientes que necesitas hablar, toca <b>«Necesito hablar»</b>, arriba."]];
 function mostrarTour(i = 0) {
   const [ic, t, x] = TOUR[i], ult = i === TOUR.length - 1;
   abrir(`<div class="card tour"><p class="big">${ic}</p><h3 style="text-align:center">${t}</h3><p style="text-align:center">${x}</p><div class="pts">${TOUR.map((_, k) => `<span class="${k === i ? "on" : ""}"></span>`).join("")}</div>
@@ -551,10 +552,10 @@ function respuestaAnimo(n) {
   const fav = CD.rec.some(r => r.favorito) || CD.pr.some(p => p.favorito);
   const b = (attr, t, cls = "light") => `<button class="btn ${cls} sm" ${attr}>${t}</button>`;
   const linea = "border-color:rgba(255,255,255,.5);color:#fff";
-  if (n <= 2) return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p>Gracias por contármelo. Hoy sé suave contigo: no tienes que poder con todo.</p>
+  if (n <= 2) return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p class="voz">Gracias por tu honestidad. En días así no se trata de poder con todo, sino de tratarte con cuidado.</p>
     <div class="chips">${fav ? b(`data-go="canal" data-fav-ir="1"`, "Volver a algo que me hizo bien") : CD.pr.length ? b(`data-go="practicas"`, "Una práctica para calmarme") : ""}<button class="btn line sm" style="${linea}" data-hablar="1">Me gustaría hablar con el Dr. Adam</button></div></div>`;
-  if (n === 3) return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p>Está bien estar así, a medio camino. ¿Te regalas unos minutos para ti?</p><div class="chips">${CD.pr.length ? b(`data-go="practicas"`, "Ver mi práctica de hoy") : ""}<button class="btn line sm" style="${linea}" data-go="diario">Escribir en mi diario</button></div></div>`;
-  return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p>Qué bonito leerte así. Guarda este momento: ¿qué te hizo sentir bien hoy?</p><div class="chips">${b(`data-go="diario"`, "Escribirlo en mi diario")}</div></div>`;
+  if (n === 3) return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p class="voz">Un día intermedio también merece tu atención. Unos minutos para ti pueden marcar la diferencia.</p><div class="chips">${CD.pr.length ? b(`data-go="practicas"`, "Ver mi práctica de hoy") : ""}<button class="btn line sm" style="${linea}" data-go="diario">Escribir en mi diario</button></div></div>`;
+  return `<div class="stack" style="gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:10px"><p class="voz">Me alegra saberlo. Vale la pena reconocer qué lo hizo posible: ¿qué te ayudó hoy?</p><div class="chips">${b(`data-go="diario"`, "Escribirlo en mi diario")}</div></div>`;
 }
 function tarjetaHito() {
   if (S.como || !S.perfil.creado) return "";
@@ -566,9 +567,9 @@ function tarjetaHito() {
   const dias = new Set([...CD.regs.map(r => r.dia), ...CD.an.map(a => a.dia)]).size;
   const palabras = [...new Set(CD.an.filter(a => a.palabra).map(a => a.palabra))].slice(0, 5);
   return `<div class="card wine"><p class="eyebrow">Tu camino</p><h2 style="font-family:var(--display)">Hace ${txt} empezaste a volver a ti</h2>
-  <p>Gracias por regalarte este espacio. Mira lo que has recorrido:</p>
+  <p>Has sostenido este compromiso contigo. Esto es lo que has recorrido:</p>
   ${abiertos ? `<p>✦ ${abiertos} ${abiertos === 1 ? "puerta abierta" : "puertas abiertas"} en tu ruta</p>` : ""}${dias ? `<p>✦ ${dias} ${dias === 1 ? "día" : "días"} en los que volviste a ti este último mes</p>` : ""}${palabras.length ? `<p>✦ Tus palabras: ${palabras.map(w => `«${esc(w)}»`).join(" · ")}</p>` : ""}
-  <p class="quote" style="font-size:1.05rem">Cada paso cuenta, también los pequeños.</p><p class="small">Dr. Adam Arévalo</p><button class="btn light sm" data-hito="${m}" style="align-self:flex-start">Gracias 🤍</button></div>`;
+  <p class="quote" style="font-size:1.05rem">Los cambios profundos se construyen con pasos constantes.</p><p class="small">Dr. Adam Arévalo</p><button class="btn light sm" data-hito="${m}" style="align-self:flex-start">Continuar</button></div>`;
 }
 function cInicio() {
   const a = CD.an.find(x => x.dia === hoy());
@@ -578,7 +579,7 @@ function cInicio() {
   const tema = CD.temas.find(t => t.estado === "abriendo" && !t._futuro);
   return `${!S.como && !S.perfil.bienvenida && "bienvenida" in S.perfil ? `<div class="card"><p class="eyebrow">Antes de empezar</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>` : ""}
   ${tarjetaHito()}
-  ${vuelta ? `<div class="card brown"><p>Me alegra verte de vuelta. Aquí todo te sigue esperando, sin prisa.</p></div>` : ""}
+  ${vuelta ? `<div class="card brown"><p>Bienvenida de nuevo. Tu proceso sigue aquí, justo donde lo dejaste.</p></div>` : ""}
   <div class="card dark"><p class="eyebrow">¿Cómo estás hoy?</p>
     <div class="moods">${MOODS.map((e, i) => `<button data-mood="${i + 1}" aria-pressed="${a?.nivel === i + 1}" aria-label="Ánimo ${i + 1} de 5">${e}</button>`).join("")}</div>
     ${a?.nivel ? respuestaAnimo(a.nivel) : ""}
@@ -611,7 +612,7 @@ function tarjetaCamino() {
   const frase = [abiertos ? `Has abierto ${abiertos} ${abiertos === 1 ? "puerta" : "puertas"} en tu ruta` : "", diasVolviste ? `${abiertos ? "has" : "Has"} vuelto a ti ${diasVolviste} ${diasVolviste === 1 ? "día" : "días"} este último mes` : ""].filter(Boolean).join(" y ");
   return `<div class="card dark"><p class="eyebrow">Mi camino</p><p class="small">Cómo te has sentido estos 14 días</p>
   <div class="camino">${an.map(a => a?.nivel ? `<span title="${esc(fDia(a.dia))}">${MOODS[a.nivel - 1]}</span>` : `<span class="vacio">·</span>`).join("")}</div>
-  ${palabras.length ? `<p class="small">Tus palabras: ${palabras.map(w => `«${esc(w)}»`).join(" · ")}</p>` : ""}${frase ? `<p class="serif" style="font-family:var(--display);font-size:1.1rem">${frase}.</p>` : ""}</div>`;
+  ${palabras.length ? `<p class="small">Tus palabras: ${palabras.map(w => `«${esc(w)}»`).join(" · ")}</p>` : ""}${frase ? `<p class="serif" style="font-family:var(--display);font-style:italic;font-size:1.35rem">${frase}.</p>` : ""}</div>`;
 }
 function cRuta() {
   const grupos = ["abriendo", "abierto", "esperando"];
@@ -624,10 +625,10 @@ function cPracticas() {
   const dias = [...Array(14)].map((_, i) => sumarDias(hoy(), i - 13));
   const cnt = dias.map(d => CD.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
   const antes = prAntes(), luego = prLuego();
-  return `<div class="card"><p class="eyebrow">Hoy</p>${prHoy().length ? prHoy().map(checkPractica).join("") : `<p class="small">${CD.pr.length ? "Hoy no hay nada nuevo. Puedes retomar alguna anterior, sin prisa." : "Todavía no hay prácticas. Llegarán aquí."}</p>`}
+  return `<div class="card"><p class="eyebrow">Hoy</p>${prHoy().length ? prHoy().map(checkPractica).join("") : `<p class="small">${CD.pr.length ? "Hoy no hay una práctica nueva. Puedes retomar alguna anterior." : "Todavía no hay prácticas. Llegarán aquí."}</p>`}
   ${luego.length ? `<p class="small" style="color:var(--wine);font-weight:600">${luego.some(p => p.desde === sumarDias(hoy(), 1)) ? "Mañana se abre algo nuevo para ti." : "Pronto se abrirá algo nuevo para ti."}</p>` : ""}</div>
-  ${antes.length ? `<div class="card"><p class="eyebrow">Días anteriores</p><p class="small">Siguen aquí para cuando quieras. Sin culpa.</p>${antes.map(checkPractica).join("")}</div>` : ""}
-  <div class="card"><p class="eyebrow">Tus últimos 14 días</p><div class="bars">${cnt.map(c => `<span class="${c ? "" : "none"}" style="height:${Math.round(c / mx * 100)}%"></span>`).join("")}</div><p class="small">Sin rachas ni culpa: cada día que vuelves cuenta.</p></div>
+  ${antes.length ? `<div class="card"><p class="eyebrow">Días anteriores</p><p class="small">Siguen disponibles para cuando quieras retomarlas.</p>${antes.map(checkPractica).join("")}</div>` : ""}
+  <div class="card"><p class="eyebrow">Tus últimos 14 días</p><div class="bars">${cnt.map(c => `<span class="${c ? "" : "none"}" style="height:${Math.round(c / mx * 100)}%"></span>`).join("")}</div><p class="small">Lo que importa es la constancia, no la perfección.</p></div>
   <div class="card"><p class="eyebrow">Alimentación · opcional</p>
     ${CD.rec.filter(r => r.tipo === "alimento").slice(0, 3).map(r => `<div class="item"><div class="ic brown">❦</div><div class="grow"><p style="font-weight:600">${esc(r.titulo)}</p><p class="small">${nl(r.texto)}</p></div></div>`).join("") || `<p class="small">Si el Dr. Adam te envía ideas de comidas, aparecerán aquí.</p>`}
     <form id="fCom" class="stack"><input name="t" placeholder="¿Qué comiste hoy? (solo si quieres)" required><select name="s"><option value="">¿Cómo te sentó?</option>${SENTIR.map(s => `<option>${s}</option>`).join("")}</select><button class="btn line sm">Guardar</button></form>
@@ -646,7 +647,7 @@ function cBiblioteca() {
   if (!L.length) return `<div class="card brown"><p class="eyebrow">Tu biblioteca</p><p>Muy pronto encontrarás aquí lecturas, audios y vídeos preparados por el Dr. Adam para acompañarte.</p></div>`;
   const cats = [...new Set(L.map(m => m.categoria).filter(Boolean))]; const sel = cats.includes(S.bcat) ? S.bcat : "todo";
   const lista = sel === "todo" ? L : L.filter(m => m.categoria === sel);
-  return `<div class="card brown"><p class="eyebrow">Tu biblioteca</p><h2 style="font-family:var(--display)">Para leer, escuchar y volver cuando quieras</h2><p class="small">Lo que el Dr. Adam ha preparado para acompañarte. Sin orden y sin prisa.</p></div>
+  return `<div class="card brown"><p class="eyebrow">Tu biblioteca</p><h2 style="font-family:var(--display)">Para leer, escuchar y volver cuando quieras</h2><p class="small">Material seleccionado por el Dr. Adam para acompañar tu proceso. Explóralo en el orden que prefieras.</p></div>
   ${cats.length > 1 ? `<div class="chips"><button class="tab" data-bcat="todo" aria-selected="${sel === "todo"}">Todo</button>${cats.map(c => `<button class="tab" data-bcat="${esc(c)}" aria-selected="${sel === c}">${esc(c)}</button>`).join("")}</div>` : ""}
   <div class="bibgrid">${lista.map(tarjetaMat).join("")}</div>`;
 }
@@ -691,7 +692,7 @@ function itemRecurso(r, admin = false) {
   ${r.texto ? `<p class="small" style="color:var(--ink)">${nl(r.texto)}</p>` : ""}
   ${r.archivo || safeUrl(r.url) ? `<div><button class="btn sm ${r.tipo === "audio" ? "" : "black"}" data-abrir="${r.id}">${r.tipo === "audio" ? "Escuchar" : r.tipo === "video" ? "Ver vídeo" : r.tipo === "pdf" ? "Abrir PDF" : "Abrir"}</button></div><div id="pl-${r.id}"></div>` : ""}
   ${admin && r.respuesta ? `<div class="resp"><b>Te respondió:</b> ${nl(r.respuesta)}</div>` : ""}
-  ${!admin && "respuesta" in r ? (r.respuesta ? `<div class="resp"><b>Le dijiste:</b> ${nl(r.respuesta)} <button class="link small" data-resp="${r.id}">Cambiar</button></div>` : `<div class="chips"><button class="btn sm line" data-meayudo="${r.id}">Me ayudó 🤍</button><button class="btn sm line" data-resp="${r.id}">Decirle algo</button></div>`) : ""}
+  ${!admin && "respuesta" in r ? (r.respuesta ? `<div class="resp"><b>Le dijiste:</b> ${nl(r.respuesta)} <button class="link small" data-resp="${r.id}">Cambiar</button></div>` : `<div class="chips"><button class="btn sm line" data-meayudo="${r.id}">Me ayudó</button><button class="btn sm line" data-resp="${r.id}">Decirle algo</button></div>`) : ""}
   ${admin ? `<div><button class="link small" data-borrec="${r.id}">Eliminar</button></div>` : ""}</div></div>`;
 }
 function cSesiones() {
@@ -702,7 +703,7 @@ function cSesiones() {
   ${s.comentario ? `<p class="small" style="color:var(--ink)"><b>Comentario del Dr. Adam:</b> ${nl(s.comentario)}</p>` : ""}
   ${s.tarea ? `<p class="small" style="color:var(--ink)"><b>Para llevar contigo:</b> ${nl(s.tarea)}</p>` : ""}</div></div>`).join("") : `<p class="small">Aquí verás tus sesiones con los comentarios del Dr. Adam.</p>`}</div>`;
 }
-const PREGUNTAS = ["¿Qué necesitas hoy de ti misma?", "¿Qué te hizo sentir en paz esta semana?", "¿Qué te dirías si fueras tu mejor amiga?", "¿Qué límite te gustaría cuidar hoy?", "¿Por qué tres cosas pequeñas das gracias hoy?", "¿Qué emoción te ha acompañado hoy y qué te quería decir?", "¿Qué estás lista para soltar?", "¿En qué momento de hoy te sentiste tú?", "¿Qué le dirías a la niña que fuiste?", "¿Qué pequeño gesto de cuidado puedes regalarte mañana?", "¿Qué parte de ti merece hoy más ternura?", "¿Qué te está enseñando este momento de tu vida?"];
+const PREGUNTAS = ["¿Qué necesitas hoy de ti misma?", "¿Qué te hizo sentir en paz esta semana?", "¿Qué le dirías a alguien que quieres si estuviera en tu lugar?", "¿Qué límite te gustaría cuidar hoy?", "¿Por qué tres cosas pequeñas das gracias hoy?", "¿Qué emoción te ha acompañado hoy y qué te quería decir?", "¿Qué estás lista para soltar?", "¿En qué momento de hoy te sentiste tú?", "¿Qué le dirías a la niña que fuiste?", "¿Qué pequeño gesto de cuidado puedes regalarte mañana?", "¿Qué parte de ti merece hoy más ternura?", "¿Qué te está enseñando este momento de tu vida?"];
 const preguntaHoy = () => CD.preg?.texto || PREGUNTAS[Math.floor(new Date(hoy() + "T12:00").getTime() / 864e5) % PREGUNTAS.length];
 async function reproducirVoz(n, cont) { const { data } = await sb.storage.from("recursos").createSignedUrl(n.audio, 3600); if (!data?.signedUrl) return toast("No se pudo abrir el audio"); cont.innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}" style="width:100%;margin-top:6px"></audio>`; }
 const puedeGrabar = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
@@ -726,7 +727,7 @@ function enlazarVoz() {
       $("#vozEnv").onclick = async () => { $("#vozEnv").disabled = true; toast("Enviando…");
         const ext = /mp4|m4a|aac/.test(blob.type) ? "m4a" : "webm"; const ruta = `${S.user.id}/voz/${Date.now()}.${ext}`;
         const up = await sb.storage.from("recursos").upload(ruta, blob, { contentType: blob.type }); if (up.error) { $("#vozEnv").disabled = false; return toast("No se pudo enviar el audio"); }
-        await q(sb.from("notas").insert({ clienta_id: S.user.id, texto: "🎙 Nota de voz", compartida: true, audio: ruta })); toast("Audio enviado al Dr. Adam 🤍"); await cargarClienta(); pintarClienta(true); }; };
+        await q(sb.from("notas").insert({ clienta_id: S.user.id, texto: "🎙 Nota de voz", compartida: true, audio: ruta })); toast("Nota de voz enviada al Dr. Adam"); await cargarClienta(); pintarClienta(true); }; };
     rec.start(); t0 = Date.now();
     ui(`<div class="grab"><span class="rec"></span><span id="vozT">0:00</span><button class="btn light sm" id="vozStop" style="margin-left:auto">Parar</button></div>`);
     $("#vozStop").onclick = parar;
@@ -771,8 +772,8 @@ function enlazarClienta(m) {
   m.querySelectorAll("[data-canal]").forEach(b => b.onclick = () => { S.canal = b.dataset.canal; pintarClienta(true); });
   m.querySelectorAll("[data-fav]").forEach(b => b.onclick = async () => { const r = CD.rec.find(x => x.id === b.dataset.fav); await q(sb.rpc("favorito_recurso", { rid: r.id, valor: !r.favorito })); toast(r.favorito ? "Quitado de tus favoritos" : "Guardado en tus favoritos ★"); await cargarClienta(); pintarClienta(true); });
   m.querySelectorAll("[data-favp]").forEach(b => b.onclick = async () => { const p = CD.pr.find(x => x.id === b.dataset.favp); await q(sb.rpc("favorito_practica", { pid: p.id, valor: !p.favorito })); toast(p.favorito ? "Quitada de tus favoritos" : "Guardada en tus favoritos ★"); await cargarClienta(); pintarClienta(true); });
-  const responder = async (rid, txt) => { await q(sb.rpc("responder_recurso", { rid, txt })); sb.rpc("marcar_visto", { rid }); toast("Se lo hiciste saber al Dr. Adam 🤍"); await cargarClienta(); pintarClienta(true); };
-  m.querySelectorAll("[data-meayudo]").forEach(b => b.onclick = () => responder(b.dataset.meayudo, "Me ayudó 🤍"));
+  const responder = async (rid, txt) => { await q(sb.rpc("responder_recurso", { rid, txt })); sb.rpc("marcar_visto", { rid }); toast("Gracias. El Dr. Adam ya lo sabe."); await cargarClienta(); pintarClienta(true); };
+  m.querySelectorAll("[data-meayudo]").forEach(b => b.onclick = () => responder(b.dataset.meayudo, "Me ayudó"));
   m.querySelectorAll("[data-resp]").forEach(b => b.onclick = () => { const r = CD.rec.find(x => x.id === b.dataset.resp);
     abrir(`<div class="card"><h3>Decirle algo al Dr. Adam</h3><p class="small">Sobre «${esc(r.titulo)}». Lo leerá en su panel.</p><form id="fResp" class="stack"><textarea name="t" required placeholder="Qué te hizo sentir, qué te quedó, una duda...">${esc(r.respuesta || "")}</textarea><button class="btn">Enviar</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
     $("#fResp").onsubmit = async e => { e.preventDefault(); cerrar(); await responder(r.id, e.target.t.value.trim()); }; });
@@ -781,13 +782,13 @@ function enlazarClienta(m) {
   const up = $("#usarPreg"); if (up) up.onclick = () => { const t = $("#fNota")?.t; if (!t) return; if (!t.value.trim()) t.value = `«${preguntaHoy()}»\n\n`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ behavior: "smooth", block: "center" }); };
   m.querySelectorAll("[data-mood]").forEach(b => b.onclick = async () => {
     await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: +b.dataset.mood, palabra: $("#palabra").value.trim() }, { onConflict: "clienta_id,dia" }));
-    toast("Gracias por escucharte hoy"); await cargarClienta(); pintarClienta(true);
+    toast("Gracias. Quedó registrado cómo te sientes hoy."); await cargarClienta(); pintarClienta(true);
   });
   const pal = $("#palabra"); if (pal) pal.onchange = async () => { const a = CD.an.find(x => x.dia === hoy()); await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: a?.nivel || null, palabra: pal.value.trim() }, { onConflict: "clienta_id,dia" })); toast("Guardado"); await cargarClienta(); };
   m.querySelectorAll("[data-pr]").forEach(b => b.onclick = async () => {
     const r = CD.regs.find(x => x.practica_id === b.dataset.pr && x.dia === hoy());
     if (r) await q(sb.from("registros").delete().eq("id", r.id));
-    else { await q(sb.from("registros").insert({ clienta_id: S.user.id, practica_id: b.dataset.pr, dia: hoy() })); toast("Bien hecho. ¿Cómo te sentiste?"); }
+    else { await q(sb.from("registros").insert({ clienta_id: S.user.id, practica_id: b.dataset.pr, dia: hoy() })); toast("Práctica completada"); }
     await cargarClienta(); pintarClienta(true);
   });
   m.querySelectorAll("[data-sentir]").forEach(b => b.onclick = async () => { await q(sb.from("registros").update({ sentir: b.dataset.v }).eq("id", b.dataset.sentir)); await cargarClienta(); pintarClienta(true); });
@@ -859,14 +860,14 @@ function aPanel() {
     <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale este enlace: se abre directo en «Crear mi espacio». Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
   </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige un acompañamiento para ver y cuidar su espacio.</p></div>`}</div></div>`;
   am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; S.atab = b.dataset.ir || "resumen"; aPanel(); if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); });
-  am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => { const c = AD.clientas.find(x => x.id === b.dataset.cari); ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Me acordé de ti y quería saber cómo estás. Tu espacio sigue aquí, sin prisa:\n${APP_URL}`); });
+  am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => { const c = AD.clientas.find(x => x.id === b.dataset.cari); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Pensaba en tu proceso y quería saber cómo estás. Tu espacio sigue disponible para ti:\n${APP_URL}`); });
   am.querySelectorAll("[data-atender]").forEach(b => b.onclick = async () => { await q(sb.from("emergencias").update({ atendida: true }).eq("id", b.dataset.atender)); await cargarAdam(); aPanel(); });
   am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { const id = b.dataset.activar, c = AD.clientas.find(x => x.id === id); b.disabled = true;
     await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", id));
     const mb = S.ajustes.bienvenida_material && (AD.mat || []).find(m => m.id === S.ajustes.bienvenida_material); let env = false;
     if (mb) { try { await enviarMaterial(mb, [id]); env = true; } catch (_) {} }
-    avisarPush([id], "Tu espacio ya está listo 🤍"); toast(env ? "Espacio abierto y bienvenida enviada" : "Espacio abierto"); S.sel = id; await cargarAdam(); aPanel();
-    ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Tu espacio en Volver a Ti ya está listo. Ya puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
+    avisarPush([id], "Tu espacio ya está listo"); toast(env ? "Espacio abierto y bienvenida enviada" : "Espacio abierto"); S.sel = id; await cargarAdam(); aPanel();
+    ofrecerAviso(c, `Hola, ${primerNombre(c)}. Tu espacio en Volver a Ti ya está listo. Puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
   $("#copiar").onclick = () => { const u = location.origin + location.pathname + "?nueva"; navigator.clipboard?.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia este enlace", u)); };
   if (S.sel) aDetalle();
 }
@@ -901,7 +902,7 @@ async function aDetalle() {
     <form id="fNp" class="stack"><input name="p" minlength="8" required autocomplete="off" value="${genPass()}"><button class="btn">Guardar contraseña</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
     $("#fNp").onsubmit = async e => { e.preventDefault(); const np = e.target.p.value.trim(); if (np.length < 8) return toast("Mínimo 8 caracteres");
       const { error } = await sb.rpc("admin_cambiar_pass", { uid: c.id, nueva: np }); if (error) { console.error(error); return toast("No se pudo cambiar la contraseña"); }
-      cerrar(); ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Ya puedes volver a entrar en Volver a Ti.\nTu correo: ${c.email || ""}\nTu contraseña nueva: ${np}\n${APP_URL}\nCuando entres, puedes cambiarla en tu Diario.`); };
+      cerrar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Ya puedes volver a entrar en Volver a Ti.\nTu correo: ${c.email || ""}\nTu contraseña nueva: ${np}\n${APP_URL}\nCuando entres, puedes cambiarla en tu Diario.`); };
   };
   $("#verComo").onclick = () => { S.como = c; S.tab = "inicio"; vistaClienta(); };
   $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
@@ -1007,7 +1008,7 @@ function enlazarDetalle(dt, c) {
       const f0 = f.f0.value || hoy();
       if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map((p, i) => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: f.r.value === "dia" ? sumarDias(f0, i) : (f0 > hoy() ? f0 : null) }))));
       if (f.l.checked && b.enlace) await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: /youtu|vimeo/i.test(b.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(b.enlace) ? "audio" : "link", titulo: f.t.value.trim(), url: b.enlace }));
-      avisarPush([c.id], "Se abrió un tema nuevo en tu ruta 🤍"); ofrecerAviso(c, avisoNuevo(c));
+      avisarPush([c.id], "Se abrió un tema nuevo en tu ruta"); ofrecerAviso(c, avisoNuevo(c));
     });
   }
   form("fTema", f => q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, ...(f.ab.value ? { abre: f.ab.value } : {}), orden: DC.temas.length })));
@@ -1029,8 +1030,8 @@ function enlazarDetalle(dt, c) {
   on("[data-bortema]", el => del("temas", el.dataset.bortema));
   form("fSes", async f => { const base = new Date(f.f.value), rep = f.rep.value, n = rep === "0" ? 1 : Math.min(12, Math.max(2, +f.n.value || 4));
     const filas = [...Array(n)].map((_, i) => { const d = new Date(base); if (rep === "m") d.setMonth(d.getMonth() + i); else d.setDate(d.getDate() + i * +rep); return { clienta_id: c.id, fecha: d.toISOString(), lugar: f.l.value.trim(), enlace: f.u.value.trim() }; });
-    await q(sb.from("sesiones").insert(filas)); avisarPush([c.id], n === 1 ? "Tienes una sesión nueva en tu agenda 🤍" : "Tienes nuevas sesiones en tu agenda 🤍");
-    ofrecerAviso(c, n === 1 ? avisoSesion(c, filas[0]) : `Hola ${primerNombre(c)} 🤍 Te dejo nuestras próximas sesiones:\n${filas.map(s => `• ${fFecha(s.fecha)} a las ${fHora(s.fecha)}`).join("\n")}${filas[0].enlace ? "\nEnlace: " + filas[0].enlace : ""}\nLas tienes también en Volver a Ti: ${APP_URL}`); });
+    await q(sb.from("sesiones").insert(filas)); avisarPush([c.id], n === 1 ? "Tienes una sesión nueva en tu agenda" : "Tienes nuevas sesiones en tu agenda");
+    ofrecerAviso(c, n === 1 ? avisoSesion(c, filas[0]) : `Hola, ${primerNombre(c)}. Te comparto nuestras próximas sesiones:\n${filas.map(s => `• ${fFecha(s.fecha)} a las ${fHora(s.fecha)}`).join("\n")}${filas[0].enlace ? "\nEnlace: " + filas[0].enlace : ""}\nLas tienes también en Volver a Ti: ${APP_URL}`); });
   on("[data-sesav]", el => { const s = DC.ses.find(x => x.id === el.dataset.sesav); ofrecerAviso(c, avisoSesion(c, s)); });
   on("[data-sesest]", el => q(sb.from("sesiones").update({ estado: el.value }).eq("id", el.dataset.sesest)).then(() => toast("Actualizado")));
   on("[data-sesguar]", async el => { const id = el.dataset.sesguar; await q(sb.from("sesiones").update({ comentario: $(`[data-sescom="${id}"]`, dt).value.trim(), tarea: $(`[data-sestar="${id}"]`, dt).value.trim() }).eq("id", id)); toast("Comentario guardado"); });
@@ -1049,9 +1050,9 @@ function enlazarDetalle(dt, c) {
     await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo }));
     if (f.g.checked) { let ab = ""; if (archivo) { ab = `biblioteca/${archivo.split("/").pop()}`; const cp = await sb.storage.from("recursos").copy(archivo, ab); if (cp.error) ab = ""; }
       const { error } = await sb.from("materiales").insert({ tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo: ab }); if (!error) await cargarAdam(); }
-    avisarPush([c.id], "El Dr. Adam te envió algo nuevo 🤍"); ofrecerAviso(c, avisoNuevo(c));
+    avisarPush([c.id], "El Dr. Adam te envió algo nuevo"); ofrecerAviso(c, avisoNuevo(c));
   });
-  form("fMatEnv", async f => { const m = AD.mat.find(x => x.id === f.m.value); await enviarMaterial(m, [c.id]); avisarPush([c.id], "El Dr. Adam te envió algo nuevo 🤍"); ofrecerAviso(c, avisoNuevo(c)); });
+  form("fMatEnv", async f => { const m = AD.mat.find(x => x.id === f.m.value); await enviarMaterial(m, [c.id]); avisarPush([c.id], "El Dr. Adam te envió algo nuevo"); ofrecerAviso(c, avisoNuevo(c)); });
   on("[data-abrir]", async el => { const r = DC.rec.find(x => x.id === el.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id, dt)); });
   on("[data-borrec]", async el => { const r = DC.rec.find(x => x.id === el.dataset.borrec); if (!confirm("¿Eliminar?")) return; if (r.archivo) await sb.storage.from("recursos").remove([r.archivo]); await q(sb.from("recursos").delete().eq("id", r.id)); await recargar(); });
   form("fPr", f => q(sb.from("practicas").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null })));
@@ -1065,10 +1066,10 @@ function enlazarDetalle(dt, c) {
     rp.disabled = true; await Promise.all(l.map((p, i) => q(sb.from("practicas").update({ desde: sumarDias(hoy(), i) }).eq("id", p.id)))); toast("Listo: una práctica cada día"); await recargar(); };
   on("[data-respnota]", el => { const n = DC.notas.find(x => x.id === el.dataset.respnota);
     abrir(`<div class="card"><h3>Responder a ${esc(primerNombre(c) || "ella")}</h3><p class="small">Lo verá debajo de su nota, en su Diario.</p><form id="fRn" class="stack"><textarea name="t" required>${esc(n.respuesta || "")}</textarea><button class="btn">Enviar respuesta</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
-    $("#fRn").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("responder_nota", { nid: n.id, txt: e.target.t.value.trim() })); cerrar(); toast("Respuesta enviada"); avisarPush([c.id], "El Dr. Adam respondió a tu nota 🤍"); await recargar(); ofrecerAviso(c, `Hola ${primerNombre(c)} 🤍 Te respondí en tu diario de Volver a Ti:\n${APP_URL}`); }; });
+    $("#fRn").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("responder_nota", { nid: n.id, txt: e.target.t.value.trim() })); cerrar(); toast("Respuesta enviada"); avisarPush([c.id], "El Dr. Adam respondió a tu nota"); await recargar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Te respondí en tu diario de Volver a Ti:\n${APP_URL}`); }; });
   on("[data-vozadm]", el => reproducirVoz(DC.notas.find(x => x.id === el.dataset.vozadm), $("#vz-" + el.dataset.vozadm, dt)));
   on("[data-prtog]", async el => { await q(sb.from("practicas").update({ activa: el.dataset.on !== "true" }).eq("id", el.dataset.prtog)); await recargar(); });
-  form("fRec", async f => { await q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })); avisarPush([c.id], "Tienes un recordatorio nuevo 🤍"); });
+  form("fRec", async f => { await q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })); avisarPush([c.id], "Tienes un recordatorio nuevo"); });
   on("[data-borrecor]", el => del("recordatorios", el.dataset.borrecor));
   form("fPriv", f => q(sb.from("notas_privadas").insert({ clienta_id: c.id, texto: f.t.value.trim() })));
   on("[data-borpriv]", el => del("notas_privadas", el.dataset.borpriv));
@@ -1153,11 +1154,11 @@ function aVarias() {
         rutas[ids[0]] = r0;
         for (const id of ids.slice(1)) { const cp = await sb.storage.from("recursos").copy(r0, `${id}/${nombre}`); rutas[id] = cp.error ? "" : `${id}/${nombre}`; } }
       await q(sb.from("recursos").insert(ids.map(id => ({ clienta_id: id, tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo: rutas[id] || "" }))));
-      avisarPush(ids, "El Dr. Adam te envió algo nuevo 🤍"); toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); am.querySelectorAll(".dest,#todas").forEach(x => x.checked = false);
+      avisarPush(ids, "El Dr. Adam te envió algo nuevo"); toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); am.querySelectorAll(".dest,#todas").forEach(x => x.checked = false);
     } finally { b.disabled = false; } };
   const fvm = $("#fVarMat"); if (fvm) fvm.onsubmit = async e => { e.preventDefault(); const f = e.target, ids = dests(); if (!ids.length) return toast("Elige al menos una persona");
     const b = f.querySelector("button"); b.disabled = true;
-    try { await enviarMaterial(AD.mat.find(x => x.id === f.m.value), ids); avisarPush(ids, "El Dr. Adam te envió algo nuevo 🤍"); toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); } finally { b.disabled = false; } };
+    try { await enviarMaterial(AD.mat.find(x => x.id === f.m.value), ids); avisarPush(ids, "El Dr. Adam te envió algo nuevo"); toast(`Enviado a ${ids.length} ${ids.length === 1 ? "persona" : "personas"}`); f.reset(); } finally { b.disabled = false; } };
   const fvt = $("#fVarTema"); if (fvt) fvt.onsubmit = async e => { e.preventDefault(); const f = e.target, ids = dests(); if (!ids.length) return toast("Elige al menos una persona");
     const bb = AD.bib.find(x => x.id === f.b.value); f.querySelector("button").disabled = true;
     for (const id of ids) {
@@ -1166,7 +1167,7 @@ function aVarias() {
       if (f.p.checked && bb.practicas?.length) await q(sb.from("practicas").insert(bb.practicas.map((p, i) => ({ clienta_id: id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: sumarDias(hoy(), i) }))));
       if (bb.enlace) await q(sb.from("recursos").insert({ clienta_id: id, tipo: /youtu|vimeo/i.test(bb.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(bb.enlace) ? "audio" : "link", titulo: bb.titulo, url: bb.enlace }));
     }
-    avisarPush(ids, "Se abrió un tema nuevo en tu ruta 🤍"); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
+    avisarPush(ids, "Se abrió un tema nuevo en tu ruta"); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
 }
 function aAjustes() {
   const am = $("#am"); const a = S.ajustes;

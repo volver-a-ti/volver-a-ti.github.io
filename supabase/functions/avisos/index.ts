@@ -103,7 +103,7 @@ Deno.serve(async req => {
     if (body.tipo === "prueba") {
       const u = await usuario(req); if (!u) return resp({ error: "sin sesión" }, 401);
       const subs = await rest(`push_subs?clienta_id=eq.${u.id}&select=*`);
-      return resp({ enviados: await enviar(subs, "Así te llegarán los avisos de tu espacio 🤍") });
+      return resp({ enviados: await enviar(subs, "Así te llegarán los avisos de Volver a Ti.") });
     }
 
     if (body.tipo === "nuevo") {
@@ -130,7 +130,7 @@ Deno.serve(async req => {
         try { await rest("push_log", { method: "POST", body: { clienta_id: id, dia, tipo: "diario" }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisada hoy
         const hechas = await rest(`registros?clienta_id=eq.${id}&dia=eq.${dia}&select=id&limit=1`); if (hechas?.length) continue;
         const prs = (await rest(`practicas?clienta_id=eq.${id}&activa=eq.true&select=desde`)) || [];
-        const cuerpo = prs.some(x => x.desde === dia) ? "Hoy se abre algo nuevo para ti 🤍" : prs.some(x => !x.desde || x.desde === dia) ? "Tu práctica de hoy te espera, sin prisa 🤍" : "¿Cómo estás hoy? Tu espacio te espera 🤍";
+        const cuerpo = prs.some(x => x.desde === dia) ? "Hoy se abre un tema nuevo para ti." : prs.some(x => !x.desde || x.desde === dia) ? "Tu práctica de hoy ya está disponible." : "¿Cómo te encuentras hoy? Tu espacio te espera.";
         total += await enviar(subs, cuerpo);
       }
       return resp({ enviados: total });
