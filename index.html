@@ -16,7 +16,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0807'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-size='34' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
 <style>
 :root{
-  --black:#0B0807; --ink:#141010; --paper:#FFFFFF; --soft:#F5F2F2; --line:#E4DEDE; --muted:#6B6363;
+  --black:#0B0807; --ink:#141010; --paper:#FFFFFF; --soft:#F5F2F2; --line:#E4DEDE; --muted:#4F4646;
   --wine:#6E1423; --wine-deep:#4A0D18; --wine-light:#F1DDE1; --brown:#3B2219; --brown-light:#C9A08C; --alert:#B3192E;
   --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
   --body:"Jost","Futura","Avenir Next","Segoe UI",system-ui,sans-serif;
@@ -24,7 +24,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--black);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{background:var(--black);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--display);font-weight:500;margin:0;line-height:1.15;text-wrap:balance}
 h2{font-size:1.5rem} h3{font-size:1.15rem}
 p{margin:0}
@@ -54,12 +54,12 @@ main{flex:1;padding:16px 16px 48px;display:flex;flex-direction:column;gap:14px}
 .card.dark{background:linear-gradient(150deg,#1A1210 0%,#0B0807 100%);border-color:#000;color:#fff}
 .card.wine{background:linear-gradient(150deg,#7A1628 0%,#3D0A14 100%);border-color:var(--wine);color:#fff}
 .card.brown{background:linear-gradient(150deg,var(--brown) 0%,#24140F 100%);border-color:var(--brown);color:#fff}
-.card.dark .small,.card.wine .small,.card.brown .small{color:rgba(255,255,255,.75)}
+.card.dark .small,.card.wine .small,.card.brown .small{color:rgba(255,255,255,.86)}
 .card.alert{border:2px solid var(--wine);background:#FBF3F4}
-.eyebrow{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--wine)}
+.eyebrow{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--wine)}
 .card.dark .eyebrow,.card.wine .eyebrow{color:var(--wine-light)}
 .card.brown .eyebrow{color:var(--brown-light)}
-.small{font-size:.82rem;color:var(--muted)}
+.small{font-size:.9rem;color:var(--muted)}
 .quote{font-family:var(--display);font-style:italic;font-size:1.2rem;line-height:1.4}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
@@ -117,6 +117,13 @@ dialog::backdrop{background:rgba(11,8,7,.7)}
 dialog .card{border:0}
 .foot{text-align:center;color:var(--muted);font-size:.74rem;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);letter-spacing:.08em}
 .hidden{display:none!important}
+.splash{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;background:radial-gradient(120% 70% at 100% 100%,#5C0F1E 0%,rgba(92,15,30,0) 60%),radial-gradient(90% 60% at 0% 100%,#4A2A1F 0%,rgba(74,42,31,0) 60%),#0B0807}
+.splash .logo{animation:aparecer 1.2s ease both}.splash .linea{width:120px;height:2px;background:linear-gradient(90deg,transparent,var(--brown-light),transparent);background-size:200% 100%;animation:brillo 1.6s linear infinite}
+@keyframes aparecer{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes brillo{from{background-position:200% 0}to{background-position:-200% 0}}
+.player{position:fixed;left:0;right:0;margin:0 auto;max-width:560px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:19;background:linear-gradient(150deg,#7A1628,#3D0A14);color:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 -6px 20px rgba(0,0,0,.25);border-radius:16px 16px 0 0}
+.player .row{flex-wrap:nowrap}.player b{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.player audio{width:100%;height:36px}
+.player.sinnav{bottom:0;border-radius:16px 16px 0 0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.app.con-player{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 .pwd{position:relative;display:block}.pwd input{padding-right:64px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--wine);font-weight:700;font-size:.78rem;cursor:pointer;padding:8px}
 .tour .pts{display:flex;gap:6px;justify-content:center}.tour .pts span{width:8px;height:8px;border-radius:50%;background:var(--line)}.tour .pts span.on{background:var(--wine)}
 .tour .big{font-size:2.4rem;text-align:center;color:var(--wine);font-family:var(--display)}
@@ -145,7 +152,8 @@ details.mas summary::after{content:" ▾"}details.mas[open] summary::after{conte
 </style>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div class="splash"><h1 class="logo">VOLVER A TI<small>con Dr. Adam Arévalo</small></h1><div class="linea"></div></div></div>
+<div id="player" class="player hidden" role="region" aria-label="Reproductor"><div class="row"><span style="font-size:1.1rem">♪</span><b class="grow" id="plTit"></b><button class="link small" id="plCerrar" style="color:#fff" aria-label="Cerrar reproductor">✕</button></div><audio id="plAudio" controls playsinline></audio></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 
@@ -413,7 +421,7 @@ async function iniciar() {
   if (S.perfil.estado !== "activa") return pantallaEspera();
   vistaClienta();
 }
-async function salir() { await sb.auth.signOut(); location.hash = ""; pantallaAcceso(); }
+async function salir() { if ($("#plCerrar") && !$("#player").classList.contains("hidden")) $("#plCerrar").click(); await sb.auth.signOut(); location.hash = ""; pantallaAcceso(); }
 sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") cambiarPass(); });
 function cambiarPass() {
   abrir(`<div class="card"><h3>Nueva contraseña</h3><form id="fp" class="stack"><input name="p" type="password" minlength="8" required autocomplete="new-password"><button class="btn">Guardar</button></form></div>`);
@@ -521,7 +529,7 @@ function mostrarTour(i = 0) {
 }
 function pintarClienta(mantener) {
   const y = window.scrollY; const m = $("#cm"); const f = { inicio: cInicio, ruta: cRuta, practicas: cPracticas, canal: cCanal, sesiones: cSesiones, diario: cDiario }[S.tab] || cInicio;
-  m.innerHTML = f(); enlazarClienta(m); window.scrollTo({ top: mantener ? y : 0 });
+  m.innerHTML = f(); enlazarClienta(m); ajustarPlayer(); window.scrollTo({ top: mantener ? y : 0 });
 }
 const proxima = () => CD.ses.filter(s => s.estado === "programada" && new Date(s.fecha) > Date.now() - 2 * 36e5).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))[0];
 function tarjetaSesion(s) {
@@ -622,7 +630,12 @@ function cCanal() {
   const favs = CD.rec.filter(r => r.favorito), favp = CD.pr.filter(p => p.favorito);
   if (!CD.rec.length && !favp.length) return `<div class="empty">Aquí llegará todo lo que el Dr. Adam te envíe: audios, vídeos, PDFs, enlaces y mensajes.</div>`;
   const hayFav = "favorito" in (CD.rec[0] || CD.pr[0] || {}); const f = hayFav && S.canal === "fav";
-  const chips = hayFav ? `<div class="chips"><button class="tab" data-canal="todo" aria-selected="${!f}">Todo</button><button class="tab" data-canal="fav" aria-selected="${f}">★ Mis favoritos</button></div>` : "";
+  const GRUPOS = [["audio", "Audios", ["audio"]], ["video", "Vídeos", ["video"]], ["pdf", "PDFs", ["pdf"]], ["mensaje", "Mensajes y enlaces", ["mensaje", "link", "alimento"]]];
+  const grupos = GRUPOS.filter(([, , ts]) => CD.rec.some(r => ts.includes(r.tipo)));
+  const sel = S.canal || "todo";
+  const chips = hayFav || grupos.length > 1 ? `<div class="chips"><button class="tab" data-canal="todo" aria-selected="${sel === "todo"}">Todo</button>${hayFav ? `<button class="tab" data-canal="fav" aria-selected="${f}">★ Favoritos</button>` : ""}${grupos.length > 1 ? grupos.map(([k, t]) => `<button class="tab" data-canal="${k}" aria-selected="${sel === k}">${t}</button>`).join("") : ""}</div>` : "";
+  const g = GRUPOS.find(([k]) => k === sel);
+  if (g) { const l = CD.rec.filter(r => g[2].includes(r.tipo)); return chips + (l.length ? `<div class="card">${l.map(r => itemRecurso(r)).join("")}</div>` : `<div class="empty">Aún no hay nada aquí.</div>`); }
   if (f) return chips + (favs.length || favp.length ? `<div class="card brown"><p class="eyebrow">Para los días difíciles</p><p>Lo que guardaste porque te hizo bien. Vuelve aquí cuando lo necesites.</p></div>
     ${favp.length ? `<div class="card"><p class="eyebrow">Prácticas</p>${favp.map(checkPractica).join("")}</div>` : ""}${favs.length ? `<div class="card">${favs.map(r => itemRecurso(r)).join("")}</div>` : ""}`
     : `<div class="empty">Pulsa la estrella ☆ en un audio, un vídeo o una práctica que te haga bien, y la tendrás aquí para los días difíciles.</div>`);
@@ -685,6 +698,12 @@ function cDiario() {
   <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p>${n.audio ? `<div><button class="btn sm black" data-voz="${n.id}">▶ Escuchar mi audio</button></div><div id="vz-${n.id}"></div>` : ""}${n.respuesta ? `<div class="resp"><b>El Dr. Adam te respondió:</b> ${nl(n.respuesta)}</div>` : ""}<button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>${"audio" in (CD.notas[0] || { audio: 1 }) ? tarjetaVoz() : ""}${tarjetaAvisosDiario()}${S.como ? "" : tarjetaPin()}`;
 }
 const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/); return m ? m[1] : ""; };
+function ajustarPlayer() { const pl = $("#player"), app = root.querySelector(".app"), on = !pl.classList.contains("hidden"); pl.classList.toggle("sinnav", !root.querySelector(".bnav")); app?.classList.toggle("con-player", on); }
+function reproducir(titulo, url) {
+  const pl = $("#player"), a = $("#plAudio"); $("#plTit").textContent = titulo || "Audio";
+  a.src = url; pl.classList.remove("hidden"); ajustarPlayer(); a.play().catch(() => {});
+  $("#plCerrar").onclick = () => { a.pause(); a.removeAttribute("src"); a.load(); pl.classList.add("hidden"); ajustarPlayer(); };
+}
 async function abrirRecurso(r, cont) {
   let url = safeUrl(r.url) ? r.url : "";
   const yt = !r.archivo && ytId(url);
@@ -692,6 +711,7 @@ async function abrirRecurso(r, cont) {
   if (r.archivo) { const { data } = await sb.storage.from("recursos").createSignedUrl(r.archivo, 3600); url = data?.signedUrl || ""; }
   if (!url) return toast("No se pudo abrir");
   if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; }
+  if (r.archivo && r.tipo === "audio" && !S.admin) return reproducir(r.titulo, url);
   if (r.archivo && r.tipo === "audio") cont.innerHTML = `<audio controls autoplay src="${esc(url)}" style="width:100%;margin-top:6px"></audio>`;
   else if (r.archivo && r.tipo === "video") cont.innerHTML = `<video controls playsinline src="${esc(url)}" style="width:100%;border-radius:12px;margin-top:6px"></video>`;
   else window.open(url, "_blank", "noopener");
