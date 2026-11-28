@@ -154,6 +154,26 @@ details.mas summary::after{content:" ▾"}details.mas[open] summary::after{conte
 .camino{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;text-align:center;font-size:1rem}
 .camino span{opacity:.95}.camino span.vacio{color:rgba(255,255,255,.3)}
 .mt{margin-top:4px}
+.camino.claro span.vacio{color:var(--line)}
+.tipo{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:var(--soft);color:var(--brown)}
+.tipo.t-audio{background:var(--wine);color:#fff}.tipo.t-video{background:var(--black);color:#fff}.tipo.t-pdf{background:var(--brown);color:#fff}.tipo.t-link{background:#fff;color:var(--wine);border:1px solid var(--wine)}.tipo.t-mensaje{background:var(--wine-light);color:var(--wine-deep)}.tipo.t-alimento{background:var(--soft);color:var(--brown)}
+.ic.t-video{background:var(--black)}.ic.t-pdf{background:var(--brown)}.ic.t-link{background:#fff;color:var(--wine);border:1.5px solid var(--wine)}.ic.t-mensaje{background:var(--wine-light);color:var(--wine-deep)}
+.quien{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:9px 12px;font-size:.84rem;color:var(--brown)}
+.quien b{color:var(--ink)}
+.vis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vis label{flex-direction:row;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:600;color:var(--ink);cursor:pointer;font-size:.86rem}
+.vis label:has(input:checked){border-color:var(--wine);background:#FBF3F4}
+.vis input{width:auto;accent-color:var(--wine)}
+.destino{font-size:.74rem;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+.destino.adam{color:var(--wine)}
+.ok{display:flex;gap:10px;align-items:flex-start;background:#F2F7F2;border:1px solid #CFE3CF;color:#1E4620;border-radius:12px;padding:10px 12px;font-size:.88rem}
+.card.dark .ok,.card.brown .ok,.card.wine .ok{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+.paso1{border:0;box-shadow:0 14px 34px rgba(110,20,35,.22)}
+.paso1 h2{font-size:2rem}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.destacado{border:2px solid var(--wine)}
+.firma{font-size:.8rem;letter-spacing:.08em;opacity:.85}
+@media (max-width:360px){.bnav button{font-size:.58rem;letter-spacing:-.01em}.bnav .i{font-size:1.1rem}}
 </style>
 </head>
 <body>
@@ -173,6 +193,12 @@ const safeUrl = u => /^https:\/\//i.test(String(u || "")) ? esc(u) : "";
 const hoy = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const fFecha = d => new Date(d).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
 const fHora = d => new Date(d).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+const zonaCorta = d => { try { return new Intl.DateTimeFormat("es", { timeZoneName: "short" }).formatToParts(new Date(d)).find(p => p.type === "timeZoneName")?.value || ""; } catch (_) { return ""; } };
+const diaLocal = d => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const minLectura = t => Math.max(1, Math.round(String(t || "").split(/\s+/).filter(Boolean).length / 200));
+const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (_) {} };
 const sumarDias = (f, n) => { const [y, m, d] = f.split("-").map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
 const fDia = f => new Date(f + "T12:00").toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
 const numDia = t => { const m = String(t || "").match(/d[ií]a\s*(\d+)/i); return m ? +m[1] : 1e6; };
@@ -268,7 +294,7 @@ function tarjetaAvisosInicio() {
 }
 function tarjetaAvisosDiario() {
   if (S.como || (!pushOK() && !esIOS())) return "";
-  return `<div class="card"><p class="eyebrow">Avisos en este móvil</p>${S.sub ? `<p class="small">Activados. Te recordaré tu momento del día y te avisaré cuando el Dr. Adam te envíe algo.</p>
+  return `<div class="card"><p class="eyebrow">Avisos en este dispositivo</p>${S.sub ? `<p class="small">Activados. Te recordaré tu momento del día y te avisaré cuando el Dr. Adam te envíe algo.</p>
     <label>Tu recordatorio diario<select id="avHora">${HORAS.map(h => `<option value="${h}" ${S.subHora === h ? "selected" : ""}>${h}:00</option>`).join("")}</select></label><button class="link small" data-avoff="1" style="align-self:flex-start">Desactivar avisos</button>`
     : `<p class="small">Recibe un recordatorio suave cada día y un aviso cuando haya algo nuevo para ti.</p><button class="btn sm" data-avon="1" style="align-self:flex-start">Activar avisos</button>`}</div>`;
 }
@@ -343,52 +369,51 @@ function pantallaPin() {
 function tarjetaPin() {
   const tiene = !!leerPin();
   return `<div class="card"><p class="eyebrow">Proteger mi espacio</p><p class="small">${tiene ? "Tu espacio pide un PIN al abrirlo en este móvil." : "Si compartes el móvil, pon un PIN de 4 a 6 números. Se pedirá al abrir la app en este dispositivo."}</p>
-  ${tiene ? `<button class="btn line sm" id="quitarPin" style="align-self:flex-start">Quitar PIN</button>` : `<form id="fNuevoPin" class="row" style="flex-wrap:nowrap"><input name="p" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="Nuevo PIN" required autocomplete="new-password"><button class="btn sm">Guardar</button></form>`}<button class="link small" id="camPass" style="align-self:flex-start">Cambiar mi contraseña</button></div>`;
+  ${tiene ? `<button class="btn line sm" id="quitarPin" style="align-self:flex-start">Quitar PIN</button>` : `<form id="fNuevoPin" class="row" style="flex-wrap:nowrap"><input name="p" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" placeholder="Nuevo PIN" required autocomplete="new-password"><button class="btn sm">Guardar</button></form>`}</div>`;
 }
 function enlazarPin() {
   const f = $("#fNuevoPin"); if (f) f.onsubmit = async e => { e.preventDefault(); if (!/^\d{4,6}$/.test(f.p.value)) return toast("Usa de 4 a 6 números"); try { localStorage.setItem(clavePin(), await hashPin(f.p.value)); } catch (_) { return toast("No se pudo guardar en este navegador"); } desbloqueada = true; toast("PIN guardado"); pintarClienta(); };
-  const cp = $("#camPass"); if (cp) cp.onclick = cambiarPass;
   const q2 = $("#quitarPin"); if (q2) q2.onclick = () => { try { localStorage.removeItem(clavePin()); } catch (_) {} toast("PIN quitado"); pintarClienta(); };
 }
 
 /* ============ Acceso ============ */
+const waAyuda = () => { const r = (S.ajustes?.whatsapp || "").trim(); if (/^https:\/\/(wa\.me|api\.whatsapp\.com|whatsapp\.com)\//i.test(r)) return r; const n = r.replace(/[^\d]/g, ""); return n ? `https://wa.me/${n}` : WA_ADAM; };
+const textoPrivacidad = () => `<div class="card" style="background:var(--soft);border:0"><p class="eyebrow">Tu privacidad</p>
+  <p class="small">Lo que guardas en tu diario como <b>«Solo para mí»</b> no lo lee nadie más, tampoco el Dr. Adam. Él solo lee lo que tú decides <b>compartir o enviarle</b>: notas compartidas, audios y mensajes. Para acompañarte, también ve cómo marcas tu ánimo, tus prácticas y, si lo usas, tu registro de alimentación.</p></div>`;
 function pantallaAcceso(modo = new URLSearchParams(location.search).has("nueva") ? "registro" : "entrar") {
   const reg = modo === "registro";
-  root.innerHTML = `<div class="app">${cabecera("Tu espacio privado, solo para ti.")}
+  root.innerHTML = `<div class="app">${cabecera("Tu espacio privado con el Dr. Adam Arévalo.")}
   <main><div class="auth stack">
-    <div class="card"><h2>${reg ? "Crear mi espacio" : "Entrar"}</h2>${reg ? `<p class="small">Este será tu espacio privado con el Dr. Adam Arévalo. Crea tu cuenta y él lo abrirá para ti.</p>` : ""}
+    <div class="card"><h2>${reg ? "Crear mi espacio" : "Entrar"}</h2>${reg ? `<p class="small">Crea tu cuenta con tu correo y una contraseña. Después, el Dr. Adam abrirá tu espacio personalmente.</p>` : ""}
       <form id="fAuth" class="stack">
-        ${reg ? `<label>Tu nombre<input name="nombre" required autocomplete="given-name"></label><label>Tu WhatsApp (opcional, para avisarte cuando haya algo nuevo)<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Con código de país"></label>` : ""}
+        ${reg ? `<label>Tu nombre<input name="nombre" required autocomplete="given-name"></label><label>Tu WhatsApp (opcional, para avisarte cuando tu espacio esté listo)<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="Con código de país"></label>` : ""}
         <label>Correo<input name="email" type="email" required autocomplete="email"></label>
         <label>Contraseña<span class="pwd"><input name="pass" type="password" required minlength="8" autocomplete="${reg ? "new-password" : "current-password"}"><button type="button" class="ojo" id="ojo" aria-label="Mostrar contraseña">Ver</button></span></label>
         ${reg ? `<p class="small">Mínimo 8 caracteres. Guárdala bien: es la llave de tu espacio.</p>` : ""}
         <button class="btn full">${reg ? "Crear mi espacio" : "Entrar"}</button>
       </form>
       <p class="small" style="text-align:center">${reg ? `¿Ya tienes cuenta? <button class="link" id="sw">Entrar</button>` : `¿Es tu primera vez? <button class="link" id="sw">Crear mi espacio</button>`}</p>
-      ${reg ? "" : `<p class="small" style="text-align:center"><button class="link" id="olvido">Olvidé mi contraseña</button></p>${WA_ADAM ? `<p class="small" style="text-align:center">¿No te llega el correo? <a href="${esc(WA_ADAM)}" target="_blank" rel="noopener">Escríbele al Dr. Adam</a> y te dará una contraseña nueva.</p>` : ""}`}
+      ${reg ? "" : `<p class="small" style="text-align:center"><button class="link" id="olvido">Olvidé mi contraseña</button></p>`}
     </div>
+    ${textoPrivacidad()}
     ${botonInstalarLogin()}
-    <p class="small" style="text-align:center;color:#999">Lo que escribes aquí solo lo ves tú y el Dr. Adam Arévalo.</p>
   </div></main>${pie()}</div>`;
   $("#sw").onclick = () => pantallaAcceso(reg ? "entrar" : "registro");
   $("#ojo").onclick = () => { const i = $("#fAuth").pass, v = i.type === "password"; i.type = v ? "text" : "password"; $("#ojo").textContent = v ? "Ocultar" : "Ver"; $("#ojo").setAttribute("aria-label", v ? "Ocultar contraseña" : "Mostrar contraseña"); };
   enlazarInstalar();
-  if ($("#olvido")) $("#olvido").onclick = async () => {
-    const email = $("#fAuth").email.value.trim();
-    if (!email) return toast("Escribe primero tu correo");
-    await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] });
-    toast("Te enviamos un correo. Si no llega en unos minutos, mira en spam o escríbele al Dr. Adam.");
-  };
+  if ($("#olvido")) $("#olvido").onclick = () => pantallaRecuperar($("#fAuth").email.value.trim());
   $("#fAuth").onsubmit = async e => {
     e.preventDefault();
-    const f = e.target, b = f.querySelector("button"); b.disabled = true;
+    const f = e.target, b = f.querySelector("button[class~=btn]"); b.disabled = true;
     try {
       if (reg) {
-        const { data, error } = await sb.auth.signUp({ email: f.email.value.trim(), password: f.pass.value, options: { data: { nombre: f.nombre.value.trim() } } });
+        const email = f.email.value.trim(), tel = (f.tel.value || "").replace(/[^\d]/g, "");
+        const { data, error } = await sb.auth.signUp({ email, password: f.pass.value, options: { data: { nombre: f.nombre.value.trim(), ...(tel ? { telefono: tel } : {}) } } });
         if (error) throw error;
-        if (!data.session) { toast("Revisa tu correo para confirmar tu cuenta"); b.disabled = false; return; }
         if (location.search) history.replaceState(null, "", location.pathname);
-        const tel = (f.tel.value || "").replace(/[^\d]/g, ""); if (tel) await sb.from("perfiles").update({ telefono: tel }).eq("id", data.user.id);
+        if (!data.session) return pantallaConfirmar(email);
+        if (tel) await sb.from("perfiles").update({ telefono: tel }).eq("id", data.user.id);
+        S.recienRegistrada = true;
       } else {
         const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pass.value });
         if (error) throw error;
@@ -409,8 +434,36 @@ function pantallaAcceso(modo = new URLSearchParams(location.search).has("nueva")
     }
   };
 }
+const ayudaWhatsApp = (texto = "¿Necesitas ayuda?") => waAyuda() ? `<p class="small" style="text-align:center">${texto} <a href="${esc(waAyuda())}" target="_blank" rel="noopener">Escríbele al Dr. Adam por WhatsApp</a>.</p>` : "";
+function pantallaConfirmar(email) {
+  root.innerHTML = `<div class="app">${cabecera("Tu cuenta está creada.")}<main><div class="auth stack"><div class="card"><p class="eyebrow">Un paso más</p><h2>Confirma tu correo</h2>
+  <p>Te enviamos un enlace a <b>${esc(email)}</b>. Ábrelo para confirmar que el correo es tuyo y después entra con tu contraseña.</p>
+  <p class="small">Si no lo ves en unos minutos, revisa spam o promociones.</p><button class="btn full" id="aEntrar">Ya lo confirmé, entrar</button></div>${ayudaWhatsApp("¿No te llega?")}</div></main>${pie()}</div>`;
+  $("#aEntrar").onclick = () => pantallaAcceso("entrar");
+}
+function pantallaRecuperar(email = "", enviado = false, aviso = "") {
+  root.innerHTML = `<div class="app">${cabecera("Recupera el acceso a tu espacio.")}<main><div class="auth stack"><div class="card">
+  ${enviado ? `<p class="eyebrow">Enlace enviado</p><h2>Revisa tu correo</h2>
+    <div class="ok"><span>✓</span><span>Si hay un espacio creado con <b>${esc(email)}</b>, te llegará en unos minutos un correo con un enlace para elegir una contraseña nueva.</span></div>
+    <p class="small">Ábrelo en este mismo dispositivo. Si no aparece, revisa spam o promociones. El enlace caduca pasado un tiempo: si no funciona, pide uno nuevo.</p>
+    <button class="btn line full" id="reenviar">Enviarme otro enlace</button>`
+  : `<p class="eyebrow">Olvidé mi contraseña</p><h2>Te enviamos un enlace</h2>${aviso ? `<p class="small" style="color:var(--wine);font-weight:600">${aviso}</p>` : ""}
+    <p class="small">Escribe el correo con el que creaste tu espacio. Recibirás un enlace para elegir una contraseña nueva.</p>
+    <form id="fRec" class="stack"><label>Correo<input name="email" type="email" required autocomplete="email" value="${esc(email)}"></label><button class="btn full">Enviarme el enlace</button></form>`}
+  <button class="link" id="aEntrar" style="align-self:center">Volver a entrar</button></div>
+  ${ayudaWhatsApp(enviado ? "¿Pasaron 10 minutos y no llega?" : "¿No recuerdas tu correo?")}</div></main>${pie()}</div>`;
+  $("#aEntrar").onclick = () => pantallaAcceso("entrar");
+  const enviar = async (correo, b) => { if (b) b.disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(correo, { redirectTo: location.origin + location.pathname });
+    if (error) { console.error(error); if (b) b.disabled = false; return toast(/rate|too many|seconds/i.test(error.message || "") ? "Espera un minuto antes de pedir otro enlace." : "No se pudo enviar. Revisa el correo e inténtalo de nuevo."); }
+    pantallaRecuperar(correo, true); };
+  if ($("#fRec")) $("#fRec").onsubmit = e => { e.preventDefault(); enviar(e.target.email.value.trim(), e.target.querySelector("button")); };
+  if ($("#reenviar")) $("#reenviar").onclick = e => enviar(email, e.target);
+}
 
 async function iniciar() {
+  const err = new URLSearchParams(location.hash.slice(1));
+  if (err.get("error_code") || err.get("error")) { history.replaceState(null, "", location.pathname); return pantallaRecuperar("", false, /expired/i.test(err.get("error_code") || err.get("error_description") || "") ? "El enlace caducó o ya se usó. Pide uno nuevo aquí." : "El enlace no funcionó. Pide uno nuevo aquí."); }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return pantallaAcceso();
   S.user = session.user;
@@ -422,15 +475,18 @@ async function iniciar() {
   ]);
   S.admin = !!adm.data; S.perfil = perfil.data || { nombre: "", estado: "pendiente" }; S.ajustes = aj.data || {};
   sb.rpc("registrar_visita");
+  if (S.recuperando) return cambiarPass();
   if (S.admin) return vistaAdam();
   if (S.perfil.estado !== "activa") return pantallaEspera();
   vistaClienta();
 }
-async function salir() { if ($("#plCerrar") && !$("#player").classList.contains("hidden")) $("#plCerrar").click(); await sb.auth.signOut(); location.hash = ""; pantallaAcceso(); }
-sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") cambiarPass(); });
+async function salir() { if ($("#plCerrar") && !$("#player").classList.contains("hidden")) $("#plCerrar").click(); await sb.auth.signOut(); location.hash = ""; S.tab = "inicio"; pantallaAcceso(); }
+sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") { S.recuperando = true; desbloqueada = true; setTimeout(cambiarPass, 50); } });
 function cambiarPass() {
-  abrir(`<div class="card"><h3>Nueva contraseña</h3><form id="fp" class="stack"><input name="p" type="password" minlength="8" required autocomplete="new-password"><button class="btn">Guardar</button></form></div>`);
-  $("#fp").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: e.target.p.value }); if (error) return toast("No se pudo guardar"); cerrar(); toast("Contraseña cambiada"); iniciar(); };
+  const rec = !!S.recuperando;
+  abrir(`<div class="card"><p class="eyebrow">${rec ? "Recuperar el acceso" : "Mi cuenta"}</p><h3>Elige tu contraseña nueva</h3><form id="fp" class="stack"><label>Contraseña nueva<span class="pwd"><input name="p" type="password" minlength="8" required autocomplete="new-password"><button type="button" class="ojo" id="ojoP">Ver</button></span></label><p class="small">Mínimo 8 caracteres.</p><button class="btn">Guardar contraseña</button></form>${rec ? "" : `<button class="link" onclick="cerrar()">Cancelar</button>`}</div>`);
+  $("#ojoP").onclick = () => { const i = $("#fp").p, v = i.type === "password"; i.type = v ? "text" : "password"; $("#ojoP").textContent = v ? "Ocultar" : "Ver"; };
+  $("#fp").onsubmit = async e => { e.preventDefault(); const b = e.target.querySelector(".btn"); b.disabled = true; const { error } = await sb.auth.updateUser({ password: e.target.p.value }); if (error) { b.disabled = false; return toast(/different|same/i.test(error.message || "") ? "Usa una contraseña distinta de la anterior" : "No se pudo guardar. Inténtalo de nuevo."); } S.recuperando = false; cerrar(); toast("Contraseña guardada"); history.replaceState(null, "", location.pathname); iniciar(); };
 }
 
 const AREAS = ["Volver a quererme", "Poner límites", "Soltar la culpa", "Calmar la ansiedad", "Mis relaciones", "Descansar de verdad", "Un duelo o una pérdida", "Encontrar mi propósito"];
@@ -452,49 +508,65 @@ function enlazarBienvenida(despues) {
     await q(sb.from("perfiles").update({ bienvenida }).eq("id", S.user.id)); S.perfil.bienvenida = bienvenida; toast("Gracias por abrirte. El Dr. Adam lo leerá con cuidado."); despues(); };
 }
 function pantallaEspera() {
-  root.innerHTML = `<div class="app">${cabecera("Hola, " + esc(S.perfil.nombre || "bienvenida"), `<button class="ghost" id="out">Salir</button>`)}
-  <main><div class="card brown"><p class="eyebrow">Bienvenida</p><h2>Tu espacio se está preparando</h2>
-  <p>El Dr. Adam Arévalo abrirá tu espacio muy pronto. Cuando esté listo, al entrar verás tu ruta, tus prácticas y todo lo que te envíe.</p></div>
-  ${!("bienvenida" in S.perfil) ? "" : S.perfil.bienvenida ? `<div class="card"><p class="eyebrow">Gracias</p><p>Ya recibí lo que me contaste. Con eso prepararé tu ruta.</p></div>` : `<div class="card"><p class="eyebrow">Mientras tanto</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>`}
-  ${S.perfil.estado === "pausada" ? `<p class="small">Tu espacio está en pausa por ahora.</p>` : ""}
-  <p class="small" style="text-align:center">Esta pantalla se actualiza sola${S.perfil.telefono ? " y te avisaremos por WhatsApp" : ""}. Puedes cerrarla y volver cuando quieras.</p>
-  <button class="btn line" id="re">Volver a comprobar</button>${botonInstalarLogin()}<div id="espBib"></div></main>${pie()}</div>`;
+  const pausa = S.perfil.estado === "pausada", tel = S.perfil.telefono;
+  root.innerHTML = `<div class="app">${cabecera("Hola, " + esc(primerNombre(S.perfil) || "bienvenida") + ".", `<button class="ghost" id="out">Salir</button>`)}
+  <main>${pausa ? `<div class="card brown"><p class="eyebrow">Estado de tu cuenta</p><h2>Tu espacio está en pausa</h2><p>Tu cuenta y todo lo que guardaste siguen aquí. Cuando el Dr. Adam lo vuelva a abrir, al entrar verás tu espacio como lo dejaste.</p></div>`
+  : `<div class="card brown"><p class="eyebrow">Estado de tu cuenta</p><h2>Tu cuenta está creada</h2>
+    <div class="ok"><span>✓</span><span>Ya puedes entrar con tu correo <b>${esc(S.user.email || S.perfil.email || "")}</b> y tu contraseña.</span></div>
+    <p><b>Falta un paso:</b> el Dr. Adam abrirá tu espacio personalmente. Hasta entonces verás esta pantalla.</p>
+    <p class="small">Cuando lo abra, esta pantalla cambiará sola si la tienes abierta. Si la cierras, la próxima vez que entres verás ya tu espacio.${tel ? ` Además, te escribirá por WhatsApp al número que dejaste (${esc(tel)}).` : ""}</p></div>
+    ${tel ? "" : `<div class="card"><p class="eyebrow">Opcional</p><p class="small">Si quieres que el Dr. Adam te avise por WhatsApp cuando tu espacio esté listo, deja tu número.</p><form id="fTelE" class="row" style="flex-wrap:nowrap"><input name="t" type="tel" inputmode="tel" placeholder="Con código de país" required><button class="btn sm">Guardar</button></form></div>`}`}
+  ${!("bienvenida" in S.perfil) ? "" : S.perfil.bienvenida ? `<div class="card"><p class="eyebrow">Gracias</p><p>Ya recibí lo que me contaste. Con eso prepararé tu espacio.</p></div>` : `<div class="card"><p class="eyebrow">Mientras tanto</p><h3>Cuéntame un poco de ti</h3><p class="small">Lo que escribas aquí lo leerá solo el Dr. Adam, para preparar tu espacio.</p>${formBienvenida()}</div>`}
+  <button class="btn line" id="re">Volver a comprobar</button>${ayudaWhatsApp("¿Tienes dudas o pasó más de un día?")}${botonInstalarLogin()}<div id="espBib"></div></main>${pie()}</div>`;
   $("#out").onclick = salir; $("#re").onclick = iniciar; enlazarBienvenida(pantallaEspera); enlazarInstalar();
+  const ft = $("#fTelE"); if (ft) ft.onsubmit = async e => { e.preventDefault(); const t = ft.t.value.replace(/[^\d]/g, ""); if (t.length < 8) return toast("Escribe tu número con código de país"); await q(sb.from("perfiles").update({ telefono: t }).eq("id", S.user.id)); S.perfil.telefono = t; toast("Guardado. Te avisará por WhatsApp."); pantallaEspera(); };
   sb.from("materiales").select("*").eq("publico", true).order("orden").order("creado", { ascending: false }).then(r => { CD_BIB = r.data || []; const c = $("#espBib"); if (!c || !CD_BIB.length) return;
     c.innerHTML = `<div class="card brown" style="margin-top:6px"><p class="eyebrow">Mientras tanto</p><h3 style="font-family:var(--display)">Empieza a explorar tu biblioteca</h3><p class="small">Lecturas y audios del Dr. Adam, ya disponibles para ti.</p></div><div class="bibgrid">${CD_BIB.map(tarjetaMat).join("")}</div>`;
     enlazarBiblioteca(c); }, () => {});
   clearInterval(window._esp); window._esp = setInterval(async () => { if (!$("#re")) return clearInterval(window._esp); if (document.hidden) return;
-    const { data } = await sb.from("perfiles").select("estado").eq("id", S.user.id).maybeSingle(); if (data?.estado === "activa") { clearInterval(window._esp); toast("¡Tu espacio ya está listo!"); iniciar(); } }, 20000);
+    const { data } = await sb.from("perfiles").select("estado").eq("id", S.user.id).maybeSingle(); if (data?.estado === "activa") { clearInterval(window._esp); toast("Tu espacio ya está listo"); iniciar(); } }, 20000);
 }
 
 /* ============ «Necesito hablar» (clienta) ============ */
-function emergencia() {
+function waAdamLink(texto) {
   const waRaw = (S.ajustes.whatsapp || "").trim();
-  const waLink = /^https:\/\/(wa\.me|api\.whatsapp\.com|whatsapp\.com)\//i.test(waRaw) ? waRaw : "";
-  const wa = waLink ? "link" : waRaw.replace(/[^\d]/g, "");
-  abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Hablemos</h3>
-  <p class="small">${wa ? "Se abrirá WhatsApp con un mensaje para el Dr. Adam. Solo tienes que pulsar enviar y te responderá en cuanto pueda." : "El Dr. Adam verá tu mensaje y te responderá en cuanto pueda."}</p>
-  <form id="fe" class="stack"><textarea name="m" placeholder="Si lo deseas, cuéntame brevemente cómo te sientes (opcional)"></textarea>
-  <button class="btn">${wa ? "Escribir al Dr. Adam por WhatsApp" : "Enviar mensaje al Dr. Adam"}</button></form>
+  if (/^https:\/\/(wa\.me|api\.whatsapp\.com|whatsapp\.com)\//i.test(waRaw)) return waRaw;
+  const n = waRaw.replace(/[^\d]/g, ""); return n ? `https://wa.me/${n}?text=${encodeURIComponent(texto)}` : "";
+}
+function emergencia() {
+  const plazo = (S.ajustes.plazo_respuesta || "").trim();
+  const nombre = (S.perfil.nombre || "").trim();
+  const waTxt = m => `Volver a Ti\nHola, Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
+  abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Escríbele al Dr. Adam</h3>
+  <p class="small">Esto le deja un mensaje. No es una conversación en directo: el Dr. Adam lo leerá y te responderá personalmente.</p>
+  ${plazo ? `<div class="quien"><span>◷</span><span><b>Cuándo responde:</b> ${esc(plazo)}</span></div>` : ""}
+  <form id="fe" class="stack"><textarea name="m" placeholder="Si quieres, cuéntale brevemente cómo te sientes (opcional)"></textarea>
+  <p class="destino adam">Lo leerá solo el Dr. Adam, en su panel.</p>
+  <button class="btn">Enviar mensaje</button></form>
+  ${waAdamLink("") ? `<button class="btn line" id="feWa">Prefiero escribirle por WhatsApp</button>` : ""}
+  <p class="small">Si en este momento necesitas compañía, busca también a una persona de confianza cerca de ti.</p>
   <button class="link" onclick="cerrar()">Cerrar</button></div>`);
+  const wa = $("#feWa"); if (wa) wa.onclick = () => window.open(waAdamLink(waTxt($("#fe").m.value.trim())), "_blank", "noopener");
   $("#fe").onsubmit = async e => {
-    e.preventDefault(); const m = e.target.m.value.trim();
-    const nombre = (S.perfil.nombre || "").trim();
-    const texto = `Volver a Ti\nHola, Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
-    const enlace = waLink || (wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : "");
-    const win = enlace ? window.open(enlace, "_blank") : null;
-    await q(sb.from("emergencias").insert({ clienta_id: S.user.id, mensaje: m }));
-    if (enlace && !win) { abrir(`<div class="card"><h3>Último paso</h3><p class="small">Pulsa el botón para abrir WhatsApp y envía el mensaje.</p><a class="btn" style="text-align:center;text-decoration:none" href="${esc(enlace)}" target="_blank" rel="noopener" onclick="cerrar()">Abrir WhatsApp</a><button class="link" onclick="cerrar()">Cerrar</button></div>`); return; }
-    cerrar(); toast("Mensaje enviado. El Dr. Adam te responderá en cuanto pueda.");
+    e.preventDefault(); const m = e.target.m.value.trim(); const b = e.target.querySelector("button"); b.disabled = true;
+    const { data, error } = await sb.from("emergencias").insert({ clienta_id: S.user.id, mensaje: m }).select().maybeSingle();
+    if (error) { console.error(error); b.disabled = false; return toast("No se pudo enviar. Revisa tu conexión e inténtalo de nuevo."); }
+    const cuando = data?.creado ? fHora(data.creado) : fHora(new Date());
+    abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Mensaje enviado</h3>
+    <div class="ok"><span>✓</span><span>Le llegó al Dr. Adam a las ${esc(cuando)}. Lo verá en su panel como «Quiere hablar contigo».</span></div>
+    <p class="small">${plazo ? `Cuándo responde: ${esc(plazo)}` : "Te responderá personalmente."} No hace falta que lo envíes otra vez.</p>
+    ${waAdamLink("") ? `<button class="btn line" id="feWa2">Escribirle también por WhatsApp</button><p class="small">En WhatsApp tendrás que pulsar enviar para que le llegue.</p>` : ""}
+    <button class="btn" onclick="cerrar()">Entendido</button></div>`);
+    const w2 = $("#feWa2"); if (w2) w2.onclick = () => window.open(waAdamLink(waTxt(m)), "_blank", "noopener");
   };
 }
 
 /* ============ Vista clienta ============ */
-const CTABS = [["inicio", "Inicio", "⌂"], ["ruta", "Ruta", "✦"], ["practicas", "Prácticas", "◎"], ["canal", "Canal", "✉\uFE0E"], ["biblioteca", "Biblioteca", "❧"], ["diario", "Diario", "✎"]];
+const CTABS = [["inicio", "Inicio", "⌂"], ["ruta", "Ruta", "✦"], ["practicas", "Prácticas", "◎"], ["canal", "De Adam", "✉︎"], ["biblioteca", "Biblioteca", "❧"], ["diario", "Diario", "✎"]];
 let CD = {};
 async function cargarClienta() {
   const id = S.como?.id || S.user.id;
-  const [temas, ses, rec, recs, pr, regs, an, notas, com, mot] = await Promise.all([
+  const [temas, ses, rec, recs, pr, regs, an, notas, com, mot, seg] = await Promise.all([
     q(sb.from("temas").select("*").eq("clienta_id", id).order("creado")),
     q(sb.from("sesiones").select("*").eq("clienta_id", id).order("fecha", { ascending: false })),
     q(sb.from("recursos").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
@@ -504,21 +576,22 @@ async function cargarClienta() {
     q(sb.from("animo").select("*").eq("clienta_id", id).order("dia", { ascending: false }).limit(30)),
     q(sb.from("notas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
     q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(30)),
-    q(sb.from("motivacion").select("*").or(`clienta_id.is.null,clienta_id.eq.${id}`).lte("dia", hoy()).order("dia", { ascending: false }).limit(15))
+    q(sb.from("motivacion").select("*").or(`clienta_id.is.null,clienta_id.eq.${id}`).lte("dia", hoy()).order("dia", { ascending: false }).limit(15)),
+    sb.from("seguimientos").select("*").eq("clienta_id", id).order("publicado", { ascending: false }).then(r => r.data || [], () => [])
   ]);
   const tms = ordenTemas(temas).map(t => t.abre && t.abre > hoy() ? { ...t, _futuro: true } : t.abre && t.estado === "esperando" ? { ...t, estado: "abriendo" } : t);
   CD_BIB = await sb.from("materiales").select("*").eq("publico", true).order("orden").order("creado", { ascending: false }).then(r => r.data || [], () => []);
-  CD = { temas: tms, ses, rec, recs, pr: ordenPr(pr), regs, an, notas, com, mot: mot.find(x => (x.tipo || "frase") === "frase"), preg: mot.find(x => x.tipo === "pregunta") };
+  CD = { temas: tms, ses, rec, recs, pr: ordenPr(pr), regs, an, notas, com, seg, mot: mot.find(x => (x.tipo || "frase") === "frase"), preg: mot.find(x => x.tipo === "pregunta") };
 }
 async function vistaClienta() {
   await Promise.all([cargarClienta(), S.como ? null : cargarAvisos()]);
   const nuevos = CD.rec.filter(r => !r.visto).length;
   const respNueva = CD.notas.some(n => n.respuesta_fecha && Date.now() - new Date(n.respuesta_fecha) < 3 * 864e5);
   const nombre = esc(((S.como || S.perfil).nombre || "").split(" ")[0]);
-  root.innerHTML = `<div class="app con-bnav">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Bienvenida, ${nombre}.` : "Bienvenida.", `<button class="sos" id="sos">Necesito hablar</button>`, S.como ? "" : `<button class="ghost" id="out">Salir</button>`, "mini")}
+  root.innerHTML = `<div class="app con-bnav">${S.como ? `<div style="background:var(--wine);color:#fff;padding:10px 16px;font-size:.85rem;display:flex;gap:10px;align-items:center;justify-content:space-between"><span>Vista previa: así lo ve ${esc(S.como.nombre || "ella")}. Aquí nada se guarda.</span><button class="btn light sm" id="volverPanel">Volver a mi panel</button></div>` : ""}${cabecera(nombre ? `Bienvenida, ${nombre}.` : "Bienvenida.", `<button class="sos" id="sos">Necesito hablar</button>`, S.como ? "" : `<button class="ghost" id="cuenta" aria-pressed="${S.tab === "cuenta"}">Mi cuenta</button>`, "mini")}
   <main id="cm"></main>${pie()}
   <nav class="bnav" role="tablist" aria-label="Secciones">${CTABS.map(([k, t, i]) => `<button role="tab" data-t="${k}" aria-selected="${S.tab === k}"><span class="i" aria-hidden="true">${i}</span>${t}${(k === "canal" && nuevos) || (k === "diario" && respNueva) ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav></div>`;
-  if ($("#out")) $("#out").onclick = salir;
+  if ($("#cuenta")) $("#cuenta").onclick = () => { S.tab = "cuenta"; root.querySelectorAll(".bnav [data-t]").forEach(x => x.setAttribute("aria-selected", "false")); pintarClienta(); };
   $("#sos").onclick = () => S.como ? toast("Vista previa: aquí ella te escribiría que necesita hablar") : emergencia();
   if ($("#volverPanel")) $("#volverPanel").onclick = () => { S.como = null; S.tab = "inicio"; vistaAdam(); };
   let vioTour = true; try { vioTour = !!localStorage.getItem("vat_tour_" + S.user.id); } catch (_) {}
@@ -526,27 +599,80 @@ async function vistaClienta() {
   root.querySelectorAll(".bnav [data-t]").forEach(b => b.onclick = () => { S.tab = b.dataset.t; root.querySelectorAll(".bnav [data-t]").forEach(x => x.setAttribute("aria-selected", x === b)); pintarClienta(); });
   pintarClienta();
 }
-const TOUR = [["❦", "Bienvenida a tu espacio", "Aquí todo es privado: solo lo ves tú y el Dr. Adam. Cada día, empieza en <b>Inicio</b> contando cómo estás."],
-  ["✦", "Tu ruta y tus prácticas", "En <b>Ruta</b> se van abriendo temas pensados para ti, a tu ritmo. En <b>Prácticas</b> tienes lo de cada día: márcalas cuando las hagas."],
-  ["✉︎", "Un acompañamiento cercano", "En <b>Canal</b> te llega lo que el Dr. Adam te envía. En <b>Diario</b> puedes escribirle o mandarle un audio. Y si sientes que necesitas hablar, toca <b>«Necesito hablar»</b>, arriba."]];
+const TOUR = [["❦", "Bienvenida a tu espacio", "Aquí tienes lo que trabajamos en cada sesión. Al abrir la app, en <b>Inicio</b> verás siempre tu siguiente paso."],
+  ["✦", "Tu ruta y tus prácticas", "En <b>Ruta</b> queda lo que vamos trabajando. En <b>Prácticas</b> tienes el ejercicio que acordamos: márcalo cuando lo hagas."],
+  ["✉︎", "Lo tuyo y lo que compartes", "En <b>De Adam</b> te llega lo que te envío. En <b>Diario</b> puedes escribir solo para ti o enviarme algo. Y si necesitas hablar, toca <b>«Necesito hablar»</b>, arriba."]];
 function mostrarTour(i = 0) {
   const [ic, t, x] = TOUR[i], ult = i === TOUR.length - 1;
   abrir(`<div class="card tour"><p class="big">${ic}</p><h3 style="text-align:center">${t}</h3><p style="text-align:center">${x}</p><div class="pts">${TOUR.map((_, k) => `<span class="${k === i ? "on" : ""}"></span>`).join("")}</div>
   <button class="btn" id="tourSig">${ult ? "Empezar" : "Siguiente"}</button>${ult ? "" : `<button class="link" id="tourSal" style="align-self:center">Saltar</button>`}</div>`);
-  const fin = () => { try { localStorage.setItem("vat_tour_" + S.user.id, "1"); } catch (_) {} cerrar(); };
+  const fin = () => { lsSet("vat_tour_" + S.user.id, "1"); cerrar(); };
   $("#tourSig").onclick = () => ult ? fin() : mostrarTour(i + 1); if ($("#tourSal")) $("#tourSal").onclick = fin;
 }
 function pintarClienta(mantener) {
-  const y = window.scrollY; const m = $("#cm"); const f = { inicio: cInicio, ruta: cRuta, practicas: cPracticas, canal: cCanal, sesiones: cSesiones, biblioteca: cBiblioteca, diario: cDiario }[S.tab] || cInicio;
+  const y = window.scrollY; const m = $("#cm"); const f = { inicio: cInicio, ruta: cRuta, practicas: cPracticas, canal: cCanal, sesiones: cSesiones, biblioteca: cBiblioteca, diario: cDiario, cuenta: cCuenta }[S.tab] || cInicio;
+  if ($("#cuenta")) $("#cuenta").setAttribute("aria-pressed", S.tab === "cuenta");
   m.innerHTML = f(); enlazarClienta(m); ajustarPlayer(); window.scrollTo({ top: mantener ? y : 0 });
 }
+async function refrescar() { await cargarClienta(); pintarClienta(true); if ($("#dlg").open && S.dlgPr) abrirPractica(S.dlgPr); }
+$("#dlg").addEventListener("close", () => { S.dlgPr = null; });
+
+/* ---- datos derivados ---- */
 const proxima = () => CD.ses.filter(s => s.estado === "programada" && new Date(s.fecha) > Date.now() - 2 * 36e5).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))[0];
-function tarjetaSesion(s) {
-  if (!s) return `<div class="card"><p class="eyebrow">Próxima sesión</p><p class="small">Aún no hay una sesión en agenda. El Dr. Adam te la programará aquí.</p>${CD.ses.length && S.tab !== "sesiones" ? `<button class="link small" data-go="sesiones" style="align-self:flex-start">Ver mis sesiones y sus comentarios</button>` : ""}</div>`;
-  return `<div class="card dark"><p class="eyebrow">Próxima sesión</p><h3 style="text-transform:capitalize">${esc(fFecha(s.fecha))}</h3>
-  <p>${esc(fHora(s.fecha))}${s.lugar ? " · " + esc(s.lugar) : ""}</p>
-  ${safeUrl(s.enlace) ? `<a class="btn light" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${safeUrl(s.enlace)}">Entrar a la sesión</a>` : ""}
+const sesionHoy = () => { const p = proxima(); return p && diaLocal(p.fecha) === hoy() ? p : null; };
+const practicaPorId = id => id && CD.pr.find(p => p.id === id);
+const recursoPorId = id => id && CD.rec.find(r => r.id === id);
+const hechaHoy = p => !!CD.regs.find(x => x.practica_id === p.id && x.dia === hoy());
+const lecturaInicial = () => CD_BIB.find(m => m.titulo === "Volver a ti empieza aquí") || CD_BIB.find(m => m.categoria === "Para empezar") || null;
+const verbo = r => r.tipo === "audio" ? "Escuchar" : r.tipo === "video" ? "Ver" : r.tipo === "pdf" ? "Abrir el PDF" : r.tipo === "link" ? "Abrir" : "Leer";
+const abreAlgo = r => r && (r.archivo || safeUrl(r.url) || r.tipo === "mensaje");
+function conoceEspacio() {
+  if (S.como) return false;
+  const k = "vat_primera_" + S.user.id; let f = lsGet(k); if (!f) { lsSet(k, hoy()); f = hoy(); }
+  return f < hoy();
+}
+
+/* ---- tarjetas ---- */
+function tarjetaSesion(s, principal = false) {
+  if (!s) return `<div class="card"><p class="eyebrow">Próxima sesión</p><p class="small">Aún no hay una sesión en agenda. El Dr. Adam te la programará aquí.</p>${CD.ses.length && S.tab !== "sesiones" ? `<button class="link small" data-go="sesiones" style="align-self:flex-start">Ver mis sesiones</button>` : ""}</div>`;
+  const esHoy = diaLocal(s.fecha) === hoy(), zona = zonaCorta(s.fecha);
+  return `<div class="card dark ${principal ? "paso1" : ""}"><p class="eyebrow">${principal ? "Tu siguiente paso · " : ""}${esHoy ? "Tu sesión de hoy" : "Próxima sesión"}</p>
+  ${esHoy ? `<h2>Hoy, a las ${esc(fHora(s.fecha))}</h2>` : `<h3 style="text-transform:capitalize">${esc(fFecha(s.fecha))}</h3><p>${esc(fHora(s.fecha))}</p>`}
+  <p class="small">Hora de tu zona${zona ? ` (${esc(zona)})` : ""}${s.lugar ? " · " + esc(s.lugar) : ""}</p>
+  ${safeUrl(s.enlace) ? `<a class="btn light" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${safeUrl(s.enlace)}">${esHoy ? "Unirme a mi sesión" : "Enlace de la sesión"}</a>` : ""}
   <button class="btn line" style="color:#fff;border-color:rgba(255,255,255,.5)" data-nota="${s.id}">${s.nota_clienta ? "Editar cómo llego" : "Contarle cómo llego"}</button>${S.tab !== "sesiones" ? `<button class="link small" data-go="sesiones" style="color:#fff;align-self:flex-start">Ver todas mis sesiones</button>` : ""}</div>`;
+}
+function botonesPrRec(pr, rec, claro = true) {
+  return `${pr ? `<div class="meta"><span class="pill">${esc(PRACT[pr.tipo] || pr.tipo)}</span>${pr.duracion ? `<span class="pill">◷ ${esc(pr.duracion)}</span>` : ""}${hechaHoy(pr) ? `<span class="pill">✓ Hecha hoy</span>` : ""}</div>
+    <button class="btn ${claro ? "light" : ""}" data-verpr="${pr.id}">Abrir mi práctica: ${esc(pr.titulo)}</button>` : ""}
+  ${rec && abreAlgo(rec) ? `<div><button class="btn ${pr ? "line" : claro ? "light" : ""}" ${pr && claro ? `style="color:#fff;border-color:rgba(255,255,255,.55)"` : ""} data-abrir="${rec.id}">${(TIPOS[rec.tipo] || ["•"])[0]} ${verbo(rec)} «${esc(rec.titulo)}»</button></div><div></div>` : ""}`;
+}
+// Usada en Inicio y en la vista previa del panel: lo que ella ve es exactamente esto
+function tarjetaAcuerdo(sg, pr, rec, principal = true) {
+  const ses = sg._sesion || (sg.sesion_id && CD.ses?.find(s => s.id === sg.sesion_id));
+  const cuando = ses ? `En nuestra sesión del ${fDia(diaLocal(ses.fecha))}` : `Actualizado el ${fDia(diaLocal(sg.publicado || new Date()))}`;
+  const cierre = sg.tipo === "cierre";
+  return `<div class="card ${cierre ? "dark" : "wine"} ${principal ? "paso1" : ""}"><p class="eyebrow">${principal ? "Tu siguiente paso · " : ""}${cierre ? "Lo que te llevas" : "Lo que acordamos"}</p>
+  <p class="small">${esc(cuando)}</p>
+  ${sg.tema ? `<h2>${esc(sg.tema)}</h2>` : ""}
+  ${sg.acuerdo ? `<p class="quote" style="font-size:1.32rem">${nl(sg.acuerdo)}</p>` : ""}
+  ${sg.nota ? `<div style="border-left:2px solid rgba(255,255,255,.45);padding-left:12px"><p class="voz" style="font-size:1.14rem">${nl(sg.nota)}</p><p class="firma">— Dr. Adam Arévalo</p></div>` : ""}
+  ${botonesPrRec(pr, rec)}
+  ${cierre ? `<button class="link small" data-go="ruta" style="color:#fff;align-self:flex-start">Ver todo lo que trabajamos</button>` : ""}</div>`;
+}
+function tarjetaSiguientePaso() {
+  const sh = sesionHoy(), sg = CD.seg[0];
+  if (sh) return { html: tarjetaSesion(sh, true), tipo: "sesion" };
+  if (sg) return { html: tarjetaAcuerdo(sg, practicaPorId(sg.practica_id), recursoPorId(sg.recurso_id)), tipo: "acuerdo" };
+  const sinContenido = !CD.pr.length && !CD.rec.length && !CD.temas.length;
+  const li = lecturaInicial();
+  if (sinContenido) return { tipo: "empezar", html: `<div class="card brown paso1"><p class="eyebrow">Tu siguiente paso</p><h2>Volver a ti empieza aquí</h2>
+    <p>${li ? "Una primera lectura para empezar a conocer este espacio." : "Tu espacio ya está abierto."} Después de cada sesión, aquí encontrarás lo que acordamos y tu práctica.</p>
+    ${li ? `<p class="small">${esc(nombreTipo(li.tipo))}${li.tipo === "lectura" && li.texto ? ` · ${minLectura(li.texto)} min` : li.duracion ? " · " + esc(li.duracion) : ""}</p><button class="btn light" data-mat="${li.id}">Leer «${esc(li.titulo)}»</button>` : ""}</div>` };
+  const ph = prHoy().find(p => !hechaHoy(p));
+  if (ph) return { tipo: "practica", html: `<div class="card wine paso1"><p class="eyebrow">Tu siguiente paso · Tu práctica de hoy</p><h2>${esc(ph.titulo)}</h2>${botonesPrRec(ph, recursoPorId(ph.recurso_id))}</div>` };
+  const p = proxima(); if (p) return { tipo: "sesion", html: tarjetaSesion(p, true) };
+  return { tipo: "", html: "" };
 }
 function respuestaAnimo(n) {
   const fav = CD.rec.some(r => r.favorito) || CD.pr.some(p => p.favorito);
@@ -561,7 +687,7 @@ function tarjetaHito() {
   if (S.como || !S.perfil.creado) return "";
   const d0 = new Date(S.perfil.creado), ah = new Date(); let m = (ah.getFullYear() - d0.getFullYear()) * 12 + ah.getMonth() - d0.getMonth(); if (ah.getDate() < d0.getDate()) m--;
   if (m < 1) return ""; const an = new Date(d0); an.setMonth(d0.getMonth() + m); if ((ah - an) / 864e5 > 7) return "";
-  let visto = null; try { visto = localStorage.getItem("vat_hito_" + S.user.id); } catch (_) {} if (visto === String(m)) return "";
+  if (lsGet("vat_hito_" + S.user.id) === String(m)) return "";
   const txt = m === 1 ? "un mes" : m === 12 ? "un año" : m % 12 === 0 ? `${m / 12} años` : `${m} meses`;
   const abiertos = CD.temas.filter(t => !t._futuro && t.estado !== "esperando").length;
   const dias = new Set([...CD.regs.map(r => r.dia), ...CD.an.map(a => a.dia)]).size;
@@ -577,84 +703,114 @@ function cInicio() {
   const hechasHoy = CD.regs.filter(r => r.dia === hoy()).length;
   const ultimo = CD.an[0]; const vuelta = ultimo && (Date.now() - new Date(ultimo.dia)) > 4 * 864e5;
   const tema = CD.temas.find(t => t.estado === "abriendo" && !t._futuro);
-  return `${!S.como && !S.perfil.bienvenida && "bienvenida" in S.perfil ? `<div class="card"><p class="eyebrow">Antes de empezar</p><h3>Cuéntame un poco de ti</h3><p class="small">Con esto prepararé una ruta pensada solo para ti.</p>${formBienvenida()}</div>` : ""}
-  ${tarjetaHito()}
+  const sp = tarjetaSiguientePaso(), sg = CD.seg[0];
+  const conoce = conoceEspacio();
+  const pendienteBienvenida = !S.como && !S.perfil.bienvenida && "bienvenida" in S.perfil;
+  return `${tarjetaHito()}
   ${vuelta ? `<div class="card brown"><p>Bienvenida de nuevo. Tu proceso sigue aquí, justo donde lo dejaste.</p></div>` : ""}
+  ${sp.html}
   <div class="card dark"><p class="eyebrow">¿Cómo estás hoy?</p>
     <div class="moods">${MOODS.map((e, i) => `<button data-mood="${i + 1}" aria-pressed="${a?.nivel === i + 1}" aria-label="Ánimo ${i + 1} de 5">${e}</button>`).join("")}</div>
     ${a?.nivel ? respuestaAnimo(a.nivel) : ""}
     <input id="palabra" placeholder="Una palabra para hoy (opcional)" value="${esc(a?.palabra || "")}" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);color:#fff">
+    <p class="destino" style="color:rgba(255,255,255,.6)">Lo verá el Dr. Adam, para acompañarte mejor.</p>
   </div>
+  ${pendienteBienvenida ? `<div class="card"><p class="eyebrow">Antes de empezar</p><h3>Cuéntame un poco de ti</h3><p class="small">Unas pocas preguntas para preparar tu espacio. Lo leerá solo el Dr. Adam.</p><button class="btn line sm" id="abrirBien" style="align-self:flex-start">Responder</button></div>` : ""}
   ${CD.mot ? `<div class="card wine"><p class="eyebrow">Para ti, hoy</p><p class="quote">${nl(CD.mot.texto)}</p><p class="small">Dr. Adam Arévalo</p></div>` : ""}
-  ${tarjetaSesion(proxima())}
-  ${tema ? `<div class="card"><p class="eyebrow">Se está abriendo ahora</p><h3>${esc(tema.titulo)}</h3>${paraTi(tema)}${tema.descripcion ? `<p class="small">${nl(tema.descripcion.length > 220 ? tema.descripcion.slice(0, 220).replace(/\s+\S*$/, "") + "…" : tema.descripcion)}</p>` : ""}<button class="link" data-go="ruta" style="align-self:flex-start">${(tema.descripcion || "").length > 220 ? "Seguir leyendo en mi ruta" : "Ver mi ruta"}</button></div>` : ""}
-  <div class="card"><div class="row"><p class="eyebrow">Prácticas de hoy</p><span class="small">${hechasHoy} hechas</span></div>
-    ${prHoy().length ? prHoy().slice(0, 3).map(checkPractica).join("") + (prHoy().length > 3 || prAntes().length ? `<button class="link" data-go="practicas">Ver todas</button>` : "") : CD.pr.length ? `<p class="small">Hoy no hay nada nuevo. Si quieres, retoma alguna anterior.</p><button class="link" data-go="practicas">Ver mis prácticas</button>` : `<p class="small">Cuando el Dr. Adam te envíe prácticas, aparecerán aquí.</p>`}
-    ${prLuego().some(p => p.desde === sumarDias(hoy(), 1)) ? `<p class="small" style="color:var(--wine);font-weight:600">Mañana se abre algo nuevo para ti.</p>` : ""}</div>
+  ${sp.tipo === "sesion" && sg ? tarjetaAcuerdo(sg, practicaPorId(sg.practica_id), recursoPorId(sg.recurso_id), false) : ""}
+  ${sp.tipo !== "sesion" && proxima() ? tarjetaSesion(proxima()) : ""}
+  ${tema && !sg ? `<div class="card"><p class="eyebrow">Se está abriendo ahora</p><h3>${esc(tema.titulo)}</h3>${paraTi(tema)}${tema.descripcion ? `<p class="small">${nl(tema.descripcion.length > 220 ? tema.descripcion.slice(0, 220).replace(/\s+\S*$/, "") + "…" : tema.descripcion)}</p>` : ""}<button class="link" data-go="ruta" style="align-self:flex-start">${(tema.descripcion || "").length > 220 ? "Seguir leyendo en mi ruta" : "Ver mi ruta"}</button></div>` : ""}
+  ${CD.pr.length ? `<div class="card"><div class="row"><p class="eyebrow">Prácticas de hoy</p><span class="small">${hechasHoy} hechas</span></div>
+    ${prHoy().length ? prHoy().slice(0, 3).map(p => checkPractica(p)).join("") + (prHoy().length > 3 || prAntes().length ? `<button class="link" data-go="practicas">Ver todas</button>` : "") : `<p class="small">Hoy no hay nada nuevo. Si quieres, retoma alguna anterior.</p><button class="link" data-go="practicas">Ver mis prácticas</button>`}
+    ${prLuego().some(p => p.desde === sumarDias(hoy(), 1)) ? `<p class="small" style="color:var(--wine);font-weight:600">Mañana se abre algo nuevo para ti.</p>` : ""}</div>` : ""}
   ${pend.length ? `<div class="card"><p class="eyebrow">Recordatorios</p>${pend.map(r => `<div class="check"><button class="tick" data-rec="${r.id}" aria-label="Marcar hecho"></button><div class="grow"><p>${esc(r.texto)}</p>${r.fecha ? `<p class="small">${esc(fCorta(r.fecha))} · ${esc(fHora(r.fecha))}</p>` : ""}</div></div>`).join("")}</div>` : ""}
-  ${tarjetaAvisosInicio()}
-  ${S.como ? "" : tarjetaInstalar()}`;
+  ${conoce ? tarjetaAvisosInicio() : ""}
+  ${conoce && !S.como ? tarjetaInstalar() : ""}`;
 }
-function checkPractica(p) {
+function checkPractica(p, abierta = false) {
   const r = p.desde ? CD.regs.find(x => x.practica_id === p.id) : CD.regs.find(x => x.practica_id === p.id && x.dia === hoy());
-  return `<div class="check"><button class="tick ${r ? "on" : ""}" data-pr="${p.id}" aria-label="${r ? "Hecha" : "Marcar como hecha"}">${r ? "✓" : ""}</button>
-  <div class="grow stack" style="gap:4px"><div class="row"><span class="pill">${esc(PRACT[p.tipo] || p.tipo)}</span>${"favorito" in p ? `<button class="estrella" data-favp="${p.id}" aria-pressed="${!!p.favorito}" aria-label="${p.favorito ? "Quitar de mis favoritos" : "Guardar en mis favoritos"}">${p.favorito ? "★" : "☆"}</button>` : ""}</div><p style="font-weight:600">${esc(p.titulo)}</p>
-  ${p.descripcion ? (p.descripcion.length > 90 ? `<details class="mas"><summary>Ver cómo hacerla</summary><p class="small">${nl(p.descripcion)}</p></details>` : `<p class="small">${nl(p.descripcion)}</p>`) : ""}${safeUrl(p.url) ? `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener" class="small">Abrir guía ↗</a>` : ""}
+  const rec = recursoPorId(p.recurso_id);
+  return `<div class="check"><button class="tick ${r ? "on" : ""}" data-pr="${p.id}" aria-label="${r ? "Hecha. Tocar para desmarcar" : "Marcar como hecha"}">${r ? "✓" : ""}</button>
+  <div class="grow stack" style="gap:4px"><div class="row"><span class="meta"><span class="pill">${esc(PRACT[p.tipo] || p.tipo)}</span>${p.duracion ? `<span class="pill">◷ ${esc(p.duracion)}</span>` : ""}</span>${"favorito" in p ? `<button class="estrella" data-favp="${p.id}" aria-pressed="${!!p.favorito}" aria-label="${p.favorito ? "Quitar de mis favoritos" : "Guardar en mis favoritos"}">${p.favorito ? "★" : "☆"}</button>` : ""}</div>
+  ${abierta ? `<h3>${esc(p.titulo)}</h3>` : `<button class="link" data-verpr="${p.id}" style="text-decoration:none;color:var(--ink);text-align:left;font-weight:600">${esc(p.titulo)}</button>`}
+  ${p.descripcion ? (abierta ? `<p style="white-space:pre-line">${esc(p.descripcion)}</p>` : p.descripcion.length > 90 ? `<details class="mas"><summary>Ver cómo hacerla</summary><p class="small">${nl(p.descripcion)}</p></details>` : `<p class="small">${nl(p.descripcion)}</p>`) : ""}
+  ${rec && abreAlgo(rec) ? `<div><button class="btn sm ${rec.tipo === "audio" ? "" : "black"}" data-abrir="${rec.id}">${(TIPOS[rec.tipo] || ["•"])[0]} ${verbo(rec)} «${esc(rec.titulo)}»</button></div><div></div>` : ""}
+  ${safeUrl(p.url) ? `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener" class="small">Abrir guía ↗</a>` : ""}
+  <p class="small" style="font-weight:600;color:${r ? "var(--wine)" : "var(--muted)"}">${r ? (r.dia === hoy() ? "✓ Hecha hoy" : `✓ Hecha el ${esc(fCorta(r.dia + "T12:00"))}`) : "Pendiente: toca el círculo cuando la hagas"}</p>
   ${r ? `<p class="small">¿Cómo te sentiste?</p><div class="feel">${SENTIR.map(s => `<button data-sentir="${r.id}" data-v="${s}" aria-pressed="${r.sentir === s}">${s}</button>`).join("")}</div>` : ""}</div></div>`;
+}
+function abrirPractica(id) {
+  const p = practicaPorId(id); if (!p) return;
+  S.dlgPr = id; const sg = CD.seg.find(x => x.practica_id === id);
+  abrir(`<div class="card"><p class="eyebrow">${sg ? "Lo que acordamos practicar" : "Tu práctica"}</p>${checkPractica(p, true)}
+  ${sg?.nota ? `<div class="resp"><p class="voz" style="font-size:1.05rem">${nl(sg.nota)}</p><p class="small">— Dr. Adam Arévalo</p></div>` : ""}
+  <button class="link" onclick="cerrar()" style="align-self:center">Cerrar</button></div>`);
+  enlazarAcciones($("#dlgBody"));
 }
 function tarjetaCamino() {
   const dias = [...Array(14)].map((_, i) => sumarDias(hoy(), i - 13));
   const an = dias.map(d => CD.an.find(a => a.dia === d));
   const palabras = CD.an.filter(a => a.palabra).slice(0, 6).map(a => a.palabra);
-  const abiertos = CD.temas.filter(t => !t._futuro && t.estado !== "esperando").length;
-  const diasVolviste = new Set([...CD.regs.map(r => r.dia), ...CD.an.filter(a => a.dia >= sumarDias(hoy(), -30)).map(a => a.dia)]).size;
-  if (!an.some(Boolean) && !abiertos && !diasVolviste) return "";
-  const frase = [abiertos ? `Has abierto ${abiertos} ${abiertos === 1 ? "puerta" : "puertas"} en tu ruta` : "", diasVolviste ? `${abiertos ? "has" : "Has"} vuelto a ti ${diasVolviste} ${diasVolviste === 1 ? "día" : "días"} este último mes` : ""].filter(Boolean).join(" y ");
-  return `<div class="card dark"><p class="eyebrow">Mi camino</p><p class="small">Cómo te has sentido estos 14 días</p>
-  <div class="camino">${an.map(a => a?.nivel ? `<span title="${esc(fDia(a.dia))}">${MOODS[a.nivel - 1]}</span>` : `<span class="vacio">·</span>`).join("")}</div>
-  ${palabras.length ? `<p class="small">Tus palabras: ${palabras.map(w => `«${esc(w)}»`).join(" · ")}</p>` : ""}${frase ? `<p class="serif" style="font-family:var(--display);font-style:italic;font-size:1.35rem">${frase}.</p>` : ""}</div>`;
+  if (!an.some(Boolean)) return "";
+  return `<div class="card"><p class="eyebrow">Tu ánimo · últimos 14 días</p>
+  <div class="camino claro">${an.map(a => a?.nivel ? `<span title="${esc(fDia(a.dia))}">${MOODS[a.nivel - 1]}</span>` : `<span class="vacio">·</span>`).join("")}</div>
+  ${palabras.length ? `<p class="small">Tus palabras: ${palabras.map(w => `«${esc(w)}»`).join(" · ")}</p>` : ""}</div>`;
 }
 function cRuta() {
   const grupos = ["abriendo", "abierto", "esperando"];
-  if (!CD.temas.length) return `<div class="card brown"><p class="eyebrow">Mi ruta</p><h2>Tu camino empieza aquí</h2><p>Cada tema que trabajemos juntos se irá abriendo en esta ruta. No hay prisa ni final: siempre hay algo nuevo esperándote.</p></div>${tarjetaCamino()}`;
-  return `<div class="card brown"><p class="eyebrow">Mi ruta</p><p>Tu camino no se mide en sesiones. Son puertas que se van abriendo, a tu ritmo.</p></div>${tarjetaCamino()}
-  ${grupos.map(g => { const ts = CD.temas.filter(t => t.estado === g && !t._futuro); if (!ts.length) return ""; return `<div class="card"><p class="eyebrow">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${paraTi(t)}${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div></div>`; }).join("")}
-  ${CD.temas.filter(t => t._futuro).sort((a, b) => a.abre.localeCompare(b.abre)).map(t => `<div class="card dark"><p class="eyebrow">Pronto</p><p class="serif" style="font-size:1.15rem">Una puerta nueva se abre el ${esc(fDia(t.abre))}.</p></div>`).join("")}`;
+  const sg = CD.seg, act = sg[0], temaAb = CD.temas.find(t => t.estado === "abriendo" && !t._futuro);
+  const pie = `<p class="small">Tu camino no se mide en sesiones. Aquí queda lo que vamos trabajando, para que puedas volver a ello siempre que lo necesites.</p>`;
+  const cab = act ? `<div class="card wine"><p class="eyebrow">${act.tipo === "cierre" ? "Lo que trabajamos" : "En qué estamos trabajando"}</p><h2>${esc(act.tema || temaAb?.titulo || "Tu proceso")}</h2>${act.acuerdo ? `<p class="quote" style="font-size:1.2rem">${nl(act.acuerdo)}</p>` : ""}${pie}</div>`
+    : temaAb ? `<div class="card wine"><p class="eyebrow">En qué estamos trabajando</p><h2>${esc(temaAb.titulo)}</h2>${paraTi(temaAb).replace("color:var(--wine)", "color:#fff").replace("var(--wine)", "rgba(255,255,255,.6)")}${pie}</div>`
+    : `<div class="card brown"><p class="eyebrow">Mi ruta</p><h2>Tu camino empieza aquí</h2><p>Cada tema que trabajemos se irá guardando en esta ruta, para que puedas volver a él cuando quieras.</p></div>`;
+  const hist = sg.length ? `<div class="card"><p class="eyebrow">Lo que hemos trabajado</p><div class="path">${sg.map((x, i) => { const ses = x.sesion_id && CD.ses.find(s => s.id === x.sesion_id);
+    return `<div class="node ${i ? "abierto" : ""}"><p class="small">${esc(fDia(diaLocal(ses ? ses.fecha : x.publicado)))}${i === 0 ? " · ahora" : ""}${x.tipo === "cierre" ? " · lo que te llevas" : ""}</p><h3>${esc(x.tema || "Sesión")}</h3>${x.acuerdo ? `<p class="small" style="color:var(--ink)">${nl(x.acuerdo)}</p>` : ""}${x.practica_id && practicaPorId(x.practica_id) ? `<button class="link small" data-verpr="${x.practica_id}" style="align-self:flex-start">Práctica: ${esc(practicaPorId(x.practica_id).titulo)}</button>` : ""}</div>`; }).join("")}</div></div>` : "";
+  const temas = grupos.map(g => { const ts = CD.temas.filter(t => t.estado === g && !t._futuro); if (!ts.length) return ""; return `<div class="card"><p class="eyebrow">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${paraTi(t)}${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div></div>`; }).join("");
+  const futuros = CD.temas.filter(t => t._futuro).sort((a, b) => a.abre.localeCompare(b.abre)).map(t => `<div class="card dark"><p class="eyebrow">Pronto</p><p class="serif" style="font-size:1.15rem">Una puerta nueva se abre el ${esc(fDia(t.abre))}.</p></div>`).join("");
+  return cab + hist + temas + futuros + tarjetaCamino();
 }
 function cPracticas() {
   const dias = [...Array(14)].map((_, i) => sumarDias(hoy(), i - 13));
   const cnt = dias.map(d => CD.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
-  const antes = prAntes(), luego = prLuego();
-  return `<div class="card"><p class="eyebrow">Hoy</p>${prHoy().length ? prHoy().map(checkPractica).join("") : `<p class="small">${CD.pr.length ? "Hoy no hay una práctica nueva. Puedes retomar alguna anterior." : "Todavía no hay prácticas. Llegarán aquí."}</p>`}
+  const asig = practicaPorId(CD.seg[0]?.practica_id);
+  const hoyL = prHoy().filter(p => p !== asig), antes = prAntes().filter(p => p !== asig), luego = prLuego();
+  const li = lecturaInicial();
+  const alimentacion = `<details class="card" ${S.comAbierta ? "open" : ""}><summary class="eyebrow" style="cursor:pointer;list-style:none">Alimentación · opcional ▾</summary>
+    ${CD.rec.filter(r => r.tipo === "alimento").slice(0, 3).map(r => `<div class="item"><div class="ic brown">❦</div><div class="grow"><p style="font-weight:600">${esc(r.titulo)}</p><p class="small">${nl(r.texto)}</p></div></div>`).join("")}
+    <form id="fCom" class="stack"><input name="t" placeholder="¿Qué comiste hoy? (solo si quieres)" required><select name="s"><option value="">¿Cómo te sentó?</option>${SENTIR.map(s => `<option>${s}</option>`).join("")}</select><p class="destino adam">Lo verá el Dr. Adam.</p><button class="btn line sm">Guardar</button></form>
+    ${CD.com.slice(0, 5).map(c => `<p class="small">${esc(fCorta(c.dia))} · ${esc(c.texto)}${c.sentir ? " · " + esc(c.sentir) : ""}</p>`).join("")}</details>`;
+  if (!CD.pr.length) return `<div class="card brown"><p class="eyebrow">Tus prácticas</p><h2>Aún no tienes una práctica asignada</h2><p>Después de cada sesión, aquí encontrarás el ejercicio que acordemos, con sus instrucciones.</p>${li ? `<button class="btn light" data-mat="${li.id}">Mientras tanto, leer «${esc(li.titulo)}»</button>` : ""}</div>${alimentacion}`;
+  return `${asig ? `<div class="card destacado"><p class="eyebrow">Lo que acordamos practicar</p>${checkPractica(asig, true)}${CD.seg[0].nota ? `<div class="resp"><p class="voz" style="font-size:1.05rem">${nl(CD.seg[0].nota)}</p><p class="small">— Dr. Adam Arévalo</p></div>` : ""}</div>` : ""}
+  <div class="card"><p class="eyebrow">${asig ? "Otras prácticas de hoy" : "Hoy"}</p>${hoyL.length ? hoyL.map(p => checkPractica(p)).join("") : `<p class="small">${asig ? "No hay más por hoy." : "Hoy no hay una práctica nueva. Puedes retomar alguna anterior."}</p>`}
   ${luego.length ? `<p class="small" style="color:var(--wine);font-weight:600">${luego.some(p => p.desde === sumarDias(hoy(), 1)) ? "Mañana se abre algo nuevo para ti." : "Pronto se abrirá algo nuevo para ti."}</p>` : ""}</div>
-  ${antes.length ? `<div class="card"><p class="eyebrow">Días anteriores</p><p class="small">Siguen disponibles para cuando quieras retomarlas.</p>${antes.map(checkPractica).join("")}</div>` : ""}
+  ${antes.length ? `<div class="card"><p class="eyebrow">Días anteriores</p><p class="small">Siguen disponibles para cuando quieras retomarlas.</p>${antes.map(p => checkPractica(p)).join("")}</div>` : ""}
   <div class="card"><p class="eyebrow">Tus últimos 14 días</p><div class="bars">${cnt.map(c => `<span class="${c ? "" : "none"}" style="height:${Math.round(c / mx * 100)}%"></span>`).join("")}</div><p class="small">Lo que importa es la constancia, no la perfección.</p></div>
-  <div class="card"><p class="eyebrow">Alimentación · opcional</p>
-    ${CD.rec.filter(r => r.tipo === "alimento").slice(0, 3).map(r => `<div class="item"><div class="ic brown">❦</div><div class="grow"><p style="font-weight:600">${esc(r.titulo)}</p><p class="small">${nl(r.texto)}</p></div></div>`).join("") || `<p class="small">Si el Dr. Adam te envía ideas de comidas, aparecerán aquí.</p>`}
-    <form id="fCom" class="stack"><input name="t" placeholder="¿Qué comiste hoy? (solo si quieres)" required><select name="s"><option value="">¿Cómo te sentó?</option>${SENTIR.map(s => `<option>${s}</option>`).join("")}</select><button class="btn line sm">Guardar</button></form>
-    ${CD.com.slice(0, 5).map(c => `<p class="small">${esc(fCorta(c.dia))} · ${esc(c.texto)}${c.sentir ? " · " + esc(c.sentir) : ""}</p>`).join("")}
-  </div>`;
+  ${alimentacion}`;
 }
 let CD_BIB = [];
 const nombreTipo = t => (TIPOS[t] || ["•", t])[1];
+const duracionMat = m => m.duracion ? m.duracion : m.tipo === "lectura" && m.texto ? `${minLectura(m.texto)} min de lectura` : "";
 function tarjetaMat(m) {
   const nuevo = Date.now() - new Date(m.creado) < 7 * 864e5;
-  const prev = (m.texto || "").replace(/\s+/g, " ").trim();
-  return `<button class="mat" data-mat="${m.id}"><span class="ic ${m.tipo === "lectura" ? "brown" : m.tipo === "audio" ? "wine" : ""}">${(TIPOS[m.tipo] || ["•"])[0]}</span><span class="grow"><span class="small">${m.categoria ? esc(m.categoria) + " · " : ""}${esc(nombreTipo(m.tipo))}${nuevo ? ` · <b style="display:inline;font-family:var(--body);font-size:.85rem;color:var(--wine)">Nuevo</b>` : ""}</span><b>${esc(m.titulo)}</b>${prev ? `<span class="small">${esc(prev.length > 95 ? prev.slice(0, 95).replace(/\s+\S*$/, "") + "…" : prev)}</span>` : ""}</span></button>`;
+  const prev = (m.texto || "").replace(/\s+/g, " ").trim(); const dur = duracionMat(m);
+  return `<button class="mat" data-mat="${m.id}"><span class="ic ${m.tipo === "lectura" ? "brown" : m.tipo === "audio" ? "wine" : "t-" + m.tipo}">${(TIPOS[m.tipo] || ["•"])[0]}</span><span class="grow"><span class="small">${m.categoria ? esc(m.categoria) + " · " : ""}${esc(nombreTipo(m.tipo))}${dur ? " · " + esc(dur) : ""}${nuevo ? ` · <b style="display:inline;font-family:var(--body);font-size:.85rem;color:var(--wine)">Nuevo</b>` : ""}</span><b>${esc(m.titulo)}</b>${prev ? `<span class="small">${esc(prev.length > 95 ? prev.slice(0, 95).replace(/\s+\S*$/, "") + "…" : prev)}</span>` : ""}</span></button>`;
 }
 function cBiblioteca() {
   const L = CD_BIB;
   if (!L.length) return `<div class="card brown"><p class="eyebrow">Tu biblioteca</p><p>Muy pronto encontrarás aquí lecturas, audios y vídeos preparados por el Dr. Adam para acompañarte.</p></div>`;
   const cats = [...new Set(L.map(m => m.categoria).filter(Boolean))]; const sel = cats.includes(S.bcat) ? S.bcat : "todo";
-  const lista = sel === "todo" ? L : L.filter(m => m.categoria === sel);
+  const empezar = L.filter(m => m.categoria === "Para empezar");
+  const lista = sel === "todo" ? L.filter(m => m.categoria !== "Para empezar") : L.filter(m => m.categoria === sel);
   return `<div class="card brown"><p class="eyebrow">Tu biblioteca</p><h2 style="font-family:var(--display)">Para leer, escuchar y volver cuando quieras</h2><p class="small">Material seleccionado por el Dr. Adam para acompañar tu proceso. Explóralo en el orden que prefieras.</p></div>
   ${cats.length > 1 ? `<div class="chips"><button class="tab" data-bcat="todo" aria-selected="${sel === "todo"}">Todo</button>${cats.map(c => `<button class="tab" data-bcat="${esc(c)}" aria-selected="${sel === c}">${esc(c)}</button>`).join("")}</div>` : ""}
+  ${sel === "todo" && empezar.length ? `<div class="card destacado"><p class="eyebrow">Para empezar</p><p class="small">Si es tu primera vez aquí, empieza por esto.</p><div class="bibgrid">${empezar.map(tarjetaMat).join("")}</div></div>` : ""}
   <div class="bibgrid">${lista.map(tarjetaMat).join("")}</div>`;
 }
 async function abrirMaterial(m) {
   const yt = !m.archivo && ytId(m.url);
   const extra = `<button class="btn line" data-sobre="${m.id}">Escribir en mi diario sobre esto</button><button class="link" onclick="cerrar()" style="align-self:center">Cerrar</button>`;
-  const cab = `<p class="eyebrow">${m.categoria ? esc(m.categoria) + " · " : ""}${esc(nombreTipo(m.tipo))}</p><h2>${esc(m.titulo)}</h2>`;
+  const dur = duracionMat(m);
+  const cab = `<p class="eyebrow">${m.categoria ? esc(m.categoria) + " · " : ""}${esc(nombreTipo(m.tipo))}${dur ? " · " + esc(dur) : ""}</p><h2>${esc(m.titulo)}</h2>`;
   const enlazar = () => { const b = document.querySelector("[data-sobre]"); if (b) b.onclick = () => { cerrar(); if (!S.perfil || S.perfil.estado !== "activa" || S.como) return; S.tab = "diario"; vistaClienta().then(() => { const t = $("#fNota")?.t; if (t) { t.value = `Sobre «${m.titulo}»:\n\n`; t.focus(); t.scrollIntoView({ block: "center" }); } }); }; if (!S.perfil || S.perfil.estado !== "activa") b?.remove(); };
   if (yt) { abrir(`<div class="card lector">${cab}<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0" title="${esc(m.titulo)}"></iframe></div>${m.texto ? `<div class="texto">${nl(m.texto)}</div>` : ""}${extra}</div>`); return enlazar(); }
   if (!m.archivo && !safeUrl(m.url)) { abrir(`<div class="card lector">${cab}<div class="texto">${nl(m.texto || "")}</div>${extra}</div>`); return enlazar(); }
@@ -671,74 +827,108 @@ function enlazarBiblioteca(m) {
 }
 function cCanal() {
   const favs = CD.rec.filter(r => r.favorito), favp = CD.pr.filter(p => p.favorito);
-  if (!CD.rec.length && !favp.length) return `<div class="empty">Aquí llegará todo lo que el Dr. Adam te envíe: audios, vídeos, PDFs, enlaces y mensajes.</div>`;
+  const cab = `<div class="card brown"><p class="eyebrow">De Adam</p><p>Lo que el Dr. Adam te envía: mensajes, audios, vídeos, PDF y enlaces. Solo lo ves tú.</p></div>`;
+  if (!CD.rec.length && !favp.length) return cab + `<div class="empty">Aquí llegará lo que el Dr. Adam te envíe.</div>`;
   const hayFav = "favorito" in (CD.rec[0] || CD.pr[0] || {}); const f = hayFav && S.canal === "fav";
-  const GRUPOS = [["audio", "Audios", ["audio"]], ["video", "Vídeos", ["video"]], ["pdf", "PDFs", ["pdf"]], ["mensaje", "Mensajes y enlaces", ["mensaje", "link", "alimento"]]];
+  const GRUPOS = [["mensaje", "Mensajes", ["mensaje", "alimento"]], ["audio", "Audios", ["audio"]], ["video", "Vídeos", ["video"]], ["pdf", "PDF", ["pdf"]], ["link", "Enlaces", ["link"]]];
   const grupos = GRUPOS.filter(([, , ts]) => CD.rec.some(r => ts.includes(r.tipo)));
   const sel = S.canal || "todo";
   const chips = hayFav || grupos.length > 1 ? `<div class="chips"><button class="tab" data-canal="todo" aria-selected="${sel === "todo"}">Todo</button>${hayFav ? `<button class="tab" data-canal="fav" aria-selected="${f}">★ Favoritos</button>` : ""}${grupos.length > 1 ? grupos.map(([k, t]) => `<button class="tab" data-canal="${k}" aria-selected="${sel === k}">${t}</button>`).join("") : ""}</div>` : "";
   const g = GRUPOS.find(([k]) => k === sel);
-  if (g) { const l = CD.rec.filter(r => g[2].includes(r.tipo)); return chips + (l.length ? `<div class="card">${l.map(r => itemRecurso(r)).join("")}</div>` : `<div class="empty">Aún no hay nada aquí.</div>`); }
-  if (f) return chips + (favs.length || favp.length ? `<div class="card brown"><p class="eyebrow">Para los días difíciles</p><p>Lo que guardaste porque te hizo bien. Vuelve aquí cuando lo necesites.</p></div>
-    ${favp.length ? `<div class="card"><p class="eyebrow">Prácticas</p>${favp.map(checkPractica).join("")}</div>` : ""}${favs.length ? `<div class="card">${favs.map(r => itemRecurso(r)).join("")}</div>` : ""}`
+  if (g) { const l = CD.rec.filter(r => g[2].includes(r.tipo)); return cab + chips + (l.length ? `<div class="card">${l.map(r => itemRecurso(r)).join("")}</div>` : `<div class="empty">Aún no hay nada aquí.</div>`); }
+  if (f) return cab + chips + (favs.length || favp.length ? `<div class="card brown"><p class="eyebrow">Para los días difíciles</p><p>Lo que guardaste porque te hizo bien. Vuelve aquí cuando lo necesites.</p></div>
+    ${favp.length ? `<div class="card"><p class="eyebrow">Prácticas</p>${favp.map(p => checkPractica(p)).join("")}</div>` : ""}${favs.length ? `<div class="card">${favs.map(r => itemRecurso(r)).join("")}</div>` : ""}`
     : `<div class="empty">Pulsa la estrella ☆ en un audio, un vídeo o una práctica que te haga bien, y la tendrás aquí para los días difíciles.</div>`);
-  return chips + `<div class="card">${CD.rec.map(r => itemRecurso(r)).join("")}</div>`;
+  return cab + chips + `<div class="card">${CD.rec.map(r => itemRecurso(r)).join("")}</div>`;
 }
 function itemRecurso(r, admin = false) {
   const [ic, nom] = TIPOS[r.tipo] || ["•", r.tipo];
-  return `<div class="item"><div class="ic ${r.tipo === "audio" ? "wine" : r.tipo === "alimento" ? "brown" : ""}">${ic}</div><div class="grow stack" style="gap:4px">
-  <div class="row"><p style="font-weight:600" class="grow">${esc(r.titulo)}${!r.visto && !admin ? `<span class="new"></span>` : ""}</p><span class="row" style="gap:4px"><span class="small">${esc(fCorta(r.creado))}</span>${!admin && "favorito" in r ? `<button class="estrella" data-fav="${r.id}" aria-pressed="${!!r.favorito}" aria-label="${r.favorito ? "Quitar de mis favoritos" : "Guardar en mis favoritos"}">${r.favorito ? "★" : "☆"}</button>` : ""}</span></div>
-  <span class="small">${nom}${admin ? (r.visto ? " · visto" : " · aún no lo ha abierto") + (r.favorito ? " · ★ en sus favoritos" : "") : ""}</span>
+  const prL = !admin && CD.pr?.find(p => p.recurso_id === r.id);
+  return `<div class="item"><div class="ic ${r.tipo === "audio" ? "wine" : r.tipo === "alimento" ? "brown" : "t-" + r.tipo}">${ic}</div><div class="grow stack" style="gap:4px">
+  <div class="row"><span class="tipo t-${esc(r.tipo)}">${esc(nom)}</span><span class="row" style="gap:4px"><span class="small">${esc(fCorta(r.creado))}</span>${!admin && "favorito" in r ? `<button class="estrella" data-fav="${r.id}" aria-pressed="${!!r.favorito}" aria-label="${r.favorito ? "Quitar de mis favoritos" : "Guardar en mis favoritos"}">${r.favorito ? "★" : "☆"}</button>` : ""}</span></div>
+  <p style="font-weight:600">${esc(r.titulo)}${!r.visto && !admin ? `<span class="new" aria-label="Nuevo"></span>` : ""}</p>
+  ${admin ? `<span class="small">${r.visto ? "visto" : "aún no lo ha abierto"}${r.favorito ? " · ★ en sus favoritos" : ""}</span>` : ""}
+  ${prL ? `<button class="link small" data-verpr="${prL.id}" style="align-self:flex-start">Es parte de tu práctica «${esc(prL.titulo)}»</button>` : ""}
   ${r.texto ? `<p class="small" style="color:var(--ink)">${nl(r.texto)}</p>` : ""}
-  ${r.archivo || safeUrl(r.url) ? `<div><button class="btn sm ${r.tipo === "audio" ? "" : "black"}" data-abrir="${r.id}">${r.tipo === "audio" ? "Escuchar" : r.tipo === "video" ? "Ver vídeo" : r.tipo === "pdf" ? "Abrir PDF" : "Abrir"}</button></div><div id="pl-${r.id}"></div>` : ""}
+  ${r.archivo || safeUrl(r.url) ? `<div><button class="btn sm ${r.tipo === "audio" ? "" : "black"}" data-abrir="${r.id}">${r.tipo === "audio" ? "Escuchar" : r.tipo === "video" ? "Ver vídeo" : r.tipo === "pdf" ? "Abrir PDF" : "Abrir enlace"}</button></div><div id="pl-${r.id}"></div>` : ""}
   ${admin && r.respuesta ? `<div class="resp"><b>Te respondió:</b> ${nl(r.respuesta)}</div>` : ""}
-  ${!admin && "respuesta" in r ? (r.respuesta ? `<div class="resp"><b>Le dijiste:</b> ${nl(r.respuesta)} <button class="link small" data-resp="${r.id}">Cambiar</button></div>` : `<div class="chips"><button class="btn sm line" data-meayudo="${r.id}">Me ayudó</button><button class="btn sm line" data-resp="${r.id}">Decirle algo</button></div>`) : ""}
+  ${!admin && "respuesta" in r ? (r.respuesta ? `<div class="resp"><b>Le dijiste:</b> ${nl(r.respuesta)} <button class="link small" data-resp="${r.id}">Cambiar</button></div>` : `<div class="chips"><button class="btn sm line" data-meayudo="${r.id}">Me ayudó</button><button class="btn sm line" data-resp="${r.id}">Decirle algo</button></div><p class="destino adam">Tu respuesta le llega al Dr. Adam.</p>`) : ""}
   ${admin ? `<div><button class="link small" data-borrec="${r.id}">Eliminar</button></div>` : ""}</div></div>`;
 }
 function cSesiones() {
   const p = proxima();
   const pasadas = CD.ses.filter(s => s !== p);
-  return `${tarjetaSesion(p)}<div class="card"><p class="eyebrow">Tus sesiones</p>${pasadas.length ? pasadas.map(s => `<div class="item"><div class="ic brown">◷</div><div class="grow stack" style="gap:4px">
+  return `${tarjetaSesion(p)}<div class="card"><p class="eyebrow">Tus sesiones</p>${pasadas.length ? pasadas.map(s => { const sg = CD.seg.find(x => x.sesion_id === s.id);
+    return `<div class="item"><div class="ic brown">◷</div><div class="grow stack" style="gap:4px">
   <div class="row"><p style="font-weight:600;text-transform:capitalize">${esc(fFecha(s.fecha))}</p><span class="pill ${s.estado === "realizada" ? "black" : ""}">${s.estado === "realizada" ? "Realizada" : s.estado === "cancelada" ? "Cancelada" : "Programada"}</span></div>
+  ${sg ? `<p class="small" style="color:var(--ink)"><b>${esc(sg.tema || "Lo que acordamos")}:</b> ${nl(sg.acuerdo)}</p>` : ""}
   ${s.comentario ? `<p class="small" style="color:var(--ink)"><b>Comentario del Dr. Adam:</b> ${nl(s.comentario)}</p>` : ""}
-  ${s.tarea ? `<p class="small" style="color:var(--ink)"><b>Para llevar contigo:</b> ${nl(s.tarea)}</p>` : ""}</div></div>`).join("") : `<p class="small">Aquí verás tus sesiones con los comentarios del Dr. Adam.</p>`}</div>`;
+  ${s.tarea ? `<p class="small" style="color:var(--ink)"><b>Para llevar contigo:</b> ${nl(s.tarea)}</p>` : ""}</div></div>`; }).join("") : `<p class="small">Aquí verás tus sesiones y lo que acordamos en cada una.</p>`}</div>`;
 }
 const PREGUNTAS = ["¿Qué necesitas hoy de ti misma?", "¿Qué te hizo sentir en paz esta semana?", "¿Qué le dirías a alguien que quieres si estuviera en tu lugar?", "¿Qué límite te gustaría cuidar hoy?", "¿Por qué tres cosas pequeñas das gracias hoy?", "¿Qué emoción te ha acompañado hoy y qué te quería decir?", "¿Qué estás lista para soltar?", "¿En qué momento de hoy te sentiste tú?", "¿Qué le dirías a la niña que fuiste?", "¿Qué pequeño gesto de cuidado puedes regalarte mañana?", "¿Qué parte de ti merece hoy más ternura?", "¿Qué te está enseñando este momento de tu vida?"];
 const preguntaHoy = () => CD.preg?.texto || PREGUNTAS[Math.floor(new Date(hoy() + "T12:00").getTime() / 864e5) % PREGUNTAS.length];
 async function reproducirVoz(n, cont) { const { data } = await sb.storage.from("recursos").createSignedUrl(n.audio, 3600); if (!data?.signedUrl) return toast("No se pudo abrir el audio"); cont.innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}" style="width:100%;margin-top:6px"></audio>`; }
 const puedeGrabar = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-function tarjetaVoz() {
-  if (S.como || !puedeGrabar()) return "";
-  return `<div class="card brown"><p class="eyebrow">Mándale un audio</p><p class="small">A veces es más fácil decirlo con tu voz. Solo lo escuchará el Dr. Adam (máximo 3 minutos).</p><div id="vozUI"><button class="btn light" id="vozGo">🎙 Grabar un audio</button></div></div>`;
-}
+const vozInicio = () => `<button class="btn light" id="vozGo">🎙 Grabar un audio</button>`;
 function enlazarVoz() {
   const go = $("#vozGo"); if (!go) return;
   let rec, trozos = [], t0, tick, stream;
   const ui = html => { $("#vozUI").innerHTML = html; };
   const parar = () => { if (rec?.state === "recording") rec.stop(); clearInterval(tick); stream?.getTracks().forEach(t => t.stop()); };
   go.onclick = async () => {
+    if (S.como) return toast("Vista previa: aquí no se guarda nada");
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { return toast("Necesito permiso para usar el micrófono"); }
     const tipo = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(t => MediaRecorder.isTypeSupported?.(t)) || "";
     rec = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined); trozos = [];
     rec.ondataavailable = e => e.data.size && trozos.push(e.data);
     rec.onstop = () => { const blob = new Blob(trozos, { type: rec.mimeType || "audio/mp4" }); const url = URL.createObjectURL(blob);
-      ui(`<div class="stack"><audio controls src="${url}" style="width:100%"></audio><div class="chips"><button class="btn light" id="vozEnv">Enviar al Dr. Adam</button><button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" id="vozRep">Repetir</button></div></div>`);
-      $("#vozRep").onclick = () => { ui(`<button class="btn light" id="vozGo">🎙 Grabar un audio</button>`); enlazarVoz(); };
-      $("#vozEnv").onclick = async () => { $("#vozEnv").disabled = true; toast("Enviando…");
+      ui(`<div class="stack"><p class="small" style="color:#fff">Escúchalo antes de enviarlo:</p><audio controls src="${url}" style="width:100%"></audio><div class="chips"><button class="btn light" id="vozEnv">Enviar al Dr. Adam</button><button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" id="vozRep">Grabar de nuevo</button></div></div>`);
+      $("#vozRep").onclick = () => { ui(vozInicio()); enlazarVoz(); };
+      $("#vozEnv").onclick = async () => { const be = $("#vozEnv"); be.disabled = true; be.textContent = "Enviando…";
         const ext = /mp4|m4a|aac/.test(blob.type) ? "m4a" : "webm"; const ruta = `${S.user.id}/voz/${Date.now()}.${ext}`;
-        const up = await sb.storage.from("recursos").upload(ruta, blob, { contentType: blob.type }); if (up.error) { $("#vozEnv").disabled = false; return toast("No se pudo enviar el audio"); }
-        await q(sb.from("notas").insert({ clienta_id: S.user.id, texto: "🎙 Nota de voz", compartida: true, audio: ruta })); toast("Nota de voz enviada al Dr. Adam"); await cargarClienta(); pintarClienta(true); }; };
+        const up = await sb.storage.from("recursos").upload(ruta, blob, { contentType: blob.type });
+        if (up.error) { be.disabled = false; be.textContent = "Enviar al Dr. Adam"; return toast("No se pudo enviar el audio. Inténtalo de nuevo."); }
+        const { data, error } = await sb.from("notas").insert({ clienta_id: S.user.id, texto: "🎙 Nota de voz", compartida: true, audio: ruta }).select().maybeSingle();
+        if (error || !data) { console.error(error); sb.storage.from("recursos").remove([ruta]); be.disabled = false; be.textContent = "Enviar al Dr. Adam"; return toast("No se pudo entregar el audio. Inténtalo de nuevo."); }
+        S.diarioOk = `Audio entregado al Dr. Adam a las ${fHora(data.creado || new Date())}. Lo escuchará en su panel.`; await refrescar(); }; };
     rec.start(); t0 = Date.now();
     ui(`<div class="grab"><span class="rec"></span><span id="vozT">0:00</span><button class="btn light sm" id="vozStop" style="margin-left:auto">Parar</button></div>`);
     $("#vozStop").onclick = parar;
     tick = setInterval(() => { const s2 = Math.floor((Date.now() - t0) / 1000); const el = $("#vozT"); if (el) el.textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, "0")}`; if (s2 >= 180 || !el) parar(); }, 500);
   };
 }
+function itemNota(n) {
+  const etiqueta = n.compartida ? (n.audio ? "Audio enviado al Dr. Adam" : "Compartida con el Dr. Adam") : "🔒 Solo para ti";
+  return `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))} · ${esc(fHora(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${etiqueta}</span></div><p>${nl(n.texto)}</p>
+  ${n.audio ? `<div><button class="btn sm black" data-voz="${n.id}">▶ Escuchar mi audio</button></div><div id="vz-${n.id}"></div>` : ""}
+  ${n.respuesta ? `<div class="resp"><b>El Dr. Adam te respondió:</b> ${nl(n.respuesta)}</div>` : ""}
+  <div class="row" style="justify-content:flex-start;gap:14px">${n.compartida ? (n.audio ? "" : `<button class="link small" data-vis="${n.id}" data-a="yo">Dejar de compartir</button>`) : `<button class="link small" data-vis="${n.id}" data-a="adam">Compartir con el Dr. Adam</button>`}<button class="link small" data-bornota="${n.id}">Borrar</button></div></div></div>`;
+}
 function cDiario() {
+  const ok = S.diarioOk; S.diarioOk = "";
+  const mias = CD.notas.filter(n => !n.compartida), enviadas = CD.notas.filter(n => n.compartida);
+  const filtro = S.dfil || "todo"; const lista = filtro === "yo" ? mias : filtro === "adam" ? enviadas : CD.notas;
   return `<div class="card wine"><p class="eyebrow">Pregunta para hoy</p><p class="quote">${nl(preguntaHoy())}</p><button class="btn light sm" id="usarPreg" style="align-self:flex-start">Responder en mi diario</button></div>
-  <div class="card"><p class="eyebrow">Mi diario</p><form id="fNota" class="stack"><textarea name="t" placeholder="Escribe lo que quieras..." required></textarea>
-  <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="c" checked style="width:auto"> Compartir con el Dr. Adam</label><button class="btn">Guardar</button></form></div>
-  <div class="card">${CD.notas.length ? CD.notas.map(n => `<div class="item"><div class="grow stack" style="gap:4px"><div class="row"><span class="small">${esc(fCorta(n.creado))}</span><span class="pill ${n.compartida ? "wine" : ""}">${n.compartida ? "Compartida" : "Solo para mí"}</span></div><p>${nl(n.texto)}</p>${n.audio ? `<div><button class="btn sm black" data-voz="${n.id}">▶ Escuchar mi audio</button></div><div id="vz-${n.id}"></div>` : ""}${n.respuesta ? `<div class="resp"><b>El Dr. Adam te respondió:</b> ${nl(n.respuesta)}</div>` : ""}<button class="link small" data-bornota="${n.id}" style="align-self:flex-start">Borrar</button></div></div>`).join("") : `<p class="small">Tus notas aparecerán aquí. Las que marques como «Solo para mí» no las ve nadie más.</p>`}</div>${"audio" in (CD.notas[0] || { audio: 1 }) ? tarjetaVoz() : ""}${tarjetaAvisosDiario()}${S.como ? "" : tarjetaPin()}`;
+  <div class="card"><p class="eyebrow">Escribir para mí</p><form id="fNota" class="stack"><textarea name="t" placeholder="Escribe lo que quieras…" required></textarea>
+  <div class="vis" role="radiogroup" aria-label="Quién podrá leerla"><label><input type="radio" name="v" value="yo" checked> Solo para mí</label><label><input type="radio" name="v" value="adam"> Compartir con el Dr. Adam</label></div>
+  <div class="quien" id="quien"><span>🔒</span><span><b>Quién podrá leerla:</b> solo tú. El Dr. Adam no la verá.</span></div>
+  <button class="btn" id="bNota">Guardar solo para mí</button></form></div>
+  <div class="card brown"><p class="eyebrow">Enviar algo al Dr. Adam</p><p class="small">Lo que envíes aquí le llega al Dr. Adam y lo verá en su panel. No es un chat en directo.</p>
+  ${ok ? `<div class="ok"><span>✓</span><span>${esc(ok)}</span></div>` : ""}
+  <form id="fMsg" class="stack"><textarea name="t" required placeholder="Un mensaje para el Dr. Adam" style="background:rgba(255,255,255,.95)"></textarea><button class="btn light">Enviar mensaje</button></form>
+  ${!S.como && puedeGrabar() && "audio" in (CD.notas[0] || { audio: 1 }) ? `<p class="small" style="margin-top:4px">O grábale un audio (máximo 3 minutos). Podrás escucharlo antes de enviarlo.</p><div id="vozUI">${vozInicio()}</div>` : ""}</div>
+  <div class="card"><p class="eyebrow">Mis notas</p>${CD.notas.length ? `<div class="chips"><button class="tab" data-dfil="todo" aria-selected="${filtro === "todo"}">Todas</button><button class="tab" data-dfil="yo" aria-selected="${filtro === "yo"}">Solo para mí · ${mias.length}</button><button class="tab" data-dfil="adam" aria-selected="${filtro === "adam"}">Con el Dr. Adam · ${enviadas.length}</button></div>` : ""}
+  ${lista.length ? lista.map(itemNota).join("") : `<p class="small">${CD.notas.length ? "No hay notas en este apartado." : "Tus notas aparecerán aquí. Las que guardes como «Solo para mí» no las ve nadie más."}</p>`}</div>`;
+}
+function cCuenta() {
+  const p = S.perfil;
+  return `<div class="card dark"><p class="eyebrow">Mi cuenta</p><h2>${esc(p.nombre || "")}</h2><p class="small">${esc(S.user.email || p.email || "")}</p></div>
+  ${textoPrivacidad()}
+  ${tarjetaPin()}
+  <div class="card"><p class="eyebrow">Contraseña</p><p class="small">Puedes cambiarla cuando quieras. Si un día la olvidas, en la pantalla de entrada toca «Olvidé mi contraseña» y te enviaremos un enlace a tu correo.</p><button class="btn line sm" id="camPass" style="align-self:flex-start">Cambiar mi contraseña</button></div>
+  ${tarjetaAvisosDiario()}
+  ${instalada() ? "" : `<div class="card"><p class="eyebrow">En tu móvil</p><p class="small">Tenla a mano con su propio icono, como una app más.</p><button class="btn line sm" id="btnInst" style="align-self:flex-start">Ver cómo instalarla</button></div>`}
+  <button class="btn black full" id="out">Salir de mi cuenta</button>`;
 }
 const ytId = u => { const m = String(u || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/); return m ? m[1] : ""; };
 function ajustarPlayer() { const pl = $("#player"), app = root.querySelector(".app"), on = !pl.classList.contains("hidden"); pl.classList.toggle("sinnav", !root.querySelector(".bnav")); app?.classList.toggle("con-player", on); }
@@ -748,60 +938,92 @@ function reproducir(titulo, url) {
   $("#plCerrar").onclick = () => { a.pause(); a.removeAttribute("src"); a.load(); pl.classList.add("hidden"); ajustarPlayer(); };
 }
 async function abrirRecurso(r, cont) {
+  if (!r) return;
+  if (!r.archivo && !safeUrl(r.url)) { if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; } return abrir(`<div class="card lector"><p class="eyebrow">De Adam · ${esc(nombreTipo(r.tipo))}</p><h2>${esc(r.titulo)}</h2><div class="texto">${nl(r.texto || "")}</div><button class="link" onclick="cerrar()" style="align-self:center">Cerrar</button></div>`); }
   let url = safeUrl(r.url) ? r.url : "";
   const yt = !r.archivo && ytId(url);
-  if (yt) { if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; } cont.innerHTML = `<div style="position:relative;padding-top:56.25%;margin-top:6px;border-radius:12px;overflow:hidden;background:#000"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0" title="${esc(r.titulo)}"></iframe></div>`; return; }
+  if (yt && cont) { if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; } cont.innerHTML = `<div style="position:relative;padding-top:56.25%;margin-top:6px;border-radius:12px;overflow:hidden;background:#000"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0" title="${esc(r.titulo)}"></iframe></div>`; return; }
+  const win = r.archivo && r.tipo === "pdf" ? window.open("", "_blank") : null;
   if (r.archivo) { const { data } = await sb.storage.from("recursos").createSignedUrl(r.archivo, 3600); url = data?.signedUrl || ""; }
-  if (!url) return toast("No se pudo abrir");
+  if (!url) { win?.close(); return toast("No se pudo abrir"); }
   if (!S.admin && !r.visto) { sb.rpc("marcar_visto", { rid: r.id }); r.visto = true; }
   if (r.archivo && r.tipo === "audio" && !S.admin) return reproducir(r.titulo, url);
-  if (r.archivo && r.tipo === "audio") cont.innerHTML = `<audio controls autoplay src="${esc(url)}" style="width:100%;margin-top:6px"></audio>`;
-  else if (r.archivo && r.tipo === "video") cont.innerHTML = `<video controls playsinline src="${esc(url)}" style="width:100%;border-radius:12px;margin-top:6px"></video>`;
-  else window.open(url, "_blank", "noopener");
+  if (r.archivo && r.tipo === "audio" && cont) cont.innerHTML = `<audio controls autoplay src="${esc(url)}" style="width:100%;margin-top:6px"></audio>`;
+  else if (r.archivo && r.tipo === "video" && cont) cont.innerHTML = `<video controls playsinline src="${esc(url)}" style="width:100%;border-radius:12px;margin-top:6px"></video>`;
+  else if (win) win.location = url; else window.open(url, "_blank", "noopener");
+}
+// Acciones que pueden aparecer en la página o dentro de un diálogo (p. ej. una práctica abierta)
+function enlazarAcciones(m) {
+  if (S.como) {
+    const bloquear = e => { if (e.type === "submit" || e.target.closest("[data-mood],[data-pr],[data-sentir],[data-rec],[data-nota],[data-bornota],[data-fav],[data-favp],[data-meayudo],[data-resp],[data-vis]")) { e.preventDefault(); e.stopPropagation(); toast("Vista previa: aquí no se guarda nada"); } };
+    m.addEventListener("click", bloquear, true); m.addEventListener("submit", bloquear, true);
+  }
+  m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { cerrar(); S.tab = b.dataset.go; if (b.dataset.favIr) S.canal = "fav"; vistaClienta(); });
+  m.querySelectorAll("[data-verpr]").forEach(b => b.onclick = () => abrirPractica(b.dataset.verpr));
+  m.querySelectorAll("[data-mat]").forEach(b => b.onclick = () => abrirMaterial(CD_BIB.find(x => x.id === b.dataset.mat)));
+  m.querySelectorAll("[data-abrir]").forEach(b => b.onclick = async () => { const r = CD.rec.find(x => x.id === b.dataset.abrir); await abrirRecurso(r, b.parentElement.nextElementSibling); });
+  m.querySelectorAll("[data-favp]").forEach(b => b.onclick = async () => { const p = CD.pr.find(x => x.id === b.dataset.favp); await q(sb.rpc("favorito_practica", { pid: p.id, valor: !p.favorito })); toast(p.favorito ? "Quitada de tus favoritos" : "Guardada en tus favoritos ★"); await refrescar(); });
+  m.querySelectorAll("[data-pr]").forEach(b => b.onclick = async () => {
+    const r = CD.regs.find(x => x.practica_id === b.dataset.pr && x.dia === hoy());
+    if (r) await q(sb.from("registros").delete().eq("id", r.id));
+    else { await q(sb.from("registros").insert({ clienta_id: S.user.id, practica_id: b.dataset.pr, dia: hoy() })); toast("Práctica completada. El Dr. Adam lo verá."); }
+    await refrescar();
+  });
+  m.querySelectorAll("[data-sentir]").forEach(b => b.onclick = async () => { await q(sb.from("registros").update({ sentir: b.dataset.v }).eq("id", b.dataset.sentir)); await refrescar(); });
 }
 function enlazarClienta(m) {
   enlazarInstalar(); enlazarPin(); if (!S.como) enlazarBienvenida(pintarClienta);
-  if (S.como) {
-    const bloquear = e => { if (e.type === "submit" || e.target.closest("[data-mood],[data-pr],[data-sentir],[data-rec],[data-nota],[data-bornota],[data-fav],[data-favp],[data-meayudo],[data-resp]")) { e.preventDefault(); e.stopPropagation(); toast("Vista previa: aquí no se guarda nada"); } };
-    m.addEventListener("click", bloquear, true); m.addEventListener("submit", bloquear, true);
-    const pal = $("#palabra"); if (pal) pal.disabled = true;
-  }
-  m.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { S.tab = b.dataset.go; if (b.dataset.favIr) S.canal = "fav"; vistaClienta(); });
+  enlazarAcciones(m);
+  if (S.como) { const pal = $("#palabra"); if (pal) pal.disabled = true; }
+  if ($("#out")) $("#out").onclick = salir;
+  if ($("#camPass")) $("#camPass").onclick = cambiarPass;
+  if ($("#abrirBien")) $("#abrirBien").onclick = () => { abrir(`<div class="card"><p class="eyebrow">Antes de empezar</p><h3>Cuéntame un poco de ti</h3><p class="small">Lo leerá solo el Dr. Adam.</p>${formBienvenida()}<button class="link" onclick="cerrar()">Ahora no</button></div>`); enlazarBienvenida(() => { cerrar(); pintarClienta(true); }); };
   m.querySelectorAll("[data-hablar]").forEach(b => b.onclick = () => S.como ? toast("Vista previa: aquí ella te escribiría") : emergencia());
-  m.querySelectorAll("[data-hito]").forEach(b => b.onclick = () => { try { localStorage.setItem("vat_hito_" + S.user.id, b.dataset.hito); } catch (_) {} pintarClienta(true); });
+  m.querySelectorAll("[data-hito]").forEach(b => b.onclick = () => { lsSet("vat_hito_" + S.user.id, b.dataset.hito); pintarClienta(true); });
   m.querySelectorAll("[data-canal]").forEach(b => b.onclick = () => { S.canal = b.dataset.canal; pintarClienta(true); });
-  m.querySelectorAll("[data-fav]").forEach(b => b.onclick = async () => { const r = CD.rec.find(x => x.id === b.dataset.fav); await q(sb.rpc("favorito_recurso", { rid: r.id, valor: !r.favorito })); toast(r.favorito ? "Quitado de tus favoritos" : "Guardado en tus favoritos ★"); await cargarClienta(); pintarClienta(true); });
-  m.querySelectorAll("[data-favp]").forEach(b => b.onclick = async () => { const p = CD.pr.find(x => x.id === b.dataset.favp); await q(sb.rpc("favorito_practica", { pid: p.id, valor: !p.favorito })); toast(p.favorito ? "Quitada de tus favoritos" : "Guardada en tus favoritos ★"); await cargarClienta(); pintarClienta(true); });
-  const responder = async (rid, txt) => { await q(sb.rpc("responder_recurso", { rid, txt })); sb.rpc("marcar_visto", { rid }); toast("Gracias. El Dr. Adam ya lo sabe."); await cargarClienta(); pintarClienta(true); };
+  m.querySelectorAll("[data-dfil]").forEach(b => b.onclick = () => { S.dfil = b.dataset.dfil; pintarClienta(true); });
+  m.querySelectorAll("[data-fav]").forEach(b => b.onclick = async () => { const r = CD.rec.find(x => x.id === b.dataset.fav); await q(sb.rpc("favorito_recurso", { rid: r.id, valor: !r.favorito })); toast(r.favorito ? "Quitado de tus favoritos" : "Guardado en tus favoritos ★"); await refrescar(); });
+  const responder = async (rid, txt) => { await q(sb.rpc("responder_recurso", { rid, txt })); sb.rpc("marcar_visto", { rid }); toast("Enviado. El Dr. Adam lo verá en su panel."); await refrescar(); };
   m.querySelectorAll("[data-meayudo]").forEach(b => b.onclick = () => responder(b.dataset.meayudo, "Me ayudó"));
   m.querySelectorAll("[data-resp]").forEach(b => b.onclick = () => { const r = CD.rec.find(x => x.id === b.dataset.resp);
-    abrir(`<div class="card"><h3>Decirle algo al Dr. Adam</h3><p class="small">Sobre «${esc(r.titulo)}». Lo leerá en su panel.</p><form id="fResp" class="stack"><textarea name="t" required placeholder="Qué te hizo sentir, qué te quedó, una duda...">${esc(r.respuesta || "")}</textarea><button class="btn">Enviar</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
+    abrir(`<div class="card"><h3>Decirle algo al Dr. Adam</h3><p class="small">Sobre «${esc(r.titulo)}».</p><form id="fResp" class="stack"><textarea name="t" required placeholder="Qué te hizo sentir, qué te quedó, una duda...">${esc(r.respuesta || "")}</textarea><p class="destino adam">Se envía al Dr. Adam: lo leerá en su panel.</p><button class="btn">Enviar al Dr. Adam</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
     $("#fResp").onsubmit = async e => { e.preventDefault(); cerrar(); await responder(r.id, e.target.t.value.trim()); }; });
   enlazarVoz(); enlazarAvisos(m); enlazarBiblioteca(m);
   m.querySelectorAll("[data-voz]").forEach(b => b.onclick = () => reproducirVoz(CD.notas.find(x => x.id === b.dataset.voz), $("#vz-" + b.dataset.voz)));
   const up = $("#usarPreg"); if (up) up.onclick = () => { const t = $("#fNota")?.t; if (!t) return; if (!t.value.trim()) t.value = `«${preguntaHoy()}»\n\n`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.scrollIntoView({ behavior: "smooth", block: "center" }); };
   m.querySelectorAll("[data-mood]").forEach(b => b.onclick = async () => {
     await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: +b.dataset.mood, palabra: $("#palabra").value.trim() }, { onConflict: "clienta_id,dia" }));
-    toast("Gracias. Quedó registrado cómo te sientes hoy."); await cargarClienta(); pintarClienta(true);
+    toast("Gracias. Quedó registrado cómo te sientes hoy."); await refrescar();
   });
-  const pal = $("#palabra"); if (pal) pal.onchange = async () => { const a = CD.an.find(x => x.dia === hoy()); await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: a?.nivel || null, palabra: pal.value.trim() }, { onConflict: "clienta_id,dia" })); toast("Guardado"); await cargarClienta(); };
-  m.querySelectorAll("[data-pr]").forEach(b => b.onclick = async () => {
-    const r = CD.regs.find(x => x.practica_id === b.dataset.pr && x.dia === hoy());
-    if (r) await q(sb.from("registros").delete().eq("id", r.id));
-    else { await q(sb.from("registros").insert({ clienta_id: S.user.id, practica_id: b.dataset.pr, dia: hoy() })); toast("Práctica completada"); }
-    await cargarClienta(); pintarClienta(true);
-  });
-  m.querySelectorAll("[data-sentir]").forEach(b => b.onclick = async () => { await q(sb.from("registros").update({ sentir: b.dataset.v }).eq("id", b.dataset.sentir)); await cargarClienta(); pintarClienta(true); });
-  m.querySelectorAll("[data-rec]").forEach(b => b.onclick = async () => { await q(sb.rpc("marcar_recordatorio", { rid: b.dataset.rec, valor: true })); toast("Hecho"); await cargarClienta(); pintarClienta(true); });
-  m.querySelectorAll("[data-abrir]").forEach(b => b.onclick = async () => { const r = CD.rec.find(x => x.id === b.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id)); });
+  const pal = $("#palabra"); if (pal && !S.como) pal.onchange = async () => { const a = CD.an.find(x => x.dia === hoy()); await q(sb.from("animo").upsert({ clienta_id: S.user.id, dia: hoy(), nivel: a?.nivel || null, palabra: pal.value.trim() }, { onConflict: "clienta_id,dia" })); toast("Guardado"); await cargarClienta(); };
+  m.querySelectorAll("[data-rec]").forEach(b => b.onclick = async () => { await q(sb.rpc("marcar_recordatorio", { rid: b.dataset.rec, valor: true })); toast("Hecho"); await refrescar(); });
   m.querySelectorAll("[data-nota]").forEach(b => b.onclick = () => {
     const s = CD.ses.find(x => x.id === b.dataset.nota);
-    abrir(`<div class="card"><h3>¿Cómo llegas a la sesión?</h3><p class="small">El Dr. Adam lo leerá antes de veros.</p><form id="fns" class="stack"><textarea name="t">${esc(s.nota_clienta || "")}</textarea><button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
-    $("#fns").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("nota_sesion", { sid: s.id, txt: e.target.t.value.trim() })); cerrar(); toast("Guardado"); await cargarClienta(); pintarClienta(true); };
+    abrir(`<div class="card"><h3>¿Cómo llegas a la sesión?</h3><p class="destino adam">El Dr. Adam lo leerá antes de la sesión.</p><form id="fns" class="stack"><textarea name="t">${esc(s.nota_clienta || "")}</textarea><button class="btn">Enviar al Dr. Adam</button></form><button class="link" onclick="cerrar()">Cerrar</button></div>`);
+    $("#fns").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("nota_sesion", { sid: s.id, txt: e.target.t.value.trim() })); cerrar(); toast("Enviado al Dr. Adam"); await refrescar(); };
   });
-  const fn = $("#fNota"); if (fn) fn.onsubmit = async e => { e.preventDefault(); await q(sb.from("notas").insert({ clienta_id: S.user.id, texto: fn.t.value.trim(), compartida: fn.c.checked })); toast("Guardado"); await cargarClienta(); pintarClienta(true); };
-  m.querySelectorAll("[data-bornota]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar esta nota?")) return; await q(sb.from("notas").delete().eq("id", b.dataset.bornota)); await cargarClienta(); pintarClienta(true); });
-  const fc = $("#fCom"); if (fc) fc.onsubmit = async e => { e.preventDefault(); await q(sb.from("comidas").insert({ clienta_id: S.user.id, dia: hoy(), texto: fc.t.value.trim(), sentir: fc.s.value })); toast("Guardado"); await cargarClienta(); pintarClienta(true); };
+  // Diario: «Solo para mí» por defecto; se ve quién podrá leerla antes de guardar
+  const fn = $("#fNota");
+  if (fn) {
+    const pintarQuien = () => { const comp = fn.v.value === "adam";
+      $("#quien").innerHTML = comp ? `<span>👁</span><span><b>Quién podrá leerla:</b> tú y el Dr. Adam. Podrá responderte debajo.</span>` : `<span>🔒</span><span><b>Quién podrá leerla:</b> solo tú. El Dr. Adam no la verá.</span>`;
+      $("#bNota").textContent = comp ? "Guardar y compartir con el Dr. Adam" : "Guardar solo para mí"; };
+    fn.querySelectorAll("[name=v]").forEach(r => r.onchange = pintarQuien);
+    fn.onsubmit = async e => { e.preventDefault(); const comp = fn.v.value === "adam"; const b = $("#bNota"); b.disabled = true;
+      try { await q(sb.from("notas").insert({ clienta_id: S.user.id, texto: fn.t.value.trim(), compartida: comp })); } catch (_) { b.disabled = false; return; }
+      toast(comp ? "Guardada y compartida con el Dr. Adam" : "Guardada solo para ti"); await refrescar(); };
+  }
+  const fm = $("#fMsg"); if (fm) fm.onsubmit = async e => { e.preventDefault(); const b = fm.querySelector("button"); b.disabled = true;
+    const { data, error } = await sb.from("notas").insert({ clienta_id: S.user.id, texto: fm.t.value.trim(), compartida: true }).select().maybeSingle();
+    if (error || !data) { console.error(error); b.disabled = false; return toast("No se pudo enviar. Inténtalo de nuevo."); }
+    S.diarioOk = `Mensaje entregado al Dr. Adam a las ${fHora(data.creado || new Date())}. Lo leerá en su panel.`; await refrescar(); };
+  m.querySelectorAll("[data-vis]").forEach(b => b.onclick = () => { const n = CD.notas.find(x => x.id === b.dataset.vis), comp = b.dataset.a === "adam";
+    abrir(`<div class="card"><h3>${comp ? "¿Compartir esta nota?" : "¿Dejar de compartirla?"}</h3><p class="small">${comp ? "Desde ahora el Dr. Adam podrá leerla en su panel y responderte." : "El Dr. Adam dejará de verla. Seguirá en tu diario, solo para ti."}</p><div class="quien"><span>${comp ? "👁" : "🔒"}</span><span>«${esc(n.texto.slice(0, 80))}${n.texto.length > 80 ? "…" : ""}»</span></div><button class="btn" id="visOk">${comp ? "Compartir con el Dr. Adam" : "Dejar solo para mí"}</button><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#visOk").onclick = async () => { await q(sb.from("notas").update({ compartida: comp }).eq("id", n.id)); cerrar(); toast(comp ? "Ahora la puede leer el Dr. Adam" : "Ahora es solo para ti"); await refrescar(); }; });
+  m.querySelectorAll("[data-bornota]").forEach(b => b.onclick = () => { const n = CD.notas.find(x => x.id === b.dataset.bornota);
+    abrir(`<div class="card"><h3>¿Borrar esta nota?</h3><p class="small">Se borrará de tu diario${n.compartida ? " y el Dr. Adam dejará de verla" : ""}. No se puede deshacer.</p><button class="btn" id="borOk">Borrar</button><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#borOk").onclick = async () => { await q(sb.from("notas").delete().eq("id", n.id)); if (n.audio) sb.storage.from("recursos").remove([n.audio]).catch(() => {}); cerrar(); toast("Nota borrada"); await refrescar(); }; });
+  const fc = $("#fCom"); if (fc) fc.onsubmit = async e => { e.preventDefault(); await q(sb.from("comidas").insert({ clienta_id: S.user.id, dia: hoy(), texto: fc.t.value.trim(), sentir: fc.s.value })); toast("Guardado"); S.comAbierta = true; await refrescar(); };
 }
 
 /* ============ Vista Dr. Adam ============ */
@@ -813,10 +1035,10 @@ async function cargarAdam() {
     q(sb.from("emergencias").select("*").eq("atendida", false).order("creado", { ascending: false })),
     q(sb.from("registros").select("clienta_id,dia").gte("dia", desde)),
     q(sb.from("animo").select("clienta_id,dia,nivel").gte("dia", desde)),
-    q(sb.from("sesiones").select("*").eq("estado", "programada").gte("fecha", new Date(Date.now() - 36e5).toISOString()).order("fecha")),
+    q(sb.from("sesiones").select("*").eq("estado", "programada").gte("fecha", new Date(Date.now() - 12 * 36e5).toISOString()).order("fecha")),
     q(sb.from("motivacion").select("*").order("dia", { ascending: false }).limit(10)),
     sb.from("biblioteca").select("*").order("titulo").then(r => r.data || []),
-    sb.from("notas").select("clienta_id,creado").gte("creado", new Date(Date.now() - 3 * 864e5).toISOString()).then(r => r.data || []),
+    sb.from("notas").select("clienta_id,creado").eq("compartida", true).gte("creado", new Date(Date.now() - 3 * 864e5).toISOString()).then(r => r.data || []),
     sb.from("recursos").select("clienta_id,titulo,respuesta,respuesta_fecha").not("respuesta", "is", null).gte("respuesta_fecha", new Date(Date.now() - 7 * 864e5).toISOString()).order("respuesta_fecha", { ascending: false }).then(r => r.data || []),
     sb.from("temas").select("clienta_id").then(r => r.data || []),
     sb.from("materiales").select("*").order("creado", { ascending: false }).then(r => r.data || [])
@@ -854,12 +1076,12 @@ function aPanel() {
   ${pen.length ? `<div class="card alert"><p class="eyebrow">${pen.length === 1 ? "Una persona nueva te espera" : pen.length + " personas nuevas te esperan"}</p><p class="small">Ya crearon su cuenta. Pulsa «Abrir su espacio» para que puedan entrar.</p>${pen.map(c => `<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}</span></span><button class="btn" data-activar="${c.id}">Abrir su espacio</button></div>`).join("")}</div>` : ""}
   <div class="cols"><div class="stack">
     ${tarjetaHoy()}
-    ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Próximas sesiones</p>${AD.ses.slice(0, 5).map(s => `<p><span style="text-transform:capitalize">${esc(fFecha(s.fecha))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>`).join("")}</div>` : ""}
+    ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Sesiones de hoy y próximas</p>${AD.ses.slice(0, 6).map(s => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start;border-top:1px solid rgba(255,255,255,.12);padding-top:8px"><p class="grow"><span style="text-transform:capitalize">${esc(fFecha(s.fecha))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>${new Date(s.fecha) < Date.now() + 15 * 6e4 ? `<button class="btn light sm" data-c="${s.clienta_id}" data-ir="seguimiento" data-ses="${s.id}">Tras la sesión</button>` : ""}</div>`).join("")}</div>` : ""}
     <div class="card"><p class="eyebrow">Tus acompañamientos</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una persona cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
     ${pau.length ? `<p class="small mt">En pausa</p>${pau.map(fila).join("")}` : ""}</div>
     <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale este enlace: se abre directo en «Crear mi espacio». Ella crea su cuenta con su correo y contraseña, y tú abres su espacio desde aquí.</p><button class="btn light sm" id="copiar">Copiar enlace</button></div>
   </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige un acompañamiento para ver y cuidar su espacio.</p></div>`}</div></div>`;
-  am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; S.atab = b.dataset.ir || "resumen"; aPanel(); if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); });
+  am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; DC._ok = false; S.atab = b.dataset.ir || "resumen"; S.segSes = b.dataset.ses || null; aPanel(); if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); });
   am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => { const c = AD.clientas.find(x => x.id === b.dataset.cari); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Pensaba en tu proceso y quería saber cómo estás. Tu espacio sigue disponible para ti:\n${APP_URL}`); });
   am.querySelectorAll("[data-atender]").forEach(b => b.onclick = async () => { await q(sb.from("emergencias").update({ atendida: true }).eq("id", b.dataset.atender)); await cargarAdam(); aPanel(); });
   am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { const id = b.dataset.activar, c = AD.clientas.find(x => x.id === id); b.disabled = true;
@@ -871,7 +1093,7 @@ function aPanel() {
   $("#copiar").onclick = () => { const u = location.origin + location.pathname + "?nueva"; navigator.clipboard?.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia este enlace", u)); };
   if (S.sel) aDetalle();
 }
-const ATABS = [["resumen", "Resumen"], ["ruta", "Ruta"], ["sesiones", "Sesiones"], ["enviar", "Enviar"], ["practicas", "Prácticas"], ["recordatorios", "Recordatorios"], ["notas", "Notas"]];
+const ATABS = [["resumen", "Resumen"], ["seguimiento", "Tras la sesión"], ["ruta", "Ruta"], ["sesiones", "Sesiones"], ["enviar", "Enviar"], ["practicas", "Prácticas"], ["recordatorios", "Recordatorios"], ["notas", "Notas"]];
 let DC = {};
 async function cargarDetalle(id) {
   const [temas, ses, rec, recs, pr, regs, an, notas, priv, com] = await Promise.all([
@@ -882,34 +1104,36 @@ async function cargarDetalle(id) {
     q(sb.from("practicas").select("*").eq("clienta_id", id).order("creado")),
     q(sb.from("registros").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(60)),
     q(sb.from("animo").select("*").eq("clienta_id", id).order("dia", { ascending: false }).limit(30)),
-    q(sb.from("notas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    q(sb.from("notas").select("*").eq("clienta_id", id).eq("compartida", true).order("creado", { ascending: false })),
     q(sb.from("notas_privadas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
     q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(20))
   ]);
-  DC = { id, temas: ordenTemas(temas), ses, rec, recs, pr, regs, an, notas, priv, com };
+  const seg = await sb.from("seguimientos").select("*").eq("clienta_id", id).order("publicado", { ascending: false }).then(r => r.error ? null : r.data || [], () => null);
+  DC = { id, temas: ordenTemas(temas), ses, rec, recs, pr, regs, an, notas, priv, com, seg: seg || [], segOk: !!seg };
 }
 async function aDetalle() {
   const det = $("#det"); const c = AD.clientas.find(x => x.id === S.sel); if (!c) return;
   if (DC.id !== c.id || !DC._ok) { det.innerHTML = `<div class="card"><p class="small">Cargando…</p></div>`; await cargarDetalle(c.id); DC._ok = true; }
   det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}${c.telefono ? " · WhatsApp " + esc(c.telefono) : ""} · <button class="link small" id="edTel" style="color:#fff">${c.telefono ? "cambiar" : "añadir WhatsApp"}</button> · <button class="link small" id="nuevaPass" style="color:#fff">contraseña nueva</button></p></div></div>
-  <button class="btn light sm" id="verComo">Ver como ella</button><select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
+  <button class="btn sm" id="irSeg">Tras la sesión</button><button class="btn light sm" id="verComo">Ver como ella</button><select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
   <nav class="tabs" style="position:static;padding:0;border:0">${ATABS.map(([k, t]) => `<button class="tab" data-at="${k}" aria-selected="${S.atab === k}">${t}</button>`).join("")}</nav>
   <div id="dt" class="stack"></div>`;
   $("#estado").value = c.estado;
   $("#edTel").onclick = async () => { const t = (prompt("Su WhatsApp, con código de país (solo números)", c.telefono || "") || "").replace(/[^\d]/g, ""); await q(sb.from("perfiles").update({ telefono: t }).eq("id", c.id)); c.telefono = t; toast("Guardado"); aDetalle(); };
   $("#nuevaPass").onclick = () => {
-    abrir(`<div class="card"><h3>Contraseña nueva para ${esc(primerNombre(c) || "ella")}</h3><p class="small">Úsalo si olvidó su contraseña. Te propongo una; puedes cambiarla (mínimo 8 caracteres). Después se la envías por WhatsApp y ella podrá cambiarla en su Diario.</p>
+    abrir(`<div class="card"><h3>Contraseña nueva para ${esc(primerNombre(c) || "ella")}</h3><p class="small">Úsalo si olvidó su contraseña. Te propongo una; puedes cambiarla (mínimo 8 caracteres). Después se la envías por WhatsApp y ella podrá cambiarla en «Mi cuenta». Si tiene acceso a su correo, es mejor que use «Olvidé mi contraseña» en la pantalla de entrada.</p>
     <form id="fNp" class="stack"><input name="p" minlength="8" required autocomplete="off" value="${genPass()}"><button class="btn">Guardar contraseña</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
     $("#fNp").onsubmit = async e => { e.preventDefault(); const np = e.target.p.value.trim(); if (np.length < 8) return toast("Mínimo 8 caracteres");
       const { error } = await sb.rpc("admin_cambiar_pass", { uid: c.id, nueva: np }); if (error) { console.error(error); return toast("No se pudo cambiar la contraseña"); }
-      cerrar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Ya puedes volver a entrar en Volver a Ti.\nTu correo: ${c.email || ""}\nTu contraseña nueva: ${np}\n${APP_URL}\nCuando entres, puedes cambiarla en tu Diario.`); };
+      cerrar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Ya puedes volver a entrar en Volver a Ti.\nTu correo: ${c.email || ""}\nTu contraseña nueva: ${np}\n${APP_URL}\nCuando entres, puedes cambiarla en «Mi cuenta».`); };
   };
+  $("#irSeg").onclick = () => { S.atab = "seguimiento"; aDetalle(); };
   $("#verComo").onclick = () => { S.como = c; S.tab = "inicio"; vistaClienta(); };
   $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
   det.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { S.atab = b.dataset.at; aDetalle(); });
   const dt = $("#dt");
-  dt.innerHTML = ({ resumen: dResumen, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dNotas }[S.atab])(c);
-  enlazarDetalle(dt, c);
+  dt.innerHTML = ({ resumen: dResumen, seguimiento: dSeguimiento, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dNotas }[S.atab])(c);
+  enlazarDetalle(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c);
 }
 const genPass = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => a[x % a.length]).join(""); };
 const recargar = async () => { DC._ok = false; await aDetalle(); };
@@ -923,7 +1147,7 @@ function dResumen(c) {
   return `${tarjetaBienvenida(c)}<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
   <div class="card"><p class="eyebrow">Ánimo reciente</p><p style="font-size:1.4rem">${DC.an.slice(0, 7).reverse().map(a => a.nivel ? MOODS[a.nivel - 1] : "·").join(" ") || `<span class="small">Sin registros</span>`}</p>${DC.an[0]?.palabra ? `<p class="small">Hoy: «${esc(DC.an[0].palabra)}»</p>` : ""}</div></div>
   <div class="card"><p class="eyebrow">Cómo se sintió en sus prácticas</p>${DC.regs.slice(0, 8).map(r => `<p class="small">${esc(fCorta(r.dia))} · ${esc(DC.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica")}${r.sentir ? " · <b>" + esc(r.sentir) + "</b>" : ""}</p>`).join("") || `<p class="small">Aún nada.</p>`}</div>
-  <div class="card"><p class="eyebrow">Notas y audios que comparte contigo</p>${DC.notas.slice(0, 8).map(n => `<div class="item"><div class="grow stack" style="gap:6px"><span class="small">${esc(fCorta(n.creado))} · ${esc(fHora(n.creado))}</span><p>${nl(n.texto)}</p>
+  <div class="card"><p class="eyebrow">Notas y audios que comparte contigo</p><p class="small">Solo ves lo que ella decidió compartir o enviarte. Sus notas «Solo para mí» no llegan a tu panel.</p>${DC.notas.slice(0, 8).map(n => `<div class="item"><div class="grow stack" style="gap:6px"><span class="small">${esc(fCorta(n.creado))} · ${esc(fHora(n.creado))}</span><p>${nl(n.texto)}</p>
     ${n.audio ? `<div><button class="btn sm" data-vozadm="${n.id}">▶ Escuchar su audio</button></div><div id="vz-${n.id}"></div>` : ""}
     ${n.respuesta ? `<div class="resp"><b>Le respondiste:</b> ${nl(n.respuesta)}</div>` : ""}${"respuesta" in n ? `<div><button class="btn sm line" data-respnota="${n.id}">${n.respuesta ? "Cambiar respuesta" : "Responderle"}</button></div>` : ""}</div></div>`).join("") || `<p class="small">Aún nada.</p>`}</div>
   ${DC.com.length ? `<div class="card"><p class="eyebrow">Alimentación (opcional)</p>${DC.com.slice(0, 6).map(x => `<p class="small">${esc(fCorta(x.dia))} · ${esc(x.texto)}${x.sentir ? " · " + esc(x.sentir) : ""}</p>`).join("")}</div>` : ""}`;
@@ -980,9 +1204,9 @@ function dEnviar() {
 }
 function dPracticas() {
   return `<div class="card"><p class="eyebrow">Asignar práctica</p><form id="fPr" class="stack"><select name="tipo">${Object.entries(PRACT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
-  <input name="t" placeholder="Título, p. ej. «Respiración 4-7-8, 5 minutos»" required><textarea name="d" placeholder="Cómo hacerla (opcional)"></textarea><input name="u" type="url" placeholder="Enlace a la guía (opcional)"><label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar</button></form></div>
+  <input name="t" placeholder="Título, p. ej. «Respiración 4-7-8»" required><input name="du" placeholder="Duración estimada, p. ej. 5 min (opcional)"><textarea name="d" placeholder="Cómo hacerla (opcional)"></textarea><input name="u" type="url" placeholder="Enlace a la guía (opcional)"><label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar</button></form></div>
   ${DC.pr.filter(p => p.activa && !p.desde).length > 1 ? `<div class="card brown"><p class="eyebrow">Una cada día</p><p class="small">Tiene ${DC.pr.filter(p => p.activa && !p.desde).length} prácticas sin fecha, así que le salen todas a la vez. Puedo repartirlas para que se abra una cada día, en orden (Día 1, Día 2…).</p><button class="btn light sm" id="repartir" style="align-self:flex-start">Repartir una por día desde hoy</button></div>` : ""}
-  <div class="card"><p class="eyebrow">Sus prácticas</p>${ordenPr(DC.pr).map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b><br><span class="small">${p.desde ? (p.desde > hoy() ? "Se abre el " : "Abierta el ") + esc(fDia(p.desde)) : "Todos los días"} · ${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}</span></div><div class="stack" style="gap:4px"><button class="btn sm black" data-predit="${p.id}">Editar</button><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button></div></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
+  <div class="card"><p class="eyebrow">Sus prácticas</p>${ordenPr(DC.pr).map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b>${p.duracion ? ` <span class="pill">◷ ${esc(p.duracion)}</span>` : ""}<br><span class="small">${p.desde ? (p.desde > hoy() ? "Se abre el " : "Abierta el ") + esc(fDia(p.desde)) : "Todos los días"} · ${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}</span></div><div class="stack" style="gap:4px"><button class="btn sm black" data-predit="${p.id}">Editar</button><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button></div></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
 }
 function dRecordatorios() {
   return `<div class="card"><p class="eyebrow">Nuevo recordatorio</p><form id="fRec" class="stack"><input name="t" placeholder="Qué recordar" required><label>Cuándo (opcional)<input name="f" type="datetime-local"></label><button class="btn">Añadir</button></form><p class="small">Le aparece en su inicio hasta que lo marca como hecho.</p></div>
@@ -1055,12 +1279,13 @@ function enlazarDetalle(dt, c) {
   form("fMatEnv", async f => { const m = AD.mat.find(x => x.id === f.m.value); await enviarMaterial(m, [c.id]); avisarPush([c.id], "El Dr. Adam te envió algo nuevo"); ofrecerAviso(c, avisoNuevo(c)); });
   on("[data-abrir]", async el => { const r = DC.rec.find(x => x.id === el.dataset.abrir); await abrirRecurso(r, $("#pl-" + r.id, dt)); });
   on("[data-borrec]", async el => { const r = DC.rec.find(x => x.id === el.dataset.borrec); if (!confirm("¿Eliminar?")) return; if (r.archivo) await sb.storage.from("recursos").remove([r.archivo]); await q(sb.from("recursos").delete().eq("id", r.id)); await recargar(); });
-  form("fPr", f => q(sb.from("practicas").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null })));
+  form("fPr", f => q(sb.from("practicas").insert({ clienta_id: c.id, tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null, ...(f.du.value.trim() ? { duracion: f.du.value.trim() } : {}) })));
   on("[data-predit]", el => { const p = DC.pr.find(x => x.id === el.dataset.predit);
     abrir(`<div class="card"><h3>Editar práctica</h3><form id="fPe" class="stack"><select name="tipo">${Object.entries(PRACT).map(([k, v]) => `<option value="${k}" ${p.tipo === k ? "selected" : ""}>${v}</option>`).join("")}</select>
-    <input name="t" required value="${esc(p.titulo)}"><textarea name="d">${esc(p.descripcion || "")}</textarea><input name="u" type="url" placeholder="Enlace (opcional)" value="${esc(p.url || "")}">
+    <input name="t" required value="${esc(p.titulo)}">${"duracion" in p ? `<input name="du" placeholder="Duración estimada (opcional)" value="${esc(p.duracion || "")}">` : ""}<textarea name="d">${esc(p.descripcion || "")}</textarea><input name="u" type="url" placeholder="Enlace (opcional)" value="${esc(p.url || "")}">
+    ${"recurso_id" in p ? `<label>Recurso adjunto<select name="rid"><option value="">Ninguno</option>${DC.rec.map(r => `<option value="${r.id}" ${p.recurso_id === r.id ? "selected" : ""}>${esc(nombreTipo(r.tipo))} · ${esc(r.titulo)}</option>`).join("")}</select></label>` : ""}
     <label>Se abre el (vacío = todos los días)<input name="f" type="date" value="${esc(p.desde || "")}"></label><button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
-    $("#fPe").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("practicas").update({ tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null }).eq("id", p.id)); cerrar(); toast("Práctica actualizada"); await recargar(); };
+    $("#fPe").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("practicas").update({ tipo: f.tipo.value, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), url: f.u.value.trim(), desde: f.f.value || null, ...("duracion" in p ? { duracion: f.du.value.trim(), recurso_id: f.rid.value || null } : {}) }).eq("id", p.id)); cerrar(); toast("Práctica actualizada"); await recargar(); };
   });
   const rp = $("#repartir", dt); if (rp) rp.onclick = async () => { const l = ordenPr(DC.pr.filter(p => p.activa && !p.desde)); if (!confirm(`Se abrirá una práctica cada día, empezando hoy con «${l[0].titulo}». ¿Seguimos?`)) return;
     rp.disabled = true; await Promise.all(l.map((p, i) => q(sb.from("practicas").update({ desde: sumarDias(hoy(), i) }).eq("id", p.id)))); toast("Listo: una práctica cada día"); await recargar(); };
@@ -1074,27 +1299,174 @@ function enlazarDetalle(dt, c) {
   form("fPriv", f => q(sb.from("notas_privadas").insert({ clienta_id: c.id, texto: f.t.value.trim() })));
   on("[data-borpriv]", el => del("notas_privadas", el.dataset.borpriv));
 }
+/* ---- Tras la sesión: seguimiento en pocos minutos ---- */
+const claveBorr = id => "vat_seg_" + id;
+const aLocalInput = iso => { if (!iso) return ""; const d = new Date(iso); return diaLocal(d) + "T" + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const sesionesElegibles = () => DC.ses.filter(s => s.estado !== "cancelada" && new Date(s.fecha) < Date.now() + 12 * 36e5).sort((a, b) => new Date(b.fecha) - new Date(a.fecha)).slice(0, 12);
+function sesionPorDefecto() {
+  const pref = S.segSes && DC.ses.find(s => s.id === S.segSes); if (pref) return pref;
+  return sesionesElegibles().find(s => new Date(s.fecha) > Date.now() - 3 * 864e5 && !DC.seg.some(x => x.sesion_id === s.id)) || null;
+}
+function nuevoBorrador(sesId) {
+  const ult = DC.ses.find(s => s.lugar || s.enlace);
+  return { id: uuid(), tipo: "seguimiento", sesion_id: sesId || "", tema: "", acuerdo: "", nota: "", pr: "", prN: { id: uuid(), tipo: "tarea", titulo: "", descripcion: "", duracion: "", url: "" }, rec: "", recId: uuid(),
+    prox: { on: false, id: uuid(), fecha: "", lugar: ult?.lugar || "", enlace: ult?.enlace || "" } };
+}
+function borradorDesde(sg) {
+  const px = sg.proxima_id && DC.ses.find(s => s.id === sg.proxima_id);
+  return { ...nuevoBorrador(sg.sesion_id), id: sg.id, editando: sg.publicado, tipo: sg.tipo, tema: sg.tema, acuerdo: sg.acuerdo, nota: sg.nota, pr: sg.practica_id || "", rec: sg.recurso_id ? "r:" + sg.recurso_id : "",
+    prox: px ? { on: true, id: px.id, fecha: aLocalInput(px.fecha), lugar: px.lugar || "", enlace: px.enlace || "" } : nuevoBorrador().prox };
+}
+function leerBorrador(c) {
+  let d = null; try { d = JSON.parse(lsGet(claveBorr(c.id)) || "null"); } catch (_) {}
+  if (d && S.segSes && d.sesion_id !== S.segSes && !d.tema && !d.acuerdo) d = null;
+  if (!d) { const ses = sesionPorDefecto(); const ex = ses && DC.seg.find(x => x.sesion_id === ses.id); d = ex ? borradorDesde(ex) : nuevoBorrador(ses?.id); }
+  S.segSes = null; return d;
+}
+const guardarBorrador = (c, d) => lsSet(claveBorr(c.id), JSON.stringify(d));
+function dSeguimiento(c) {
+  if (!DC.segOk) return `<div class="card alert"><p class="eyebrow">Falta un paso</p><p>Para usar «Tras la sesión» hay que ejecutar una vez la actualización 010 de la base de datos. Te dejé los pasos en el resumen.</p></div>`;
+  const d = S.segBorr && S.segBorr._c === c.id ? S.segBorr : (S.segBorr = { ...leerBorrador(c), _c: c.id });
+  const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel === v ? "selected" : ""}>${esc(t)}</option>`;
+  const fut = DC.ses.filter(s => s.estado === "programada" && new Date(s.fecha) > Date.now() && s.id !== d.prox.id).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))[0];
+  return `<div class="card wine"><p class="eyebrow">Tras la sesión</p><p>Lo que trabajasteis, lo que acordasteis y su práctica, en pocos minutos.</p><p class="small">Al publicar, ${esc(primerNombre(c) || "ella")} lo verá en su Inicio como «Lo que acordamos» y en su Ruta. Mientras escribes se guarda solo en este dispositivo; puedes recargar sin perder nada.</p></div>
+  <form id="fSeg" class="card stack">
+    ${d.editando ? `<p class="small" style="color:var(--wine);font-weight:600">Editando lo que publicaste el ${esc(fCorta(d.editando))}. Al guardar se actualiza, no se duplica.</p>` : ""}
+    <label>Usar una plantilla (opcional)<select name="pl"><option value="">Empezar en blanco</option>${(AD.bib || []).map(b => opt(b.id, b.titulo, "")).join("")}</select></label>
+    <label>Sesión<select name="ses"><option value="">Sin una sesión concreta</option>${sesionesElegibles().map(s => opt(s.id, `${fFecha(s.fecha)} · ${fHora(s.fecha)}${DC.seg.some(x => x.sesion_id === s.id && x.id !== d.id) ? " · ya tiene seguimiento" : ""}`, d.sesion_id)).join("")}</select></label>
+    <label>Qué publicas<select name="tipo">${opt("seguimiento", "Lo que acordamos (seguimiento de la sesión)", d.tipo)}${opt("cierre", "Lo que te llevas (resumen al terminar el proceso)", d.tipo)}</select></label>
+    <label>Tema trabajado<input name="tema" required value="${esc(d.tema)}" placeholder="Ej.: Poner límites con mi madre"></label>
+    <label>${d.tipo === "cierre" ? "Lo que te llevas" : "Lo que acordamos"}<textarea name="acuerdo" required placeholder="Ej.: Esta semana vas a decir un «no» pequeño, sin justificarte.">${esc(d.acuerdo)}</textarea></label>
+    <p class="eyebrow mt">Práctica o recurso</p>
+    <label>Práctica<select name="pr">${opt("", "Sin práctica", d.pr)}${opt("nueva", "+ Nueva práctica", d.pr)}${DC.pr.filter(p => p.activa).map(p => opt(p.id, `Ya asignada · ${p.titulo}`, d.pr)).join("")}</select></label>
+    <div id="segPrN" class="stack ${d.pr === "nueva" ? "" : "hidden"}" style="border-left:3px solid var(--wine-light);padding-left:10px">
+      <div class="row" style="flex-wrap:nowrap"><select name="prTipo" style="width:auto">${Object.entries(PRACT).map(([k, v]) => opt(k, v, d.prN.tipo)).join("")}</select><input name="prDur" placeholder="Duración, p. ej. 5 min" value="${esc(d.prN.duracion)}"></div>
+      <input name="prTit" placeholder="Nombre de la práctica" value="${esc(d.prN.titulo)}">
+      <textarea name="prDes" placeholder="Instrucciones: cómo hacerla, cuándo, cuántas veces">${esc(d.prN.descripcion)}</textarea>
+      <input name="prUrl" type="url" placeholder="Enlace a una guía (opcional)" value="${esc(d.prN.url)}"></div>
+    <label>Recurso (audio, PDF, vídeo, enlace)<select name="rec">${opt("", "Sin recurso", d.rec)}
+      ${DC.rec.length ? `<optgroup label="Ya enviado a ella">${DC.rec.map(r => opt("r:" + r.id, `${nombreTipo(r.tipo)} · ${r.titulo}`, d.rec)).join("")}</optgroup>` : ""}
+      ${(AD.mat || []).length ? `<optgroup label="De tu biblioteca (se le enviará al publicar)">${AD.mat.map(m => opt("m:" + m.id, `${nombreTipo(m.tipo)} · ${m.titulo}`, d.rec)).join("")}</optgroup>` : ""}</select></label>
+    <p class="small">Si eliges práctica y recurso, el recurso quedará adjunto a la práctica y también aparecerá en «De Adam».</p>
+    <label>Por qué le propones esto (nota personal, la verá ella)<textarea name="nota" placeholder="Ej.: Te lo propongo porque en la sesión vimos cuánto te cuesta elegirte.">${esc(d.nota)}</textarea></label>
+    <p class="eyebrow mt">Próxima cita</p>
+    ${fut ? `<p class="small">Ya tiene una cita el <span style="text-transform:capitalize">${esc(fFecha(fut.fecha))}</span> a las ${esc(fHora(fut.fecha))}.</p>` : ""}
+    <label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="pon" ${d.prox.on ? "checked" : ""} style="width:auto"> ${fut ? "Añadir otra cita" : "Confirmar la próxima cita"}</label>
+    <div id="segProx" class="stack ${d.prox.on ? "" : "hidden"}"><label>Fecha y hora (tu hora; ella la verá en la suya)<input name="pxF" type="datetime-local" value="${esc(d.prox.fecha)}"></label><input name="pxL" placeholder="Dónde (Zoom, Meet, presencial…)" value="${esc(d.prox.lugar)}"><input name="pxU" type="url" placeholder="Enlace de la videollamada (https://…)" value="${esc(d.prox.enlace)}"></div>
+    <div class="row mt"><button type="button" class="btn line" id="segPrev">Vista previa</button><button class="btn" id="segPub">${d.editando ? "Guardar cambios" : "Publicar"}</button></div>
+    <div class="row" style="justify-content:flex-start;gap:16px"><button type="button" class="link small" id="segPlant">Guardar como plantilla</button><button type="button" class="link small" id="segNuevo">Empezar de nuevo</button></div>
+  </form>
+  <div class="card"><p class="eyebrow">Lo publicado</p>${DC.seg.length ? DC.seg.map(x => { const ses = x.sesion_id && DC.ses.find(s => s.id === x.sesion_id);
+    return `<div class="item"><div class="grow stack" style="gap:4px"><span class="small">${esc(fCorta(ses ? ses.fecha : x.publicado))}${x.tipo === "cierre" ? " · Lo que te llevas" : ""}${x.id === DC.seg[0].id ? " · <b>lo que ve ahora</b>" : ""}</span><b>${esc(x.tema || "Sin tema")}</b><p class="small">${esc((x.acuerdo || "").slice(0, 160))}</p>
+    <div class="row" style="justify-content:flex-start"><button class="btn sm black" data-edseg="${x.id}">Editar</button><button class="link small" data-borseg="${x.id}">Quitar</button></div></div></div>`; }).join("") : `<p class="small">Aún no has publicado ninguno. El más reciente es el que ella ve en su Inicio.</p>`}</div>`;
+}
+function vistaPreviaSeg(c, d) {
+  const ses = d.sesion_id && DC.ses.find(s => s.id === d.sesion_id);
+  const pr = d.pr === "nueva" ? (d.prN.titulo ? { ...d.prN, id: "previa" } : null) : DC.pr.find(p => p.id === d.pr) || null;
+  const rec = d.rec.startsWith("r:") ? DC.rec.find(r => r.id === d.rec.slice(2)) : d.rec.startsWith("m:") ? (m => m && { ...m, tipo: m.tipo === "lectura" ? "mensaje" : m.tipo })((AD.mat || []).find(m => m.id === d.rec.slice(2))) : null;
+  CD = { ses: DC.ses, regs: [], rec: DC.rec, pr: DC.pr, seg: DC.seg, temas: DC.temas };
+  const sg = { tipo: d.tipo, tema: d.tema, acuerdo: d.acuerdo, nota: d.nota, publicado: d.editando || new Date().toISOString(), _sesion: ses };
+  const px = d.prox.on && d.prox.fecha ? new Date(d.prox.fecha) : null;
+  abrir(`<div class="card" style="background:var(--soft)"><p class="eyebrow">Vista previa</p><p class="small">Así lo verá ${esc(primerNombre(c) || "ella")} al abrir su app. Todavía no se ha publicado.</p>
+  <p class="small" style="font-weight:600">En su Inicio:</p>${tarjetaAcuerdo(sg, pr, rec)}
+  ${pr ? `<p class="small" style="font-weight:600">Al abrir la práctica:</p><div class="card">${checkPractica(pr, true)}</div>` : ""}
+  ${px ? `<p class="small" style="font-weight:600">Su próxima cita:</p><div class="card dark"><p class="eyebrow">Próxima sesión</p><h3 style="text-transform:capitalize">${esc(fFecha(px))}</h3><p>${esc(fHora(px))} (tu hora; a ella se le mostrará en la suya)</p></div>` : ""}
+  <p class="small" style="font-weight:600">En su Ruta:</p><div class="card wine"><p class="eyebrow">${d.tipo === "cierre" ? "Lo que trabajamos" : "En qué estamos trabajando"}</p><h2>${esc(d.tema || "…")}</h2>${d.acuerdo ? `<p class="quote" style="font-size:1.2rem">${nl(d.acuerdo)}</p>` : ""}</div>
+  ${DC.seg.filter(x => x.id !== d.id).length ? `<p class="small">Lo anterior («${esc(DC.seg.find(x => x.id !== d.id).tema || "Sesión")}») pasa a su historial.</p>` : ""}
+  <div class="row"><button class="btn line" onclick="cerrar()">Seguir editando</button><button class="btn" id="prevPub">${d.editando ? "Guardar cambios" : "Publicar"}</button></div></div>`);
+  $("#prevPub").onclick = () => { cerrar(); $("#segPub")?.click(); };
+}
+async function publicarSeguimiento(c, d) {
+  let recurso_id = null;
+  if (d.rec.startsWith("r:")) recurso_id = d.rec.slice(2);
+  else if (d.rec.startsWith("m:")) {
+    const m = (AD.mat || []).find(x => x.id === d.rec.slice(2)); if (!m) { toast("Ese material ya no existe"); throw new Error("sin material"); }
+    let archivo = "";
+    if (m.archivo) { archivo = `${c.id}/${d.recId}-${m.archivo.split("/").pop()}`; const cp = await sb.storage.from("recursos").copy(m.archivo, archivo);
+      if (cp.error && !/exist|duplicate/i.test(cp.error.message || "")) { toast("No se pudo copiar el archivo"); throw cp.error; } }
+    await q(sb.from("recursos").upsert({ id: d.recId, clienta_id: c.id, tipo: m.tipo === "lectura" ? "mensaje" : m.tipo, titulo: m.titulo, texto: m.texto || "", url: m.url || "", archivo }, { onConflict: "id" }));
+    recurso_id = d.recId;
+  }
+  let practica_id = null;
+  if (d.pr === "nueva") {
+    if (!d.prN.titulo.trim()) { toast("Escribe el nombre de la práctica"); throw new Error("sin práctica"); }
+    await q(sb.from("practicas").upsert({ id: d.prN.id, clienta_id: c.id, tipo: d.prN.tipo, titulo: d.prN.titulo.trim(), descripcion: d.prN.descripcion.trim(), duracion: d.prN.duracion.trim(), url: d.prN.url.trim(), activa: true, recurso_id }, { onConflict: "id" }));
+    practica_id = d.prN.id;
+  } else if (d.pr) { practica_id = d.pr; if (recurso_id) await q(sb.from("practicas").update({ recurso_id }).eq("id", d.pr)); }
+  let proxima_id = null;
+  if (d.prox.on && d.prox.fecha) {
+    await q(sb.from("sesiones").upsert({ id: d.prox.id, clienta_id: c.id, fecha: new Date(d.prox.fecha).toISOString(), lugar: d.prox.lugar.trim(), enlace: d.prox.enlace.trim(), estado: "programada" }, { onConflict: "id" }));
+    proxima_id = d.prox.id;
+  }
+  if (d.sesion_id) await q(sb.from("sesiones").update({ estado: "realizada" }).eq("id", d.sesion_id).eq("estado", "programada"));
+  const fila = { id: d.id, clienta_id: c.id, tipo: d.tipo, sesion_id: d.sesion_id || null, proxima_id, tema: d.tema.trim(), acuerdo: d.acuerdo.trim(), nota: d.nota.trim(), practica_id, recurso_id };
+  const { error } = await sb.from("seguimientos").upsert(fila, { onConflict: "id" });
+  if (error) { console.error(error); toast(/seguimientos_una_por_sesion|duplicate/i.test(error.message || "") ? "Esa sesión ya tiene un seguimiento. Edítalo en «Lo publicado»." : "No se pudo publicar. Inténtalo de nuevo: no se duplicará."); throw error; }
+  return { proxima_id };
+}
+function enlazarSeguimiento(dt, c) {
+  const f = $("#fSeg", dt); if (!f) return;
+  const d = S.segBorr;
+  const leer = () => { Object.assign(d, { sesion_id: f.ses.value, tipo: f.tipo.value, tema: f.tema.value, acuerdo: f.acuerdo.value, nota: f.nota.value, pr: f.pr.value, rec: f.rec.value });
+    Object.assign(d.prN, { tipo: f.prTipo.value, titulo: f.prTit.value, descripcion: f.prDes.value, duracion: f.prDur.value, url: f.prUrl.value });
+    Object.assign(d.prox, { on: f.pon.checked, fecha: f.pxF.value, lugar: f.pxL.value, enlace: f.pxU.value });
+    $("#segPrN", dt).classList.toggle("hidden", d.pr !== "nueva"); $("#segProx", dt).classList.toggle("hidden", !d.prox.on); guardarBorrador(c, d); };
+  f.addEventListener("input", leer); f.addEventListener("change", leer);
+  f.tipo.addEventListener("change", () => { leer(); aDetalle(); });
+  f.ses.addEventListener("change", () => { leer(); const ex = DC.seg.find(x => x.sesion_id === f.ses.value && x.id !== d.id);
+    if (ex) { S.segBorr = { ...borradorDesde(ex), _c: c.id }; guardarBorrador(c, S.segBorr); toast("Esa sesión ya tenía seguimiento: lo abro para editarlo"); aDetalle(); } });
+  f.pl.onchange = () => { leer(); const b = (AD.bib || []).find(x => x.id === f.pl.value); if (!b) return; const nom = primerNombre(c);
+    d.tema = d.tema || b.titulo; d.acuerdo = b.acuerdo || d.acuerdo; d.nota = (b.nota || d.nota).replace(/\{nombre\}/g, nom);
+    const p0 = (b.practicas || [])[0]; if (p0) { d.pr = "nueva"; Object.assign(d.prN, { tipo: p0.tipo || "tarea", titulo: p0.titulo || "", descripcion: p0.descripcion || "", duracion: p0.duracion || "", url: p0.url || "" }); }
+    guardarBorrador(c, d); toast("Plantilla aplicada: personaliza lo que quieras"); aDetalle(); };
+  $("#segPrev", dt).onclick = () => { leer(); vistaPreviaSeg(c, d); };
+  $("#segNuevo", dt).onclick = () => { if ((d.tema || d.acuerdo) && !confirm("¿Borrar lo que llevas escrito y empezar de nuevo?")) return; lsSet(claveBorr(c.id), null); S.segBorr = null; aDetalle(); };
+  $("#segPlant", dt).onclick = async () => { leer(); if (!d.tema.trim()) return toast("Escribe primero el tema");
+    const nom = primerNombre(c); const gen = t => nom ? String(t || "").split(nom).join("{nombre}") : String(t || "");
+    const pr = d.pr === "nueva" ? d.prN : DC.pr.find(p => p.id === d.pr);
+    await q(sb.from("biblioteca").insert({ titulo: d.tema.trim(), descripcion: "", acuerdo: gen(d.acuerdo).trim(), nota: gen(d.nota).trim(), practicas: pr ? [{ tipo: pr.tipo, titulo: pr.titulo, descripcion: pr.descripcion || "", duracion: pr.duracion || "" }] : [] }));
+    toast("Guardada como plantilla en tu Biblioteca"); await cargarAdam(); };
+  f.onsubmit = async e => { e.preventDefault(); leer();
+    if (!d.tema.trim() || !d.acuerdo.trim()) return toast("Escribe el tema y lo que acordasteis");
+    const b = $("#segPub", dt); if (b.disabled) return; b.disabled = true; b.textContent = "Publicando…";
+    try {
+      const nuevo = !d.editando;
+      const { proxima_id } = await publicarSeguimiento(c, d);
+      lsSet(claveBorr(c.id), null); S.segBorr = null;
+      toast(nuevo ? "Publicado. Ya lo ve en su Inicio y en su Ruta." : "Cambios guardados");
+      if (nuevo) { avisarPush([c.id], "El Dr. Adam dejó en tu espacio lo que acordasteis"); }
+      await recargar();
+      if (nuevo) { const px = proxima_id && DC.ses.find(s => s.id === proxima_id);
+        ofrecerAviso(c, `Hola, ${primerNombre(c)}. Te dejé en Volver a Ti lo que acordamos hoy${d.pr ? " y tu práctica" : ""}.${px ? `\nNuestra próxima sesión: ${fFecha(px.fecha)} a las ${fHora(px.fecha)}.` : ""}\n${APP_URL}`); }
+    } catch (_) { b.disabled = false; b.textContent = d.editando ? "Guardar cambios" : "Publicar"; }
+  };
+  dt.querySelectorAll("[data-edseg]").forEach(b => b.onclick = () => { S.segBorr = { ...borradorDesde(DC.seg.find(x => x.id === b.dataset.edseg)), _c: c.id }; guardarBorrador(c, S.segBorr); aDetalle(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  dt.querySelectorAll("[data-borseg]").forEach(b => b.onclick = async () => { if (!confirm("¿Quitar este seguimiento? Dejará de verlo en su Inicio y su Ruta (la práctica y los recursos siguen).")) return;
+    await q(sb.from("seguimientos").delete().eq("id", b.dataset.borseg)); if (S.segBorr?.id === b.dataset.borseg) { lsSet(claveBorr(c.id), null); S.segBorr = null; } await recargar(); });
+}
 let bibEdit = null;
 function filaPractica(p = {}) {
   return `<div class="row prow" style="gap:6px;align-items:stretch"><select name="pt" style="width:auto">${Object.entries(PRACT).map(([k, v]) => `<option value="${k}" ${p.tipo === k ? "selected" : ""}>${v}</option>`).join("")}</select>
-  <input name="pn" class="grow" placeholder="Práctica, p. ej. «Respiración 4-7-8, 5 min»" value="${esc(p.titulo || "")}" style="width:auto;flex:1"><input name="pd" placeholder="Cómo hacerla (opcional)" value="${esc(p.descripcion || "")}" style="flex-basis:100%"><button type="button" class="link small" data-quitarp>Quitar</button></div>`;
+  <input name="pn" class="grow" placeholder="Práctica, p. ej. «Respiración 4-7-8, 5 min»" value="${esc(p.titulo || "")}" style="width:auto;flex:1"><input name="pdu" placeholder="Duración" value="${esc(p.duracion || "")}" style="width:110px"><input name="pd" placeholder="Cómo hacerla (opcional)" value="${esc(p.descripcion || "")}" style="flex-basis:100%"><button type="button" class="link small" data-quitarp>Quitar</button></div>`;
 }
 function aBiblioteca() {
   const am = $("#am"); const e = bibEdit ? AD.bib.find(b => b.id === bibEdit) : null;
-  am.innerHTML = `<div class="cols"><div class="stack"><div class="card"><p class="eyebrow">${e ? "Editar tema" : "Nuevo tema para tu biblioteca"}</p>
-  <p class="small">Créalo una vez y asígnalo a cada persona desde su «Ruta», personalizando lo que quieras.</p>
+  am.innerHTML = `<div class="cols"><div class="stack"><div class="card"><p class="eyebrow">${e ? "Editar tema o plantilla" : "Nuevo tema o plantilla"}</p>
+  <p class="small">Créalo una vez y úsalo desde «Tras la sesión» o desde su «Ruta», personalizando lo que quieras para cada persona.</p>
   <form id="fBib" class="stack"><input name="t" placeholder="Título, p. ej. «La culpa que no es tuya»" required value="${esc(e?.titulo || "")}">
   <textarea name="d" placeholder="Lo que ella leerá al abrir este tema">${esc(e?.descripcion || "")}</textarea>
   <input name="u" type="url" placeholder="Audio o vídeo del tema (enlace https://, opcional)" value="${esc(e?.enlace || "")}">
+  <label>Acuerdo modelo (para «Tras la sesión»)<textarea name="ac" style="min-height:60px" placeholder="Ej.: Esta semana vas a decir un «no» pequeño.">${esc(e?.acuerdo || "")}</textarea></label>
+  <label>Nota modelo: por qué le propones el ejercicio (luego la personalizas; {nombre} se cambia por su nombre)<textarea name="no" style="min-height:60px">${esc(e?.nota || "")}</textarea></label>
   <p class="eyebrow mt">Prácticas del tema</p><div id="prs" class="stack">${(e?.practicas || []).map(filaPractica).join("")}</div>
   <button type="button" class="btn line sm" id="addP">+ Añadir práctica</button>
   <div class="row"><button class="btn">${e ? "Guardar cambios" : "Guardar en la biblioteca"}</button>${e ? `<button type="button" class="link" id="cancelE">Cancelar</button>` : ""}</div></form></div></div>
   <div class="stack"><div class="card"><p class="eyebrow">Tu biblioteca</p>${AD.bib.length ? AD.bib.map(b => `<div class="item"><div class="ic wine">❖</div><div class="grow stack" style="gap:4px"><b>${esc(b.titulo)}</b>
-  ${b.descripcion ? `<p class="small">${esc(b.descripcion.slice(0, 140))}${b.descripcion.length > 140 ? "…" : ""}</p>` : ""}<span class="small">${(b.practicas || []).length} prácticas${b.enlace ? " · con audio/enlace" : ""}</span>
+  ${b.descripcion ? `<p class="small">${esc(b.descripcion.slice(0, 140))}${b.descripcion.length > 140 ? "…" : ""}</p>` : ""}<span class="small">${(b.practicas || []).length} prácticas${b.enlace ? " · con audio/enlace" : ""}${b.acuerdo ? " · con acuerdo modelo" : ""}</span>
   <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edb="${b.id}">Editar</button><button class="link small" data-borb="${b.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay temas. Crea el primero a la izquierda.</p>`}</div></div></div>
   <div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su «Enviar» o desde «Enviar a varias». Si marcas uno como <b>bienvenida</b>, le llegará solo a cada persona nueva cuando abras su espacio.</p>
   <form id="fMat" class="stack"><select name="tipo"><option value="lectura">Lectura (texto para leer)</option><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
-  <input name="t" placeholder="Título" required><input name="cat" list="cats" placeholder="Categoría, p. ej. «Amor propio», «Calma», «Límites»"><datalist id="cats">${[...new Set((AD.mat || []).map(m => m.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+  <input name="t" placeholder="Título" required><input name="dur" placeholder="Duración (opcional), p. ej. 8 min. En lecturas se calcula sola"><input name="cat" list="cats" placeholder="Categoría, p. ej. «Amor propio», «Calma», «Límites»"><datalist id="cats">${[...new Set((AD.mat || []).map(m => m.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
   <textarea name="x" placeholder="Si es una lectura, escribe aquí el texto completo. Si no, un mensaje que lo acompañe (opcional)" style="background:rgba(255,255,255,.95);min-height:140px"></textarea><input name="u" type="url" placeholder="Enlace https://... (YouTube, Spotify, Drive… opcional)">
   <label style="color:#fff">O sube un archivo (máx. 50 MB)<input name="a" type="file" accept="audio/*,video/*,application/pdf,image/*" style="background:#fff"></label>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="pub" checked style="width:auto"> Que todas lo vean en su Biblioteca</label><button class="btn light">Guardar material</button></form></div></div>
@@ -1112,20 +1484,20 @@ function aBiblioteca() {
       if (file) { if (file.size > 50 * 1024 * 1024) return toast("El archivo pasa de 50 MB. Usa un enlace.");
         toast("Subiendo archivo…"); archivo = `biblioteca/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, "_")}`;
         const up = await sb.storage.from("recursos").upload(archivo, file, { contentType: file.type }); if (up.error) return toast("No se pudo subir el archivo"); }
-      await q(sb.from("materiales").insert({ tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo, ...("publico" in (AD.mat[0] || { publico: 1 }) ? { publico: f.pub.checked, categoria: f.cat.value.trim() } : {}) }));
+      await q(sb.from("materiales").insert({ tipo: f.tipo.value, titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), archivo, ...("publico" in (AD.mat[0] || { publico: 1 }) ? { publico: f.pub.checked, categoria: f.cat.value.trim() } : {}), ...(f.dur.value.trim() ? { duracion: f.dur.value.trim() } : {}) }));
       toast(f.pub.checked ? "Publicado en la Biblioteca de todas" : "Guardado en tu biblioteca"); await cargarAdam(); aBiblioteca();
     } finally { b.disabled = false; } };
   am.querySelectorAll("[data-bienv]").forEach(b => b.onclick = async () => { const v = b.dataset.bienv || null; await q(sb.from("ajustes").update({ bienvenida_material: v }).eq("id", 1)); S.ajustes.bienvenida_material = v; toast(v ? "Se enviará a cada persona nueva" : "Bienvenida automática quitada"); aBiblioteca(); });
   am.querySelectorAll("[data-edmat]").forEach(b => b.onclick = () => { const m = AD.mat.find(x => x.id === b.dataset.edmat); const tienePub = "publico" in m;
     abrir(`<div class="card"><h3>Editar material</h3><form id="fEm" class="stack"><input name="t" required value="${esc(m.titulo)}">${tienePub ? `<input name="cat" list="cats2" placeholder="Categoría" value="${esc(m.categoria || "")}"><datalist id="cats2">${[...new Set(AD.mat.map(x => x.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>` : ""}
-    <textarea name="x" style="min-height:220px">${esc(m.texto || "")}</textarea><input name="u" type="url" placeholder="Enlace (opcional)" value="${esc(m.url || "")}">
+    <textarea name="x" style="min-height:220px">${esc(m.texto || "")}</textarea><input name="u" type="url" placeholder="Enlace (opcional)" value="${esc(m.url || "")}">${"duracion" in m ? `<input name="dur" placeholder="Duración (opcional)" value="${esc(m.duracion || "")}">` : ""}
     ${tienePub ? `<label style="flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="pub" ${m.publico ? "checked" : ""} style="width:auto"> Que todas lo vean en su Biblioteca</label>` : ""}<button class="btn">Guardar</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
-    $("#fEm").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("materiales").update({ titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), ...(tienePub ? { categoria: f.cat.value.trim(), publico: f.pub.checked } : {}) }).eq("id", m.id)); cerrar(); toast("Guardado"); await cargarAdam(); aBiblioteca(); }; });
+    $("#fEm").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("materiales").update({ titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), ...(tienePub ? { categoria: f.cat.value.trim(), publico: f.pub.checked } : {}), ...("duracion" in m ? { duracion: f.dur.value.trim() } : {}) }).eq("id", m.id)); cerrar(); toast("Guardado"); await cargarAdam(); aBiblioteca(); }; });
   am.querySelectorAll("[data-bormat]").forEach(b => b.onclick = async () => { const m = AD.mat.find(x => x.id === b.dataset.bormat); if (!confirm("¿Eliminar este material de tu biblioteca? (A quienes ya se lo enviaste lo siguen teniendo)")) return;
     if (m.archivo) await sb.storage.from("recursos").remove([m.archivo]); await q(sb.from("materiales").delete().eq("id", m.id)); await cargarAdam(); aBiblioteca(); });
   $("#fBib").onsubmit = async ev => { ev.preventDefault(); const f = ev.target;
-    const practicas = [...prs.querySelectorAll(".prow")].map(r => ({ tipo: r.querySelector("[name=pt]").value, titulo: r.querySelector("[name=pn]").value.trim(), descripcion: r.querySelector("[name=pd]").value.trim() })).filter(p => p.titulo);
-    const row = { titulo: f.t.value.trim(), descripcion: f.d.value.trim(), enlace: f.u.value.trim(), practicas };
+    const practicas = [...prs.querySelectorAll(".prow")].map(r => ({ tipo: r.querySelector("[name=pt]").value, titulo: r.querySelector("[name=pn]").value.trim(), descripcion: r.querySelector("[name=pd]").value.trim(), duracion: r.querySelector("[name=pdu]").value.trim() })).filter(p => p.titulo);
+    const row = { titulo: f.t.value.trim(), descripcion: f.d.value.trim(), enlace: f.u.value.trim(), practicas, ...("acuerdo" in (e || AD.bib[0] || {}) ? { acuerdo: f.ac.value.trim(), nota: f.no.value.trim() } : {}) };
     if (bibEdit) await q(sb.from("biblioteca").update(row).eq("id", bibEdit)); else await q(sb.from("biblioteca").insert(row));
     toast("Guardado en tu biblioteca"); bibEdit = null; await cargarAdam(); aBiblioteca(); };
 }
@@ -1179,10 +1551,11 @@ function aAjustes() {
   <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}${m.tipo === "pregunta" ? " · pregunta" : ""}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
   </div><div class="stack"><div class="card"><p class="eyebrow">Botón «Necesito hablar»</p><form id="fAj" class="stack">
   <label>Tu WhatsApp: tu número con código de país (p. ej. 521XXXXXXXXXX) o tu enlace de WhatsApp (https://wa.me/...)<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
+  ${"plazo_respuesta" in a ? `<label>Cuándo respondes (opcional). Ella lo verá al pulsar «Necesito hablar». Si lo dejas vacío, no se muestra ningún horario ni plazo.<textarea name="pz" style="min-height:60px" placeholder="Ej.: Respondo de lunes a viernes, de 9:00 a 19:00, normalmente en menos de 24 horas.">${esc(a.plazo_respuesta || "")}</textarea></label>` : ""}
   <button class="btn black">Guardar ajustes</button></form></div></div></div>`;
   $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null, ...(f.tp.value === "pregunta" ? { tipo: "pregunta" } : {}) })); toast(f.tp.value === "pregunta" ? "Pregunta programada" : "Motivación programada"); await cargarAdam(); aAjustes(); };
   am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
-  $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("ajustes").update({ whatsapp: f.w.value.trim() }).eq("id", 1)); S.ajustes.whatsapp = f.w.value.trim(); toast("Ajustes guardados"); };
+  $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; const upd = { whatsapp: f.w.value.trim(), ...(f.pz ? { plazo_respuesta: f.pz.value.trim() } : {}) }; await q(sb.from("ajustes").update(upd).eq("id", 1)); Object.assign(S.ajustes, upd); toast("Ajustes guardados"); };
 }
 setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = AD.emer?.length || 0, np = AD.clientas?.filter(x => x.estado === "pendiente").length || 0; await cargarAdam(); const np2 = AD.clientas.filter(x => x.estado === "pendiente").length; if (AD.emer.length > n || np2 > np) { toast(np2 > np ? "Una persona nueva te espera" : "Alguien quiere hablar contigo"); aPanel(); } } }, 60000);
 
