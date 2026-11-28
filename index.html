@@ -117,8 +117,8 @@ dialog::backdrop{background:rgba(11,8,7,.7)}
 dialog .card{border:0}
 .foot{text-align:center;color:var(--muted);font-size:.74rem;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);letter-spacing:.08em}
 .hidden{display:none!important}
-.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:grid;grid-template-columns:repeat(6,1fr);background:var(--black);border-top:1px solid #2A1C18;padding:6px 2px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:20}
-.bnav button{background:none;border:0;color:rgba(255,255,255,.62);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.66rem;font-weight:600;padding:5px 0;cursor:pointer;position:relative;border-radius:12px;letter-spacing:.01em}
+.bnav{position:fixed;bottom:0;left:0;right:0;margin:0 auto;max-width:560px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--black);border-top:1px solid #2A1C18;padding:6px 2px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:20}
+.bnav button{background:none;border:0;color:rgba(255,255,255,.62);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.62rem;font-weight:600;padding:5px 0;cursor:pointer;position:relative;border-radius:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bnav .i{font-size:1.2rem;line-height:1;font-family:var(--display)}
 .bnav button[aria-selected="true"]{color:#fff;background:var(--wine)}
 .bnav .dot{position:absolute;top:3px;right:calc(50% - 16px);width:8px;height:8px;border-radius:50%;background:#E0485E}
@@ -377,7 +377,7 @@ function emergencia() {
 }
 
 /* ============ Vista clienta ============ */
-const CTABS = [["inicio", "Inicio", "⌂"], ["ruta", "Mi ruta", "✦"], ["practicas", "Prácticas", "◎"], ["canal", "Mi canal", "✉\uFE0E"], ["sesiones", "Sesiones", "◷"], ["diario", "Diario", "✎"]];
+const CTABS = [["inicio", "Inicio", "⌂"], ["ruta", "Ruta", "✦"], ["practicas", "Prácticas", "◎"], ["canal", "Canal", "✉\uFE0E"], ["sesiones", "Sesiones", "◷"], ["diario", "Diario", "✎"]];
 let CD = {};
 async function cargarClienta() {
   const id = S.como?.id || S.user.id;
