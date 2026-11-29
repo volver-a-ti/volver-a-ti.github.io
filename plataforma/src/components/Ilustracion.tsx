@@ -71,13 +71,14 @@ export const FOTO_RETO: Record<string, string> = {
   "bienestar-integral": "/fotos/respira-valle.jpg", "desconexion-digital": "/fotos/descansa-lampara.jpg",
   "movimiento-consciente": "/fotos/movimiento-sol.jpg", "organizacion-emocional": "/fotos/organizacion-planner.jpg",
   "transformar-habitos": "/fotos/habitos-cafe.jpg", "escritura-reflexion": "/fotos/escritura-pluma.jpg",
+  limites: "/fotos/limites-bosque.jpg", "tiempo-personal": "/fotos/tiempo-manta.jpg",
 };
 /** Portada de Hoy según el momento del día */
 export const FOTO_MOMENTO: Record<string, string> = { manana: "/fotos/respira-valle.jpg", tarde: "/fotos/eligiendote-horizonte.jpg", noche: "/fotos/descansa-lampara.jpg" };
 /** Portadas de contenidos del contenido inicial (por su identificador fijo). La portada subida en el panel tiene prioridad. */
 export const FOTO_CONTENIDO: Record<string, string> = {
   "016b7c01-d298-2eb2-e36b-295a05b93781": "/fotos/receta-yogur.jpg",   // Avena de la noche con fruta
-  "e8b5ec89-d14e-074a-b62b-9938c7c29c6a": "/fotos/receta-yogur.jpg",   // Yogur con fruta y semillas
+  "e8b5ec89-d14e-074a-b62b-9938c7c29c6a": "/fotos/receta-fruta.jpg",   // Yogur con fruta y semillas
 };
 
 /** Fondo de portada: foto si existe, ilustración botánica si no */

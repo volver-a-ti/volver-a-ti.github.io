@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { sesion } from "@/lib/datos";
 import { TIPOS_DIARIO } from "@/lib/catalogo";
+import { Fondo } from "@/components/Ilustracion";
 
 export const metadata = { title: "Mi diario" };
 export default async function Diario() {
@@ -9,8 +10,8 @@ export default async function Diario() {
   return (
     <>
       <Link href="/bienestar/interior" className="mini">← Mi interior</Link>
-      <header className="pila"><p className="antetitulo">Mi diario</p><h1>Un lugar solo para ti</h1>
-        <p className="tenue">Lo que escribes aquí es privado: ni el Dr. Adam ni el equipo pueden leerlo.</p></header>
+      <header className="portada aparece" style={{ minHeight: 240 }}><Fondo foto="/fotos/diario-escritorio.jpg" clave="diario" posicion="50% 60%" /><p className="antetitulo">Mi diario</p><h1>Un lugar <em>solo para ti</em></h1></header>
+      <p className="tenue">Lo que escribes aquí es privado: ni el Dr. Adam ni el equipo pueden leerlo.</p>
       <div className="opciones">{Object.entries(TIPOS_DIARIO).map(([k, t]) => <Link key={k} className="opcion" style={{ textDecoration: "none" }} href={`/bienestar/diario/nuevo?tipo=${k}`}>+ {t.nombre}</Link>)}</div>
       <section className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>
         {data?.length ? data.map((e) => (
