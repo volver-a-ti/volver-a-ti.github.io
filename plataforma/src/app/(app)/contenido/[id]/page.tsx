@@ -14,8 +14,9 @@ type Cuerpo = {
   alergenos?: string[]; nutricion?: Record<string, string> | null; nivel?: string; equipamiento?: string[]; advertencias?: string;
 };
 
-export default async function PaginaContenido({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaContenido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ primera?: string }> }) {
   const { id } = await params;
+  const primera = !!(await searchParams).primera;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { sb, user } = await sesion();
   const { data: c } = await sb.from("contenidos").select(CAMPOS_CONTENIDO).eq("id", id).maybeSingle();
@@ -54,7 +55,7 @@ export default async function PaginaContenido({ params }: { params: Promise<{ id
         : <section className="tarjeta"><audio src={media} controls preload="metadata" style={{ width: "100%" }} /><p className="mini">Puedes seguir escuchando con la pantalla bloqueada si tu dispositivo lo permite.</p></section>)}
       {!media && cu.audio_pendiente && <p className="aviso">Audio pendiente de grabación por el Dr. Adam Arévalo. Mientras tanto, puedes seguir la guía escrita.</p>}
 
-      {k.tipo === "respiracion" && cu.patron && <Respiracion patron={cu.patron} ciclos={cu.ciclos ?? 8} minutos={k.duracion_min} />}
+      {k.tipo === "respiracion" && cu.patron && <Respiracion patron={cu.patron} ciclos={cu.ciclos ?? 8} minutos={k.duracion_min} final={primera ? { antetitulo: "Tu primer momento", titulo: "Acabas de volver a ti.", texto: "Así de sencillo es empezar: unos minutos al día, a tu ritmo. Tu día ya está preparado.", href: "/hoy", boton: "Ir a mi día" } : undefined} />}
       {k.tipo === "rutina" && cu.pasos && <Rutina pasos={cu.pasos as { nombre: string; segundos: number; detalle?: string }[]} advertencias={cu.advertencias} nivel={cu.nivel} equipamiento={cu.equipamiento} />}
 
       {k.tipo === "receta" && (

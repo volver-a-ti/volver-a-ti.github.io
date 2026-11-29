@@ -76,3 +76,18 @@ export const TIPOS_DIARIO: Record<string, { nombre: string; guia: string }> = {
   carta: { nombre: "Carta personal", guia: "Escribe a quien necesites, también a ti misma. No hace falta enviarla." },
   estres: { nombre: "Situación estresante", guia: "¿Qué pasó? ¿Qué sentiste? ¿Qué depende de ti y qué no? ¿Qué necesitas ahora?" },
 };
+
+/** Pregunta del día para el diario: nunca empezar en blanco. Rota cada día. */
+export const PREGUNTAS_DIARIO = [
+  "¿Qué te pesó hoy y qué te sostuvo?",
+  "¿Qué necesitas y no te has permitido pedir?",
+  "¿En qué momento de hoy te sentiste tú?",
+  "¿Qué te dirías si fueras tu mejor amiga o amigo?",
+  "¿Qué pequeña cosa salió bien hoy?",
+  "¿Qué estás cargando que no te corresponde?",
+  "¿Qué te gustaría soltar antes de dormir?",
+  "¿Qué te dio energía hoy y qué te la quitó?",
+  "¿A qué le dijiste que sí queriendo decir que no?",
+  "¿Qué agradeces de tu cuerpo hoy?",
+];
+export const preguntaDelDia = (fecha: string) => PREGUNTAS_DIARIO[Number(fecha.replaceAll("-", "")) % PREGUNTAS_DIARIO.length];

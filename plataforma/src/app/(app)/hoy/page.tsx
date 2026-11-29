@@ -6,8 +6,8 @@ import { esUrlExterna } from "@/lib/bloques";
 import { CheckinAnimo, HabitoHoy, type HabitoHoyT } from "@/components/Hoy";
 import { VozDrAdam } from "@/components/VozDrAdam";
 import { Ilustracion, Fondo, TONO_SECCION, FOTO_CONTENIDO, FOTO_SECCION, FOTO_MOMENTO, type Tono } from "@/components/Ilustracion";
-import { Icono } from "@/components/Icono";
-import { Necesito } from "../bienestar/necesito/Necesito";
+import { Icono, Loto } from "@/components/Icono";
+import { OBJETIVOS } from "@/lib/catalogo";
 
 export const metadata = { title: "Hoy" };
 const TIPO: Record<string, string> = { meditacion: "Meditación", audio: "Audio", sonido: "Sonido", respiracion: "Respiración", receta: "Receta", rutina: "Movimiento", articulo: "Lectura", reflexion: "Reflexión", video: "Vídeo", podcast: "Podcast" };
@@ -26,14 +26,18 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
   const { sb, user } = await sesion();
   const [hoy, nivelTxt, todos, activas, sp] = await Promise.all([hoyLocal(), nivelActual(), contenidos(), fechasActivas(7), searchParams]);
   const nivel = rango(nivelTxt);
-  const [perfil, mensaje, checkin, habitos, registros, insc] = await Promise.all([
+  const [perfil, mensaje, checkin, habitos, registros, insc, bien] = await Promise.all([
     sb.from("perfiles").select("nombre").eq("id", user.id).maybeSingle(),
     sb.from("mensajes_dia").select("texto,audio,provisional,fecha").lte("fecha", hoy).order("fecha", { ascending: false }).limit(1).maybeSingle(),
     sb.from("checkins").select("animo,emociones").eq("fecha", hoy).order("creado", { ascending: false }).limit(1).maybeSingle(),
     sb.from("habitos").select("id,clave,nombre,meta,unidad,momento").eq("activo", true).order("orden"),
     sb.from("habito_registros").select("habito_id,valor").eq("fecha", hoy),
     sb.from("inscripciones").select("id,inicio,reto_id,retos(*)").eq("estado", "activa").order("creado", { ascending: false }).limit(1).maybeSingle(),
+    sb.from("perfil_bienestar").select("objetivos").eq("user_id", user.id).maybeSingle(),
   ]);
+  // «Por qué»: el primer objetivo que eligió en la bienvenida, en sus palabras
+  const objetivo = OBJETIVOS.find(([k]) => (bien.data?.objetivos ?? []).includes(k))?.[1];
+  const porque = objetivo ? `Porque quieres ${objetivo.charAt(0).toLowerCase()}${objetivo.slice(1)}` : null;
 
   // Momento del día en la hora local de la usuaria
   const tz = (await cookies()).get("tz")?.value;
@@ -70,8 +74,8 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
   // Tu siguiente paso: una sola acción principal
   const paso = reto && sig
     ? { href: `/retos/${reto.slug}/dia/${sig}`, ante: `Tu reto · día ${sig} de ${reto.duracion_dias}`, titulo: diaSig?.titulo || reto.titulo, sub: reto.titulo, progreso: hechos / reto.duracion_dias }
-    : sugerido ? { href: `/retos/${sugerido.slug}`, ante: "Sugerido para empezar", titulo: sugerido.titulo, sub: "Basado en lo que nos contaste", progreso: null }
-    : meditacion ? { href: `/contenido/${meditacion.id}`, ante: `Para este momento · ${meditacion.duracion_min ?? 5} min`, titulo: meditacion.titulo, sub: TIPO[meditacion.tipo] ?? "", progreso: null }
+    : sugerido ? { href: `/retos/${sugerido.slug}`, ante: "Sugerido para empezar", titulo: sugerido.titulo, sub: porque ?? "Basado en lo que nos contaste", progreso: null }
+    : meditacion ? { href: `/contenido/${meditacion.id}`, ante: `Para este momento · ${meditacion.duracion_min ?? 5} min`, titulo: meditacion.titulo, sub: porque ?? TIPO[meditacion.tipo] ?? "", progreso: null }
     : null;
 
   let audio: string | null = null;
@@ -89,7 +93,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
       <header className="portada-hoy">
         <Fondo foto={FOTO_MOMENTO[ahora]} clave={`hoy-${hoy}`} tono={tonoPortada} luna={ahora === "noche"} posicion="50% 55%" />
         <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
-          <span className="marca" style={{ color: "#fff" }}><Icono n="loto" t={22} />VOLVER A TI</span>
+          <span className="marca" style={{ color: "#fff" }}><Loto t={24} />VOLVER A TI</span>
           <Link href="/mi-espacio" aria-label="Mi espacio" style={{ color: "#fff" }}><Icono n="persona" /></Link>
         </div>
         <span className="mini">{fecha}</span>
@@ -99,13 +103,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
       <div className="solapa pila" style={{ gap: 18 }}>
         {mensaje.data && <VozDrAdam texto={mensaje.data.texto} audio={audio} foto="/dr-adam.jpg" provisional={mensaje.data.provisional} />}
 
-        <CheckinAnimo previo={checkin.data} />
-
-        <section className="tarjeta">
-          <p className="antetitulo">Lo que necesito hoy</p>
-          <h3>¿Qué te haría bien ahora?</h3>
-          <Necesito contenidos={todos.filter((c) => c.etiquetas.some((e) => e.startsWith("necesito:")))} nivel={nivel} compacto />
-        </section>
+        <CheckinAnimo previo={checkin.data} contenidos={todos.filter((c) => c.etiquetas.some((e) => e.startsWith("necesito:")))} nivel={nivel} />
 
         {paso && (
           <Link href={paso.href} className="tarjeta destacada enlace aparece">
@@ -119,6 +117,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
         {carrusel.length > 0 && (
           <section className="pila">
             <div className="seccion-titulo"><h2>Para este momento</h2><Link className="mini" href="/bienestar">Ver todo</Link></div>
+            <p className="mini">Elegido para tu {ahora === "manana" ? "mañana" : ahora === "tarde" ? "tarde" : "noche"}{porque ? ` · ${porque.charAt(0).toLowerCase()}${porque.slice(1)}` : ""}.</p>
             <div className="carrusel">
               {carrusel.map((c) => <Cubierta key={c.id} href={`/contenido/${c.id}`} titulo={c.titulo} sub={`${TIPO[c.tipo] ?? ""}${c.duracion_min ? ` · ${c.duracion_min} min` : ""}`} clave={c.id} tono={TONO_SECCION[c.seccion]} portada={c.portada || FOTO_CONTENIDO[c.id] || FOTO_SECCION[c.seccion]} />)}
               <Cubierta href={ahora === "noche" ? "/bienestar/diario/nuevo?tipo=gratitud" : "/bienestar/diario/nuevo?tipo=intencion"} titulo={ahora === "noche" ? "Tres cosas que agradezco" : "Mi intención de hoy"} sub="Escribir · 3 min" clave={`diario-${ahora}`} tono="arena" />
@@ -134,6 +133,12 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
           </section>
         )}
 
+        {activas.length > 0 && [0, 1].includes(new Date(hoy + "T12:00:00Z").getUTCDay()) && (
+          <Link href="/mi-espacio/semana" className="tarjeta destacada enlace">
+            <p className="antetitulo">Tu semana en resumen</p>
+            <h3>Mira lo que hiciste por ti estos 7 días</h3>
+          </Link>
+        )}
         <section className="tarjeta">
           <div className="fila entre"><h3>Tu semana</h3>{activas.length > 0 && <Link className="mini" href="/mi-espacio/progreso">Ver progreso</Link>}</div>
           {activas.length === 0 ? (

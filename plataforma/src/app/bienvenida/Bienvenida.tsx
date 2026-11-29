@@ -23,6 +23,9 @@ function Opciones({ valores, elegido, multiple, onCambio }: { valores: readonly 
   );
 }
 
+/** «Respiración 4-6 para bajar el ritmo» del contenido inicial (identificador fijo) */
+const RESPIRACION = "ed6ab926-c673-ed48-dd3d-fcfde10c4ecf";
+
 export function Bienvenida({ nombreInicial }: { nombreInicial: string }) {
   const sb = supabaseNavegador();
   const router = useRouter();
@@ -99,7 +102,13 @@ export function Bienvenida({ nombreInicial }: { nombreInicial: string }) {
       </div>
       <div className="tarjeta suave"><h3>Por qué</h3>{plan.razones.map((x) => <p key={x} className="tenue">· {x}</p>)}</div>
       <p className="aviso">Este plan se basa en tus respuestas y en reglas generales de bienestar. No es una recomendación médica.</p>
-      <button className="boton ancho" onClick={() => { router.replace(`/hoy?sugerido=${plan.reto}`); router.refresh(); }}>Ir a mi día</button>
+      <div className="tarjeta destacada">
+        <p className="antetitulo">Antes de empezar</p>
+        <h2>Hagamos juntos tu primer momento</h2>
+        <p className="tenue">Una respiración guiada de 3 minutos. Es la mejor manera de entender qué es Volver a Ti.</p>
+        <button className="boton claro" style={{ alignSelf: "flex-start" }} onClick={() => { router.replace(`/contenido/${RESPIRACION}?primera=1`); router.refresh(); }}>Empezar ahora</button>
+      </div>
+      <button className="enlace-texto" style={{ alignSelf: "center" }} onClick={() => { router.replace(`/hoy?sugerido=${plan.reto}`); router.refresh(); }}>Prefiero ir a mi día</button>
     </div>
   );
 

@@ -10,11 +10,11 @@ import { ApoyoCrisis } from "./Crisis";
 
 type Entrada = { id: string; tipo: string; titulo: string; texto: string; emocion: string | null; intensidad: number | null; fecha: string };
 
-export function EditorDiario({ entrada, tipoInicial }: { entrada?: Entrada; tipoInicial?: string }) {
+export function EditorDiario({ entrada, tipoInicial, preguntaInicial }: { entrada?: Entrada; tipoInicial?: string; preguntaInicial?: string }) {
   const sb = supabaseNavegador();
   const router = useRouter();
   const [tipo, setTipo] = useState(entrada?.tipo ?? (tipoInicial && TIPOS_DIARIO[tipoInicial] ? tipoInicial : "libre"));
-  const [titulo, setTitulo] = useState(entrada?.titulo ?? "");
+  const [titulo, setTitulo] = useState(entrada?.titulo ?? preguntaInicial ?? "");
   const [texto, setTexto] = useState(entrada?.texto ?? "");
   const [emocion, setEmocion] = useState<string | null>(entrada?.emocion ?? null);
   const [intensidad, setIntensidad] = useState<number | null>(entrada?.intensidad ?? null);

@@ -4,6 +4,7 @@ import { constancia } from "@/lib/plan";
 import { Icono } from "@/components/Icono";
 import { Salir } from "./Salir";
 import { BotonWhatsApp, Redes } from "@/components/Contacto";
+import { Recordatorios } from "@/components/Recordatorios";
 
 export const metadata = { title: "Mi espacio" };
 export default async function MiEspacio() {
@@ -12,12 +13,16 @@ export default async function MiEspacio() {
     nivelActual(), hoyLocal(), fechasActivas(30), sb.from("perfiles").select("nombre,email,estado,origen").eq("id", user.id).maybeSingle(),
     sb.from("admins").select("user_id").eq("user_id", user.id).maybeSingle(), sb.from("equipo").select("rol").eq("user_id", user.id).maybeSingle(),
   ]);
+  const { data: bien } = await sb.from("perfil_bienestar").select("hora_manana,hora_noche").eq("user_id", user.id).maybeSingle();
+  const horas = `a las ${(bien?.hora_manana ?? "08:00").slice(0, 5)} y a las ${(bien?.hora_noche ?? "22:00").slice(0, 5)}`;
   const c = constancia(activas, hoy, 30);
   const links: [string, string, string, string][] = [
+    ["/mi-espacio/semana", "sol", "Tu semana", "Resumen de los últimos 7 días"],
     ["/mi-espacio/progreso", "estrella", "Mi progreso", "Constancia, hábitos y logros"],
     ["/mi-espacio/habitos", "check", "Mis hábitos", "Elige y personaliza tus hábitos"],
     ["/mi-espacio/membresia", "trofeo", "Membresía", nivel === "gratis" ? "Volver a Ti Gratis" : `Volver a Ti ${nivel === "plus" ? "Plus" : "Premium"}`],
     ["/mi-espacio/acompanamiento", "corazon", "Mi proceso Volver a Ti", "Acompañamiento 1:1 con el Dr. Adam"],
+    ["/comunidad", "comunidad", "Círculo Volver a Ti", "La comunidad, muy pronto"],
     ["/mi-espacio/perfil", "persona", "Mi información", "Tus respuestas de bienvenida"],
     ["/mi-espacio/cuenta", "sol", "Cuenta y apariencia", "Contraseña, modo claro u oscuro"],
     ["/mi-espacio/privacidad", "candado", "Privacidad y datos", "Descargar o eliminar tus datos"],
@@ -36,6 +41,7 @@ export default async function MiEspacio() {
           <p className="tenue">Cada día que vuelves cuenta. No hay rachas que perder.</p>
         </>)}
       </section>
+      <Recordatorios horas={horas} />
       <nav className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>
         {links.map(([h, i, t, d]) => <Link key={h} href={h} className="item"><span className="icono-redondo"><Icono n={i} /></span><span className="crece"><strong>{t}</strong><br /><span className="mini">{d}</span></span><Icono n="flecha" t={16} /></Link>)}
         {(admin || equipo) && <Link href="/admin" className="item"><span className="icono-redondo"><Icono n="libro" /></span><span className="crece"><strong>Panel de administración</strong></span><Icono n="flecha" t={16} /></Link>}

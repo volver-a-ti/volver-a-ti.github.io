@@ -3,6 +3,11 @@ import { sesion, nivelActual } from "@/lib/datos";
 import { BotonesPlan, Portal, VerPlanes } from "./Botones";
 
 export const metadata = { title: "Membresía" };
+const COMPARA: [string, string, string, string][] = [
+  ["Hoy, hábitos y diario privado", "✓", "✓", "✓"], ["Lo que necesito hoy", "✓", "✓", "✓"], ["Retos introductorios", "✓", "✓", "✓"],
+  ["Eligiéndote y retos Plus", "Día 1", "✓", "✓"], ["Meditaciones y recetas", "Algunas", "Todas", "Todas"], ["Rutinas de ejercicio", "Algunas", "Todas", "Todas"],
+  ["Programas especializados", "—", "—", "✓"], ["Masterclasses y encuentros", "—", "—", "✓"],
+];
 const dinero = (c: number | null, m = "usd") => (c === null ? null : new Intl.NumberFormat("es", { style: "currency", currency: m.toUpperCase() }).format(c / 100));
 
 export default async function Membresia({ searchParams }: { searchParams: Promise<{ ok?: string; cancelado?: string; reto?: string }> }) {
@@ -14,6 +19,7 @@ export default async function Membresia({ searchParams }: { searchParams: Promis
   ]);
   const sub = subs?.[0];
   const pagosActivos = !!process.env.STRIPE_SECRET_KEY;
+  const prueba = Math.min(30, Math.max(0, Number(process.env.STRIPE_DIAS_PRUEBA) || 0));
   return (
     <>
       <VerPlanes />
@@ -32,15 +38,27 @@ export default async function Membresia({ searchParams }: { searchParams: Promis
         {sub?.proveedor === "stripe" && <Portal />}
       </section>
       {!pagosActivos && <p className="aviso">Los pagos todavía no están activados en este entorno. Los precios son propuestos y editables desde el panel.</p>}
-      {(planes ?? []).filter((p) => p.id !== "gratis").map((p) => (
-        <section key={p.id} className={`tarjeta ${p.id === "premium" ? "destacada" : ""}`}>
-          <p className="antetitulo">{p.nombre}</p>
-          <h2>{dinero(p.precio_mensual_cents, p.moneda)}<span style={{ fontSize: "1rem" }}> / mes</span>{p.precio_anual_cents ? <span className="tenue" style={{ fontSize: ".9rem", fontFamily: "var(--cuerpo)" }}> · o {dinero(p.precio_anual_cents, p.moneda)} al año</span> : null}</h2>
-          <p className={p.id === "premium" ? "" : "tenue"}>{p.descripcion}</p>
-          <ul style={{ margin: 0, paddingLeft: 18 }}>{p.beneficios.map((b: string) => <li key={b}>{b}</li>)}</ul>
-          {!sub && <BotonesPlan plan={p.id} anual={!!p.precio_anual_cents} claro={p.id === "premium"} activo={pagosActivos} />}
-        </section>
-      ))}
+      {prueba > 0 && !sub && <p className="aviso">Prueba Plus <b>{prueba} días gratis</b>. Cancela cuando quieras antes de que termine y no se te cobrará nada.</p>}
+      {(planes ?? []).filter((p) => p.id !== "gratis").map((p) => {
+        const ahorro = p.precio_anual_cents && p.precio_mensual_cents ? Math.round((1 - p.precio_anual_cents / (p.precio_mensual_cents * 12)) * 100) : 0;
+        return (
+          <section key={p.id} className={`tarjeta ${p.id === "premium" ? "destacada" : ""}`}>
+            <div className="fila entre"><p className="antetitulo">{p.nombre}</p>{ahorro > 0 && <span className="etiqueta premium">Ahorra {ahorro} % al año</span>}</div>
+            <h2>{dinero(p.precio_mensual_cents, p.moneda)}<span style={{ fontSize: "1rem" }}> / mes</span></h2>
+            {p.precio_anual_cents ? <p className="tenue">o {dinero(p.precio_anual_cents, p.moneda)} al año ({dinero(Math.round(p.precio_anual_cents / 12), p.moneda)} al mes)</p> : null}
+            <p className={p.id === "premium" ? "" : "tenue"}>{p.descripcion}</p>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>{p.beneficios.map((b: string) => <li key={b}>{b}</li>)}</ul>
+            {!sub && <BotonesPlan plan={p.id} anual={!!p.precio_anual_cents} claro={p.id === "premium"} activo={pagosActivos} />}
+          </section>
+        );
+      })}
+      <section className="tarjeta" style={{ overflowX: "auto" }}>
+        <h3>Compara los planes</h3>
+        <table className="tabla">
+          <thead><tr><th></th><th>Gratis</th><th>Plus</th><th>Premium</th></tr></thead>
+          <tbody>{COMPARA.map(([t, g, pl, pr]) => <tr key={t}><td>{t}</td>{[g, pl, pr].map((v, i) => <td key={i} style={{ textAlign: "center", color: v === "—" ? "var(--texto-2)" : "var(--acento)" }}>{v}</td>)}</tr>)}</tbody>
+        </table>
+      </section>
       <section className="tarjeta">
         <p className="antetitulo">Acompañamiento 1:1</p>
         <h3>Mi proceso Volver a Ti</h3>

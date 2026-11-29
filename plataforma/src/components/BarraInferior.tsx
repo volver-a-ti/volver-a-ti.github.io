@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icono } from "./Icono";
 
-const ITEMS = [["/hoy", "hoy", "Hoy"], ["/retos", "trofeo", "Retos"], ["/bienestar", "loto", "Bienestar"], ["/comunidad", "comunidad", "Comunidad"], ["/mi-espacio", "persona", "Mi espacio"]];
+const ITEMS = [["/hoy", "hoy", "Hoy"], ["/retos", "trofeo", "Retos"], ["/bienestar", "loto", "Bienestar"], ["/escuchar", "play", "Escuchar"], ["/mi-espacio", "persona", "Mi espacio"]];
 export function BarraInferior() {
   const ruta = usePathname();
   return (

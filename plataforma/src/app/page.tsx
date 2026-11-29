@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase/server";
-import { Icono } from "@/components/Icono";
+import { Icono, Loto } from "@/components/Icono";
 import { Ilustracion, TONO_SECCION, Fondo, FOTO_SECCION } from "@/components/Ilustracion";
 import { Redes } from "@/components/Contacto";
 
@@ -20,7 +20,7 @@ export default async function Inicio() {
       <header className="portada-hoy con-foto" style={{ paddingBottom: 64 }}>
         <Fondo foto="/fotos/respira-valle.jpg" clave="bienvenida" posicion="50% 50%" />
         <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
-          <span className="marca" style={{ color: "#fff" }}><Icono n="loto" t={22} />VOLVER A TI</span>
+          <span className="marca" style={{ color: "#fff" }}><Loto t={24} />VOLVER A TI</span>
           <Link className="boton claro s" href="/entrar">Entrar</Link>
         </div>
         <span className="mini">Bienestar integral</span>
@@ -36,7 +36,11 @@ export default async function Inicio() {
         <span className="firma">Adam Arévalo</span>
       </section>
 
-      <Link className="boton ancho" href="/registro" style={{ padding: "16px 22px" }}>Empezar gratis</Link>
+      <div className="pila" style={{ gap: 10 }}>
+        <Link className="boton ancho" href="/probar" style={{ padding: "16px 22px" }}>Haz una pausa de 1 minuto</Link>
+        <Link className="boton linea ancho" href="/registro">Crear mi cuenta gratis</Link>
+        <p className="mini" style={{ textAlign: "center" }}>Pruébalo ahora, sin registrarte.</p>
+      </div>
 
       <div className="rejilla">
         {SECCIONES.map(([k, t, d]) => (

@@ -19,8 +19,8 @@ const INVITACION: Record<string, (c: Contenido) => string> = {
  * «Lo que necesito hoy»: elige una necesidad y recibe UNA acción destacada; el resto queda en «Ver otras opciones».
  * `compacto` = versión para la pantalla Hoy (opciones en fila, sin el mensaje largo).
  */
-export function Necesito({ contenidos, nivel, compacto }: { contenidos: Contenido[]; nivel: number; compacto?: boolean }) {
-  const [sel, setSel] = useState<string | null>(null);
+export function Necesito({ contenidos, nivel, compacto, inicial }: { contenidos: Contenido[]; nivel: number; compacto?: boolean; inicial?: string }) {
+  const [sel, setSel] = useState<string | null>(inicial ?? null);
   const [mas, setMas] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const n = NECESIDADES.find((x) => x.clave === sel);
@@ -31,7 +31,8 @@ export function Necesito({ contenidos, nivel, compacto }: { contenidos: Contenid
   const acciones = n ? ACCIONES_NECESIDAD[n.clave] ?? [] : [];
   const otras = recos.filter((c) => c !== destacada).sort((a, b) => Number(rangoDe(a.acceso) > nivel) - Number(rangoDe(b.acceso) > nivel));
 
-  useEffect(() => { if (sel) ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [sel]);
+  const primera = useRef(true);
+  useEffect(() => { if (primera.current && inicial) { primera.current = false; return; } primera.current = false; if (sel) ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [sel, inicial]);
 
   return (
     <div className="pila">

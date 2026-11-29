@@ -5,17 +5,17 @@ import { supabaseNavegador } from "@/lib/supabase/client";
 export function Cuenta({ nuevaClave }: { nuevaClave: boolean }) {
   const [clave, setClave] = useState(""); const [msg, setMsg] = useState("");
   const [tema, setTemaE] = useState("sistema");
-  useEffect(() => { setTemaE(document.documentElement.dataset.tema ?? "sistema"); }, []);
+  useEffect(() => { const m = document.cookie.match(/(?:^|; )tema=(claro|oscuro)/); setTemaE(m ? m[1] : "sistema"); }, []);
   function setTema(t: string) {
     setTemaE(t);
-    if (t === "sistema") { delete document.documentElement.dataset.tema; document.cookie = "tema=; path=/; max-age=0"; }
+    if (t === "sistema") { delete document.documentElement.dataset.tema; document.cookie = "tema=; path=/; max-age=0"; location.reload(); }
     else { document.documentElement.dataset.tema = t; document.cookie = `tema=${t}; path=/; max-age=31536000; samesite=lax`; }
   }
   return (
     <>
       <section className="tarjeta pila">
         <h3>Apariencia</h3>
-        <div className="opciones">{[["sistema", "Como mi dispositivo"], ["claro", "Claro"], ["oscuro", "Oscuro"]].map(([k, t]) => <button key={k} className="opcion" aria-pressed={tema === k} onClick={() => setTema(k)}>{t}</button>)}</div>
+        <div className="opciones">{[["sistema", "Automático (oscuro de noche)"], ["claro", "Siempre claro"], ["oscuro", "Siempre oscuro"]].map(([k, t]) => <button key={k} className="opcion" aria-pressed={tema === k} onClick={() => setTema(k)}>{t}</button>)}</div>
       </section>
       <section className={`tarjeta pila ${nuevaClave ? "alerta" : ""}`}>
         <h3>{nuevaClave ? "Crea tu contraseña nueva" : "Cambiar contraseña"}</h3>

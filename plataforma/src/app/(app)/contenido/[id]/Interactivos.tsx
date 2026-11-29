@@ -29,7 +29,9 @@ export function Favorito({ id, inicial }: { id: string; inicial: boolean }) {
 
 type Patron = { inhala: number; sostiene: number; exhala: number; pausa: number };
 const mmss = (s: number) => `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
-export function Respiracion({ patron, ciclos: ciclosBase, minutos }: { patron: Patron; ciclos: number; minutos?: number | null }) {
+type Final = { antetitulo: string; titulo: string; texto: string; href: string; boton: string; secundario?: { href: string; texto: string } };
+export function Respiracion({ patron, ciclos: ciclosBase, minutos, final }: { patron: Patron; ciclos: number; minutos?: number | null; final?: Final }) {
+  const [terminado, setTerminado] = useState(false);
   // La práctica dura lo que anuncia la ficha: si dice 4 min, se ajustan los ciclos para llegar a 4 min
   const seg = patron.inhala + patron.sostiene + patron.exhala + patron.pausa || 1;
   const ciclos = minutos ? Math.max(ciclosBase, Math.round((minutos * 60) / seg)) : ciclosBase;
@@ -43,7 +45,7 @@ export function Respiracion({ patron, ciclos: ciclosBase, minutos }: { patron: P
     if (!activo) return;
     t.current = setTimeout(() => {
       const sig = (paso + 1) % fases.length;
-      if (sig === 0) { if (ciclo >= ciclos) { setActivo(false); setPaso(0); setCiclo(1); registrar("completar_contenido", { tipo: "respiracion" }); return; } setCiclo(ciclo + 1); }
+      if (sig === 0) { if (ciclo >= ciclos) { setActivo(false); setPaso(0); setCiclo(1); registrar("completar_contenido", { tipo: "respiracion" }); if (final) setTerminado(true); return; } setCiclo(ciclo + 1); }
       setPaso(sig);
     }, fases[paso][1] * 1000);
     return () => { if (t.current) clearTimeout(t.current); };
@@ -56,6 +58,19 @@ export function Respiracion({ patron, ciclos: ciclosBase, minutos }: { patron: P
       </div>
       <p className="mini">{activo ? `Ciclo ${ciclo} de ${ciclos} · quedan unos ${mmss(Math.max(0, total - (ciclo - 1) * seg))}` : `Duración: ${mmss(total)} · ${ciclos} ciclos de ${[patron.inhala, patron.sostiene, patron.exhala, patron.pausa].filter(Boolean).join("-")} segundos`}</p>
       <button className="boton" onClick={() => { setActivo(!activo); setPaso(0); setCiclo(1); }}>{activo ? "Detener" : "Empezar"}</button>
+      {terminado && final && (
+        <div className="celebracion" role="dialog" aria-modal="true" aria-labelledby="t-final">
+          <div className="pila" style={{ alignItems: "center", gap: 14, maxWidth: 360 }}>
+            <div className="anillo"><Icono n="loto" t={44} /></div>
+            <p className="antetitulo" style={{ color: "var(--champan-suave)" }}>{final.antetitulo}</p>
+            <h2 id="t-final">{final.titulo}</h2>
+            <p style={{ color: "rgba(255,255,255,.85)" }}>{final.texto}</p>
+            <span className="firma" style={{ color: "var(--champan-suave)" }}>Adam Arévalo</span>
+            <a className="boton claro" href={final.href}>{final.boton}</a>
+            {final.secundario && <a className="mini" style={{ color: "rgba(255,255,255,.8)" }} href={final.secundario.href}>{final.secundario.texto}</a>}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { Icono } from "@/components/Icono";
 import { Avisame } from "./Avisame";
+import { Volver } from "@/components/Volver";
 import { Fondo } from "@/components/Ilustracion";
 
 export const metadata = { title: "Comunidad" };
@@ -7,6 +8,7 @@ export const metadata = { title: "Comunidad" };
 export default function Comunidad() {
   return (
     <>
+      <Volver alternativa="/mi-espacio" texto="Mi espacio" />
       <header className="portada con-foto aparece" style={{ minHeight: 460 }}><Fondo foto="/fotos/reconectar-montana.jpg" clave="comunidad" posicion="50% 50%" /><p className="antetitulo">Círculo Volver a Ti</p><h1>Un círculo para <em>elegirte en compañía</em></h1></header>
       <section className="tarjeta vacio pila" style={{ alignItems: "center" }}>
         <span style={{ color: "var(--champan)" }}><Icono n="comunidad" t={40} /></span>

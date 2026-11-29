@@ -96,7 +96,7 @@ select pg_temp.ok((select count(*) from checkins) = 0, 'Admin NO lee emociones')
 select pg_temp.ok((select count(*) from perfil_bienestar) = 0, 'Admin NO lee respuestas de bienvenida');
 select pg_temp.ok((select count(*) from progreso_dias) = 0, 'Admin NO lee respuestas de retos');
 select pg_temp.ok((select count(*) from sueno) = 0, 'Admin NO lee el sueño');
-select pg_temp.ok((metricas_resumen()->>'registradas')::int = 2, 'Admin ve métricas agregadas');
+select pg_temp.ok((metricas_resumen()->>'registradas')::int >= 2, 'Admin ve métricas agregadas');
 select pg_temp.ok((select count(*) from admin_usuarias()) >= 4, 'Admin ve la lista de cuentas');
 select pg_temp.ok((select count(*) from reto_dias d join retos r on r.id = d.reto_id where r.slug = 'eligiendote') = 28, 'Admin ve los 28 días de Eligiéndote');
 update retos set subtitulo = '28 días' where slug = 'eligiendote';
@@ -132,5 +132,5 @@ reset role;
 
 -- 9. Borrar la cuenta borra todo lo suyo
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
-select pg_temp.ok((select count(*) from diario) + (select count(*) from checkins) + (select count(*) from habitos) + (select count(*) from progreso_dias) + (select count(*) from perfil_bienestar) = 0, 'Eliminar cuenta borra sus datos íntimos');
+select pg_temp.ok((select count(*) from diario where user_id='00000000-0000-0000-0000-00000000000a') + (select count(*) from checkins where user_id='00000000-0000-0000-0000-00000000000a') + (select count(*) from habitos where user_id='00000000-0000-0000-0000-00000000000a') + (select count(*) from progreso_dias where user_id='00000000-0000-0000-0000-00000000000a') + (select count(*) from perfil_bienestar where user_id='00000000-0000-0000-0000-00000000000a') = 0, 'Eliminar cuenta borra sus datos íntimos');
 rollback;

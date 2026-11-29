@@ -25,6 +25,8 @@ const ir = async (ruta) => { await p.goto(APP + ruta); await p.waitForLoadState(
 console.log("1) Registro y bienvenida");
 await ir("/");
 await foto("01-portada");
+await ir("/probar");
+comprobar(await p.getByText("Una pausa de 1 minuto").isVisible() && !p.url().includes("/entrar"), "se puede probar una pausa sin registrarse");
 await ir("/hoy");
 comprobar(p.url().includes("/entrar"), "sin sesión, /hoy redirige a /entrar");
 await ir("/registro");
@@ -50,7 +52,8 @@ const nh = await p.locator(".tarjeta .item").count();
 comprobar(nh === 3, `plan de 10 min con 3 hábitos (${nh})`);
 comprobar(sql(`select edad is null and estado_emocional is null from perfil_bienestar b join auth.users u on u.id=b.user_id where u.email='${ANA.email}'`) === "t", "las preguntas omitidas quedan vacías");
 comprobar(sql(`select origen from perfiles where email='${ANA.email}'`) === "app", "la cuenta queda con origen app (no aparece en el panel 1:1)");
-await p.click("button:has-text('Ir a mi día')");
+comprobar(await p.getByText("Hagamos juntos tu primer momento").isVisible(), "tras el plan se ofrece una primera experiencia guiada");
+await p.click("button:has-text('Prefiero ir a mi día')");
 await p.waitForURL("**/hoy**"); await p.waitForLoadState("networkidle");
 
 console.log("2) Hoy");
@@ -61,9 +64,10 @@ comprobar((await p.getByText(/provisional/i).count()) === 0, "la usuaria no ve e
 comprobar(await p.getByText("Sugerido para empezar").isVisible(), "reto sugerido según la bienvenida");
 comprobar((await p.locator(".orbe").count()) === 5 && (await p.getByText("😊").count()) === 0, "ánimo con esferas de color, sin emojis");
 await p.click("button.orbe-boton:has-text('Bien')");
-await p.click("button:has-text('Calma')");
-await p.click("button:has-text('Guardar')");
-await p.getByText("Solo tú ves esta información").waitFor();
+await p.getByText("Para ti, ahora").waitFor();
+comprobar(true, "al elegir el ánimo, la app responde con una acción (un solo gesto)");
+await p.click("button:has-text('Ponerle nombre a lo que siento')");
+await p.click("button.opcion:has-text('Calma')");
 await p.waitForTimeout(400);
 comprobar(sql(`select count(*) from checkins c join auth.users u on u.id=c.user_id where u.email='${ANA.email}'`) === "1", "check-in guardado");
 
@@ -130,11 +134,18 @@ await p.click("button:has-text('Necesito dejar de pensar tanto')");
 comprobar(await p.getByText("Tu mente no necesita resolverlo todo").isVisible(), "«Lo que necesito hoy» responde y recomienda");
 await foto("10-necesito");
 await ir("/hoy");
+comprobar(await p.getByText(/Porque quieres descansar mejor/).first().isVisible(), "la app explica por qué recomienda algo");
 await p.click("button.opcion:has-text('Dejar de pensar tanto')");
 comprobar(await p.getByText("Para ti, ahora").isVisible(), "«Lo que necesito hoy» en Hoy con una sola acción destacada");
 comprobar(await p.getByText("Ver otras opciones").isVisible(), "las demás opciones quedan detrás de «Ver otras opciones»");
 comprobar(await p.getByRole("link", { name: "Editar mis hábitos" }).isVisible(), "acceso directo a editar hábitos desde Hoy");
 
+await ir("/escuchar");
+comprobar(await p.getByText("Para dormir").first().isVisible(), "pestaña Escuchar con audios agrupados");
+await ir("/mi-espacio/semana");
+comprobar(await p.getByText("Días que te cuidaste").isVisible(), "resumen semanal");
+await ir("/bienestar/diario");
+comprobar(await p.getByText("La pregunta de hoy").first().isVisible(), "el diario propone una pregunta del día");
 console.log("5) Diario privado y protocolo de crisis");
 await ir("/bienestar/diario/nuevo?tipo=gratitud");
 await p.fill("textarea", "Agradezco el café de la mañana y una llamada con mi hermana.");

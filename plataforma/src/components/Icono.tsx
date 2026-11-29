@@ -36,6 +36,19 @@ export function Icono({ n, t = 22, className }: { n: string; t?: number; classNa
     </svg>
   );
 }
+/** Loto de la marca (mismo dibujo que el icono de la app) */
+export function Loto({ t = 24 }: { t?: number }) {
+  return (
+    <svg width={t} height={t} viewBox="0 0 320 220" fill="none" stroke="currentColor" strokeWidth={17} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <g transform="translate(160 175)">
+        <path d="M0 -150 C 34 -110 40 -60 0 0 C -40 -60 -34 -110 0 -150 Z" />
+        <path d="M-12 -4 C -42 -70 -88 -96 -128 -96 C -120 -46 -76 -8 -12 -4 Z" />
+        <path d="M12 -4 C 42 -70 88 -96 128 -96 C 120 -46 76 -8 12 -4 Z" />
+        <path d="M-150 -6 C -110 18 -60 22 0 6 C 60 22 110 18 150 -6" />
+      </g>
+    </svg>
+  );
+}
 export function Marca() {
-  return <span className="marca"><Icono n="loto" t={24} />VOLVER A TI</span>;
+  return <span className="marca"><Loto t={26} />VOLVER A TI</span>;
 }
