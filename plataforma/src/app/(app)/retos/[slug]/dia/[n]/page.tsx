@@ -14,14 +14,21 @@ export default async function Dia({ params }: { params: Promise<{ slug: string; 
   if (!r) notFound();
   const reto = r as Reto;
   const hoy = await hoyLocal();
-  const [{ data: d }, { data: insc }] = await Promise.all([
+  const [{ data: d }, { data: insc }, { data: puede }] = await Promise.all([
     sb.from("reto_dias").select("dia,titulo,bloques").eq("reto_id", reto.id).eq("dia", dia).maybeSingle(),
     sb.from("inscripciones").select("id,inicio,estado").eq("reto_id", reto.id).in("estado", ["activa", "pausada"]).maybeSingle(),
+    sb.rpc("puede_ver_reto", { rid: reto.id }),
   ]);
   if (!d) return (
     <>
       <Link href={`/retos/${slug}`} className="mini">← {reto.titulo}</Link>
       <div className="tarjeta vacio"><h3>Este día es para participantes</h3><p className="tenue">Desbloquéalo para continuar.</p><Link className="boton" href={`/retos/${slug}`}>Ver opciones</Link></div>
+    </>
+  );
+  if (!insc && dia > 1 && puede) return (
+    <>
+      <Link href={`/retos/${slug}`} className="mini">← {reto.titulo}</Link>
+      <div className="tarjeta vacio pila" style={{ alignItems: "center" }}><h3>Empieza por el día 1</h3><p className="tenue">Los días se abren uno cada día desde que empiezas.</p><Link className="boton" href={`/retos/${slug}/dia/1`}>Ir al día 1</Link></div>
     </>
   );
   if (insc && !diaDisponible(dia, insc.inicio, hoy)) return (
@@ -52,11 +59,12 @@ export default async function Dia({ params }: { params: Promise<{ slug: string; 
       <header className="pila aparece">
         <p className="antetitulo">Día {dia} de {reto.duracion_dias}{semana ? ` · ${semana.titulo}` : ""}</p>
         <h1>{d.titulo || `Día ${dia}`}</h1>
-        {reto.provisional && <p className="aviso">Contenido provisional de ejemplo, pendiente de revisión del Dr. Adam Arévalo.</p>}
-        {!insc && <p className="aviso">Estás viendo este día como muestra. Para guardar tus respuestas, comienza el reto.</p>}
+        {!insc && (puede
+          ? <p className="aviso">Al completar este día empieza tu reto. Los siguientes se abren uno cada día.</p>
+          : <p className="aviso">Día de muestra: vívelo completo. Tus respuestas se guardan solo en este dispositivo.</p>)}
       </header>
       <DiaReto bloques={bloques} urls={urls} fichas={fichas} inscripcionId={insc?.id ?? null} dia={dia} total={reto.duracion_dias}
-        slug={slug} previo={prog ? { respuestas: prog.respuestas ?? {}, completado: !!prog.completado } : null} certificado={reto.certificado} />
+        slug={slug} previo={prog ? { respuestas: prog.respuestas ?? {}, completado: !!prog.completado } : null} certificado={reto.certificado} retoId={reto.id} puede={!!puede} />
     </>
   );
 }

@@ -79,9 +79,9 @@ async function enviarUno(sub, datos, cfg) {
   if (!r.ok) console.log("push", r.status, (await r.text()).slice(0, 200));
   return r.ok;
 }
-async function enviar(subs, cuerpo) {
+async function enviar(subs, cuerpo, url = "/") {
   const cfg = await config(); let n = 0;
-  for (const s of subs || []) { try { if (await enviarUno(s, { titulo: "Volver a Ti", cuerpo, url: "/" }, cfg)) n++; } catch (e) { console.log("error push", String(e)); } }
+  for (const s of subs || []) { try { if (await enviarUno(s, { titulo: "Volver a Ti", cuerpo, url }, cfg)) n++; } catch (e) { console.log("error push", String(e)); } }
   return n;
 }
 
@@ -121,17 +121,30 @@ Deno.serve(async req => {
       const ahora = Date.now(); const porPersona = {};
       for (const s of (await rest("push_subs?select=*")) || []) {
         const loc = new Date(ahora - (s.tz_offset || 0) * 60000);
-        if (loc.getUTCHours() !== (s.hora ?? 9)) continue;
-        (porPersona[s.clienta_id] ||= { dia: loc.toISOString().slice(0, 10), subs: [] }).subs.push(s);
+        (porPersona[s.clienta_id] ||= { dia: loc.toISOString().slice(0, 10), hora: loc.getUTCHours(), subs: [] }).subs.push(s);
       }
       let total = 0;
-      for (const [id, { dia, subs }] of Object.entries(porPersona)) {
-        const [p] = await rest(`perfiles?id=eq.${id}&select=estado`); if (p?.estado !== "activa") continue;
+      for (const [id, { dia, hora, subs }] of Object.entries(porPersona)) {
+        const [p] = await rest(`perfiles?id=eq.${id}&select=estado,origen`);
+        if (p?.origen === "app") {
+          // App general: un aviso suave a su hora de mañana y otro a su hora de noche (elegidas en la bienvenida)
+          const [b] = (await rest(`perfil_bienestar?user_id=eq.${id}&select=hora_manana,hora_noche`)) || [];
+          const hm = parseInt(String(b?.hora_manana ?? "08"), 10), hn = parseInt(String(b?.hora_noche ?? "22"), 10);
+          const tipo = hora === hm ? "manana" : hora === hn ? "noche" : null;
+          if (!tipo) continue;
+          try { await rest("push_log", { method: "POST", body: { clienta_id: id, dia, tipo }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisada
+          const cuerpo = tipo === "manana" ? "Buenos días. Tu momento de hoy te espera: unos minutos para ti." : "Antes de dormir: suelta el día con una pausa breve.";
+          total += await enviar(subs, cuerpo, "/hoy");
+          continue;
+        }
+        // Acompañamiento 1:1 (sin cambios): aviso a la hora elegida, solo clientas activas
+        const suyas = subs.filter(s => hora === (s.hora ?? 9)); if (!suyas.length) continue;
+        if (p?.estado !== "activa") continue;
         try { await rest("push_log", { method: "POST", body: { clienta_id: id, dia, tipo: "diario" }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisada hoy
         const hechas = await rest(`registros?clienta_id=eq.${id}&dia=eq.${dia}&select=id&limit=1`); if (hechas?.length) continue;
         const prs = (await rest(`practicas?clienta_id=eq.${id}&activa=eq.true&select=desde`)) || [];
         const cuerpo = prs.some(x => x.desde === dia) ? "Hoy se abre un tema nuevo para ti." : prs.some(x => !x.desde || x.desde === dia) ? "Tu práctica de hoy ya está disponible." : "¿Cómo te encuentras hoy? Tu espacio te espera.";
-        total += await enviar(subs, cuerpo);
+        total += await enviar(suyas, cuerpo);
       }
       return resp({ enviados: total });
     }

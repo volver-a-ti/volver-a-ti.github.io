@@ -1,55 +1,73 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseNavegador, hoyISO } from "@/lib/supabase/client";
 import { ANIMOS, EMOCIONES } from "@/lib/catalogo";
 import { registrar } from "@/lib/eventos";
 import { Icono } from "./Icono";
+import type { Contenido } from "@/lib/datos";
+import { Necesito } from "@/app/(app)/bienestar/necesito/Necesito";
 
-const CARAS = ["😞", "😕", "😐", "🙂", "😊"];
+// Esferas de color en lugar de emojis: de la niebla gris (difícil) al champán luminoso (muy bien)
+export const ESFERAS = [
+  "radial-gradient(circle at 35% 30%, #dcd8d4, #8a8783)",
+  "radial-gradient(circle at 35% 30%, #e9dfd2, #ad9a84)",
+  "radial-gradient(circle at 35% 30%, #eef0e6, #b4bea4)",
+  "radial-gradient(circle at 35% 30%, #e6efe8, #8fa89a)",
+  "radial-gradient(circle at 35% 30%, #f7eed9, #c2a46e)",
+];
 
-export function CheckinAnimo({ previo }: { previo: { animo: number; emociones: string[] } | null }) {
+// Necesidad sugerida según el ánimo elegido
+const SUGERENCIA: Record<number, string> = { 1: "descansar", 2: "dejar-de-pensar", 3: "conectar", 4: "momento", 5: "conectar" };
+
+/**
+ * Un solo gesto: elige su esfera → se guarda al instante → la app responde con la acción adecuada.
+ * Ponerle nombre a la emoción queda como opción.
+ */
+export function CheckinAnimo({ previo, contenidos, nivel }: { previo: { animo: number; emociones: string[] } | null; contenidos: Contenido[]; nivel: number }) {
   const sb = supabaseNavegador();
   const [animo, setAnimo] = useState<number | null>(previo?.animo ?? null);
   const [emociones, setEmociones] = useState<string[]>(previo?.emociones ?? []);
-  const [guardado, setGuardado] = useState(!!previo);
+  const [filaId, setFilaId] = useState<string | null>(null);
+  const [nombrar, setNombrar] = useState(false);
   const [error, setError] = useState(false);
 
-  async function guardar(a: number, em: string[]) {
-    setError(false);
+  async function elegir(a: number) {
+    setAnimo(a); setError(false);
     const { data: { user } } = await sb.auth.getUser(); if (!user) return;
-    const { error } = await sb.from("checkins").insert({ user_id: user.id, fecha: hoyISO(), animo: a, emociones: em });
-    if (error) { setError(true); return; }
-    setGuardado(true); registrar("checkin");
+    const r = filaId ? await sb.from("checkins").update({ animo: a }).eq("id", filaId).select("id").single()
+      : await sb.from("checkins").insert({ user_id: user.id, fecha: hoyISO(), animo: a, emociones }).select("id").single();
+    if (r.error) { setError(true); return; }
+    setFilaId(r.data.id as string); registrar("checkin");
   }
+  async function cambiarEmocion(e: string) {
+    const nuevas = emociones.includes(e) ? emociones.filter((x) => x !== e) : [...emociones, e];
+    setEmociones(nuevas);
+    if (filaId) await sb.from("checkins").update({ emociones: nuevas }).eq("id", filaId);
+  }
+  const respuesta = animo === null ? null : animo <= 2 ? "Gracias por decírtelo. Hoy toca ir despacio." : animo === 3 ? "Un día regular también cuenta." : "Qué bien. Date un momento para notar qué te ayudó.";
+
   return (
     <section className="tarjeta" aria-labelledby="t-animo">
-      <h3 id="t-animo">¿Cómo te sientes hoy?</h3>
-      <div className="animos">
+      <h3 id="t-animo">¿Cómo llegas a este momento?</h3>
+      <div className="orbes">
         {ANIMOS.map((a, i) => (
-          <button key={a.n} className="animo" aria-pressed={animo === a.n} onClick={() => { setAnimo(a.n); setGuardado(false); }}>
-            <span aria-hidden>{CARAS[i]}</span><span>{a.texto}</span>
+          <button key={a.n} className="orbe-boton" aria-pressed={animo === a.n} onClick={() => elegir(a.n)}>
+            <span className="orbe" style={{ background: ESFERAS[i] }} aria-hidden /><span>{a.texto}</span>
           </button>
         ))}
       </div>
-      {animo !== null && !guardado && (
-        <div className="pila aparece">
-          <p className="mini">Si quieres, ponle nombre (opcional):</p>
-          <div className="opciones">
-            {EMOCIONES.map((e) => <button key={e} className="opcion" style={{ padding: "6px 12px", fontSize: ".82rem" }} aria-pressed={emociones.includes(e)}
-              onClick={() => setEmociones(emociones.includes(e) ? emociones.filter((x) => x !== e) : [...emociones, e])}>{e}</button>)}
-          </div>
-          <button className="boton s" onClick={() => guardar(animo, emociones)}>Guardar</button>
-        </div>
-      )}
       {error && <p className="error">No se pudo guardar. Inténtalo de nuevo.</p>}
-      {guardado && animo !== null && (
-        <p className="tenue aparece">
-          {animo <= 2 ? <>Gracias por decírtelo con honestidad. Hoy toca ir despacio. <Link href="/bienestar/necesito">¿Qué necesitas hoy?</Link></>
-            : animo === 3 ? "Gracias por registrarlo. Un día regular también es un día que cuenta."
-            : "Qué bien. Date un momento para notar qué te ayudó a estar así."}
-        </p>
+      {animo !== null && (
+        <div className="pila aparece" style={{ gap: 12 }}>
+          <p className="tenue">{respuesta} <span className="mini">¿Qué te haría bien ahora?</span></p>
+          <Necesito key={animo} contenidos={contenidos} nivel={nivel} compacto inicial={SUGERENCIA[animo]} />
+          {!nombrar ? <button className="enlace-texto mini" style={{ alignSelf: "flex-start" }} onClick={() => setNombrar(true)}>Ponerle nombre a lo que siento</button> : (
+            <div className="opciones aparece">
+              {EMOCIONES.map((e) => <button key={e} className="opcion" style={{ padding: "6px 12px", fontSize: ".82rem" }} aria-pressed={emociones.includes(e)} onClick={() => cambiarEmocion(e)}>{e}</button>)}
+            </div>
+          )}
+        </div>
       )}
       <p className="mini">Solo tú ves esta información.</p>
     </section>

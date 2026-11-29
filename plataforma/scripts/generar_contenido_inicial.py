@@ -52,7 +52,7 @@ contenido("resp-suspiro", "respiracion", "respira", "Momentos de estrés", "Susp
      "texto": "Inhala, toma un poquito más de aire, y suelta despacio por la boca como si suspiraras."})
 MMANANA = contenido("med-manana", "meditacion", "respira", "Meditación de la mañana", "Intención para empezar el día",
     "Un momento breve para elegir cómo quieres estar contigo hoy.", 5, ["manana", "necesito:conectar", "autoconocimiento"], "gratis",
-    {"texto": "Siéntate cómoda. Lleva una mano al pecho.\n\nRespira tres veces, sin prisa.\n\nPregúntate: ¿cómo llego hoy? No lo cambies, solo obsérvalo.\n\nAhora elige una palabra para tu día: calma, paciencia, ternura, firmeza… la que necesites.\n\nRepítela en silencio tres veces. Esa es tu intención. Puedes volver a ella cuando lo necesites.",
+    {"texto": "Siéntate con comodidad. Lleva una mano al pecho.\n\nRespira tres veces, sin prisa.\n\nPregúntate: ¿cómo llego hoy? No lo cambies, solo obsérvalo.\n\nAhora elige una palabra para tu día: calma, paciencia, ternura, firmeza… la que necesites.\n\nRepítela en silencio tres veces. Esa es tu intención. Puedes volver a ella cuando lo necesites.",
      "audio_pendiente": True})
 MGRAT = contenido("med-gratitud", "meditacion", "respira", "Gratitud", "Tres cosas que hoy sí estuvieron",
     "Una práctica de cierre del día para mirar también lo que te sostuvo.", 5, ["noche", "gratitud", "necesito:motivacion"], "gratis",
@@ -62,7 +62,7 @@ contenido("med-cuerpo", "meditacion", "respira", "Relajación corporal", "Volver
     {"texto": "Recuéstate. Lleva la atención a tus pies, luego a las piernas, la cadera, el abdomen, el pecho, los hombros, los brazos, el cuello y la cara. En cada zona, nota sin juzgar y suelta un poco al exhalar.", "audio_pendiente": True})
 contenido("med-amor-propio", "meditacion", "respira", "Amor propio", "Hablarte con ternura",
     "Practicar una voz interior más justa contigo.", 10, ["amor-propio", "necesito:escuchada", "necesito:conectar"], "plus",
-    {"texto": "Piensa en algo que te esté pesando. Ahora imagina que se lo cuenta una amiga a quien quieres. ¿Qué le dirías? Dítelo a ti, con las mismas palabras.", "audio_pendiente": True})
+    {"texto": "Piensa en algo que te esté pesando. Ahora imagina que se lo cuenta alguien a quien quieres. ¿Qué le dirías? Dítelo a ti, con las mismas palabras.", "audio_pendiente": True})
 contenido("med-ruptura", "meditacion", "respira", "Rupturas sentimentales", "Cuando duele soltar",
     "Un espacio para permitir el dolor sin quedarte a vivir en él.", 10, ["ruptura", "necesito:llorar", "necesito:escuchada"], "premium",
     {"texto": "Guion pendiente de grabación por el Dr. Adam.", "audio_pendiente": True})
@@ -148,13 +148,13 @@ rutina("mov-fuerza-30", "Fuerza", "Fuerza completa de 30 minutos", "Para cuando 
 # Mi interior y biblioteca
 contenido("int-nombrar", "articulo", "interior", "Gestión emocional", "Ponerle nombre a lo que sientes",
     "Nombrar una emoción con precisión es un primer paso para entenderla.", 4, ["educacion", "necesito:claridad"], "gratis",
-    {"texto": "«Estoy mal» puede significar muchas cosas: cansada, triste, frustrada, sola, decepcionada, sobrepasada.\n\nCuando eliges la palabra más precisa, tu mente entiende mejor qué necesitas. Prueba hoy: cuando notes una emoción, busca dos o tres palabras posibles y quédate con la que más encaje."})
+    {"texto": "«Estoy mal» puede significar muchas cosas: cansancio, tristeza, frustración, soledad, decepción, agobio.\n\nCuando eliges la palabra más precisa, tu mente entiende mejor qué necesitas. Prueba hoy: cuando notes una emoción, busca dos o tres palabras posibles y quédate con la que más encaje."})
 contenido("int-preguntas", "reflexion", "interior", "Autoconocimiento", "Preguntas para conocerte",
     "Diez preguntas para escribir sin prisa.", 10, ["necesito:conectar", "necesito:momento", "autoconocimiento"], "gratis",
     {"texto": "1. ¿Qué me hace sentir yo misma?\n2. ¿Qué he dejado de hacer que antes disfrutaba?\n3. ¿A quién le digo que sí cuando quiero decir que no?\n4. ¿Qué necesito y no me permito pedir?\n5. ¿Qué parte de mí he escondido?\n6. ¿Qué me da paz?\n7. ¿Qué me cuesta perdonarme?\n8. ¿Qué me diría la niña que fui?\n9. ¿Qué quiero que tenga sentido en mi vida?\n10. ¿Qué pequeño paso puedo dar hoy?"})
 contenido("int-llorar", "reflexion", "interior", "Gestión emocional", "Permiso para llorar",
     "Llorar no es debilidad: es una forma de soltar.", 3, ["necesito:llorar", "necesito:escuchada"], "gratis",
-    {"texto": "Si necesitas llorar, busca un lugar donde puedas hacerlo tranquila. No tienes que explicarte nada. Cuando pase, bebe agua, respira despacio y, si te ayuda, escribe en tu diario qué se movió en ti."})
+    {"texto": "Si necesitas llorar, busca un lugar donde puedas hacerlo con tranquilidad. No tienes que explicarte nada. Cuando pase, bebe agua, respira despacio y, si te ayuda, escribe en tu diario qué se movió en ti."})
 contenido("bib-apego", "articulo", "biblioteca", "Apego", "Qué es el apego y por qué importa",
     "Una introducción a cómo aprendimos a vincularnos.", 6, ["relaciones", "apego"], "plus",
     {"texto": "Contenido pendiente del Dr. Adam Arévalo."})
@@ -178,13 +178,13 @@ def b_preg(i, p, ops): return {"tipo": "pregunta", "id": i, "pregunta": p, "opci
 ELIGIENDOTE = [
  # (titulo, actividad, educativo, reflexion, checklist, contenido opcional)
  ("Un punto de partida", "Escribe en tres líneas cómo llegas hoy a este reto: cómo está tu cuerpo, tu ánimo y tu energía.",
-  "Volver a ti no significa convertirte en otra mujer. Significa reencontrarte con la mujer que has dejado de escuchar. Estos 28 días no son una carrera: son un camino de regreso.",
+  "Volver a ti no significa convertirte en otra persona. Significa reencontrarte con quien has dejado de escuchar. Estos 28 días no son una carrera: son un camino de regreso.",
   "¿En qué momento sientes que dejaste de escucharte?", ["Beber un vaso de agua al despertar", "Tres respiraciones lentas", "Escribir mis tres líneas"], (R46, "Respiración 4-6")),
- ("Cómo te hablas", "Durante el día, anota dos frases que te digas a ti misma cuando algo sale mal.",
-  "La voz interior se aprende. Muchas veces repetimos con nosotras lo que escuchamos de otros. Observarla sin pelearte con ella es el primer paso para cambiarla.",
-  "Si una amiga se hablara como tú te hablas, ¿qué le dirías?", ["Anotar dos frases", "Reescribir una con más ternura"], None),
+ ("Cómo te hablas", "Durante el día, anota dos frases que te dices cuando algo sale mal.",
+  "La voz interior se aprende. Muchas veces nos repetimos lo que escuchamos de otros. Observarla sin pelearte con ella es el primer paso para cambiarla.",
+  "Si alguien a quien quieres se hablara como tú te hablas, ¿qué le dirías?", ["Anotar dos frases", "Reescribir una con más ternura"], None),
  ("Ponerle nombre a lo que sientes", "Tres veces hoy, detente y nombra con precisión la emoción que sientes.",
-  "Nombrar la emoción con precisión ayuda a comprender qué necesitas. No es lo mismo cansada que triste, ni frustrada que decepcionada.",
+  "Nombrar la emoción con precisión ayuda a comprender qué necesitas. No es lo mismo cansancio que tristeza, ni frustración que decepción.",
   "¿Qué emoción apareció más hoy y qué crees que te estaba pidiendo?", ["Registro de la mañana", "Registro de la tarde", "Registro de la noche"], None),
  ("Tus hábitos de hoy, sin juicio", "Haz una lista de lo que haces en un día normal, desde que te levantas hasta que te acuestas.",
   "No podemos cuidar lo que no vemos. Esta lista no es para juzgarte: es un mapa para saber desde dónde partes.",
@@ -209,7 +209,7 @@ ELIGIENDOTE = [
   "¿Qué forma de moverte te hace sentir bien?", ["Moverme 10 minutos"], (CAMINA, "Caminata consciente de 10 minutos")),
  ("Un desayuno que te cuide", "Prepara un desayuno sencillo y siéntate a tomarlo sin prisa.",
   "Empezar el día con un gesto de cuidado cambia el tono de la mañana. No tiene que ser elaborado: tiene que ser para ti.",
-  "¿Cómo cambió tu mañana al darte este tiempo?", ["Preparar mi desayuno", "Comer sentada y sin prisa"], (AVENA, "Avena de la noche con fruta")),
+  "¿Cómo cambió tu mañana al darte este tiempo?", ["Preparar mi desayuno", "Comer con calma y sin prisa"], (AVENA, "Avena de la noche con fruta")),
  ("Tu ritual para dormir", "Elige tres gestos para tu última media hora del día y practícalos hoy.",
   "El cuerpo agradece las señales repetidas. Un ritual nocturno le dice: ya podemos bajar el ritmo.",
   "¿Qué te cuesta soltar al final del día?", ["Pantallas fuera 30 minutos antes", "Mi ritual de tres gestos"], (RELAX, "Soltar el día")),
@@ -220,7 +220,7 @@ ELIGIENDOTE = [
   "Cuidar el cuerpo no es controlarlo. Es escucharlo, darle lo que necesita y agradecerle lo que hace por ti.",
   "¿Qué gesto de cuidado quieres conservar?", ["Releer la semana", "Elegir un gesto para seguir"], None),
  ("Lo que está en tus manos", "Escribe lo que te preocupa y sepáralo en dos: lo que depende de mí y lo que no.",
-  "Gran parte del estrés viene de intentar controlar lo que no depende de nosotras. Distinguirlo libera energía para lo que sí.",
+  "Gran parte del estrés viene de intentar controlar lo que no depende de ti. Distinguirlo libera energía para lo que sí.",
   "¿Qué podrías soltar esta semana?", ["Hacer mis dos listas", "Elegir una acción concreta"], None),
  ("Pausas que te devuelven", "Programa tres pausas de 2 minutos en tu día y cúmplelas.",
   "Descansar no es perder el tiempo. Las pausas breves te ayudan a volver a ti antes de que el cansancio decida por ti.",
@@ -228,14 +228,14 @@ ELIGIENDOTE = [
  ("El sí y el no", "Identifica una situación en la que dijiste que sí queriendo decir que no.",
   "Poner un límite no es rechazar a alguien: es cuidar lo que eres. Un no a otros puede ser un sí a ti.",
   "¿Qué temes que pase si dices que no?", ["Identificar la situación", "Escribir cómo me gustaría responder"], None),
- ("Relaciones que te nutren", "Escribe los nombres de tres personas con quienes te sientes tú misma y escribe a una de ellas.",
+ ("Relaciones que te nutren", "Escribe los nombres de tres personas con quienes puedes ser tú y escribe a una de ellas.",
   "Las relaciones influyen en cómo nos sentimos. Cultivar las que nos nutren es también una forma de autocuidado.",
   "¿Con quién puedes ser tú sin esfuerzo?", ["Mis tres personas", "Enviar un mensaje"], None),
  ("Ordenar tu semana", "Planifica la próxima semana incluyendo, primero, un tiempo solo para ti.",
   "Si tu tiempo personal no tiene lugar en la agenda, siempre lo ocupará otra cosa. Ponerlo primero es elegirte.",
   "¿Qué es lo primero que se sacrifica cuando estás ocupada?", ["Planificar mi semana", "Reservar mi tiempo personal"], None),
  ("Pedir ayuda", "Pide ayuda con algo concreto, por pequeño que sea.",
-  "Pedir ayuda no te hace menos capaz. Sostenerlo todo sola tiene un coste, y no tienes que pagarlo siempre.",
+  "Pedir ayuda no te hace menos capaz. Sostenerlo todo en soledad tiene un coste, y no tienes que pagarlo siempre.",
   "¿Qué te cuesta pedir y por qué?", ["Pedir ayuda una vez"], None),
  ("Pausa de integración", "Revisa lo que aprendiste esta semana sobre tu equilibrio.",
   "El equilibrio no es un estado fijo. Es la capacidad de darte cuenta cuando te alejas y volver.",
@@ -252,9 +252,9 @@ ELIGIENDOTE = [
  ("Hábitos que te sostienen", "Elige dos hábitos de este reto que quieras mantener y actívalos en tu seguimiento.",
   "Los hábitos sostenibles son pequeños, concretos y amables. Si un día no lo haces, no pasa nada: retomas al día siguiente.",
   "¿Qué hará más fácil sostener estos hábitos?", ["Elegir mis dos hábitos", "Activarlos en Mi espacio"], None),
- ("Carta a la mujer que eres hoy", "Escribe una carta a la mujer que eres hoy, desde la que empezó este reto.",
+ ("Carta a quien eres hoy", "Escribe una carta a quien eres hoy, desde quien empezó este reto.",
   "Mirar el camino recorrido te permite reconocer lo que has hecho por ti, aunque no siempre haya sido fácil.",
-  "¿Qué le agradeces a la mujer que eres hoy?", ["Escribir mi carta"], None),
+  "¿Qué le agradeces a quien eres hoy?", ["Escribir mi carta"], None),
  ("Tu plan para seguir eligiéndote", "Escribe tres compromisos contigo para los próximos 30 días.",
   "Elegirte no termina con el reto. Es una decisión que puedes renovar cada mañana.",
   "¿Qué vas a hacer cuando te sientas lejos de ti?", ["Escribir mis tres compromisos"], None),
@@ -328,7 +328,7 @@ MENSAJES = [
  "Volver a ti empieza por una pregunta sencilla: ¿qué necesito ahora?",
  "Si hoy te cuesta, no estás fallando. Estás siendo humana.",
  "Elegirte también es descansar sin pedir permiso.",
- "Lo que te dices a ti misma se convierte en el lugar donde vives. Que sea un lugar amable.",
+ "Lo que te dices se convierte en el lugar donde vives. Que sea un lugar amable.",
 ]
 # Desde el día anterior a la instalación (zonas horarias por detrás de UTC) y una semana en adelante
 for i, m in enumerate(MENSAJES + MENSAJES[:1]):

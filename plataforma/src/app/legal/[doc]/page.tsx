@@ -10,7 +10,7 @@ const DOCS: Record<string, { titulo: string; parrafos: string[] }> = {
     "Analítica: registramos eventos de uso sin contenido personal (por ejemplo, «completó un día de reto») en nuestra propia base de datos, sin herramientas publicitarias externas. Se borran a los 13 meses.",
     "Pagos: los procesa Stripe. No guardamos datos de tarjetas.",
     "Tus derechos: desde Mi espacio › Privacidad puedes descargar todos tus datos, borrar tus respuestas de bienvenida o eliminar tu cuenta y todo su contenido.",
-    "Datos sensibles: la información emocional y de bienestar femenino se trata como especialmente protegida y solo se usa para darte el servicio.",
+    "Datos sensibles: la información emocional y de salud se trata como especialmente protegida y solo se usa para darte el servicio.",
   ] },
   terminos: { titulo: "Términos de uso (borrador)", parrafos: [
     "Este texto es un borrador pendiente de revisión legal.",

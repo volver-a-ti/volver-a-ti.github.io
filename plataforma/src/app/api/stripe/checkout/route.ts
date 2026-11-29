@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { stripe, urlBase } from "@/lib/stripe";
 
+// Prueba gratis: STRIPE_DIAS_PRUEBA=7 la activa (solo una vez por persona)
+const diasPrueba = () => { const n = Number(process.env.STRIPE_DIAS_PRUEBA); return Number.isInteger(n) && n > 0 && n <= 30 ? n : 0; };
+async function yaProbo(sb: Awaited<ReturnType<typeof supabaseServidor>>, uid: string) {
+  const { count } = await sb.from("suscripciones").select("id", { count: "exact", head: true }).eq("user_id", uid);
+  return (count ?? 0) > 0;
+}
+
 type Cuerpo = { tipo: "plan"; plan: "plus" | "premium"; intervalo: "mes" | "anio" } | { tipo: "reto"; retoId: string };
 
 export async function POST(req: Request) {
@@ -26,7 +33,7 @@ export async function POST(req: Request) {
     if (activa) return NextResponse.json({ error: "Ya tienes una suscripción activa. Cámbiala desde «Gestionar pago»." }, { status: 409 });
     const s = await st.checkout.sessions.create({
       mode: "subscription", ...cliente, client_reference_id: user.id, line_items: [{ price: precio, quantity: 1 }],
-      subscription_data: { metadata: { user_id: user.id, plan: c.plan } }, metadata: { user_id: user.id, tipo: "plan", plan: c.plan },
+      subscription_data: { metadata: { user_id: user.id, plan: c.plan }, ...(diasPrueba() && !(await yaProbo(sb, user.id)) ? { trial_period_days: diasPrueba() } : {}) }, metadata: { user_id: user.id, tipo: "plan", plan: c.plan },
       allow_promotion_codes: true, locale: "es",
       success_url: `${base}/mi-espacio/membresia?ok=1`, cancel_url: `${base}/mi-espacio/membresia?cancelado=1`,
     });

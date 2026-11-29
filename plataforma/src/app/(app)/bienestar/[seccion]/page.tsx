@@ -1,7 +1,9 @@
+import { Fondo, TONO_SECCION, FOTO_SECCION } from "@/components/Ilustracion";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contenidos, nivelActual, rango, sesion, hoyLocal } from "@/lib/datos";
 import { SECCIONES } from "@/lib/secciones";
+import { Redes } from "@/components/Contacto";
 import { ListaContenidos } from "./ListaContenidos";
 import { QuePuedoCocinar } from "./QuePuedoCocinar";
 import { Icono } from "@/components/Icono";
@@ -34,12 +36,13 @@ export default async function Seccion({ params }: { params: Promise<{ seccion: s
       <Link href="/bienestar/emociones" className="tarjeta enlace"><Icono n="estrella" /><h3>Mis emociones</h3><p className="tenue">Calendario y patrones.</p></Link>
     </div>
   );
+  if (seccion === "biblioteca") extra = <Redes titulo="Más contenido del Dr. Adam" />;
   if (seccion === "nutre") extra = <QuePuedoCocinar recetas={lista.filter((c) => c.tipo === "receta").map((c) => ({ id: c.id, titulo: c.titulo, etiquetas: c.etiquetas }))} />;
 
   return (
     <>
       <Link href="/bienestar" className="mini">← Bienestar</Link>
-      <header className="pila"><p className="antetitulo">{s.titulo}</p><h1>{s.texto}</h1></header>
+      <header className={`portada aparece ${FOTO_SECCION[seccion] ? "con-foto" : ""}`}><Fondo foto={FOTO_SECCION[seccion]} clave={`seccion-${seccion}`} tono={TONO_SECCION[seccion]} luna={seccion === "descansa"} /><p className="antetitulo">{s.titulo}</p><h1>{s.texto}</h1></header>
       {seccion === "muevete" && <p className="aviso">Muévete dentro de un rango cómodo y detente si sientes dolor, mareo o falta de aire. Si estás embarazada, tienes una lesión o una condición de salud, consulta antes con tu profesional de la salud.</p>}
       {extra}
       <ListaContenidos lista={lista} nivel={rango(nivel)} favoritos={favoritos} seccion={seccion} />

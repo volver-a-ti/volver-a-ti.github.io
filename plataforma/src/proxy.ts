@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLICAS = ["/", "/entrar", "/registro", "/recuperar", "/auth", "/r/", "/legal", "/api/stripe/webhook", "/sin-conexion"];
+const PUBLICAS = ["/", "/probar", "/entrar", "/registro", "/recuperar", "/auth", "/r/", "/legal", "/api/stripe/webhook", "/sin-conexion"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -31,5 +31,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icon-.*|apple-touch-icon.png).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:png|jpg|jpeg|webp|svg|ico|mp3|mp4)$).*)"],
 };

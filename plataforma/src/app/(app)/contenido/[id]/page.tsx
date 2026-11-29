@@ -4,6 +4,8 @@ import { sesion, CAMPOS_CONTENIDO, type Contenido } from "@/lib/datos";
 import { esUrlExterna } from "@/lib/bloques";
 import { EtiquetaAcceso, Provisional } from "@/components/Tarjetas";
 import { Respiracion, Rutina, Favorito, MarcarVisto } from "./Interactivos";
+import { FOTO_CONTENIDO, FOTO_SECCION } from "@/components/Ilustracion";
+import { Volver } from "@/components/Volver";
 
 type Cuerpo = {
   texto?: string; audio_pendiente?: boolean;
@@ -12,8 +14,9 @@ type Cuerpo = {
   alergenos?: string[]; nutricion?: Record<string, string> | null; nivel?: string; equipamiento?: string[]; advertencias?: string;
 };
 
-export default async function PaginaContenido({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaContenido({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ primera?: string }> }) {
   const { id } = await params;
+  const primera = !!(await searchParams).primera;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { sb, user } = await sesion();
   const { data: c } = await sb.from("contenidos").select(CAMPOS_CONTENIDO).eq("id", id).maybeSingle();
@@ -27,7 +30,7 @@ export default async function PaginaContenido({ params }: { params: Promise<{ id
 
   if (!det) return (
     <>
-      <Link href={volver} className="mini">← Volver</Link>
+      <Volver alternativa={volver} />
       <header className="pila"><EtiquetaAcceso acceso={k.acceso} bloqueado /><h1>{k.titulo}</h1><p className="tenue">{k.resumen}</p></header>
       <div className="tarjeta suave pila"><p>Este contenido forma parte de Volver a Ti {k.acceso === "plus" ? "Plus" : "Premium"}.</p><Link className="boton" href="/mi-espacio/membresia">Ver membresías</Link></div>
     </>
@@ -39,7 +42,8 @@ export default async function PaginaContenido({ params }: { params: Promise<{ id
 
   return (
     <>
-      <div className="fila entre"><Link href={volver} className="mini">← Volver</Link><Favorito id={id} inicial={!!fav} /></div>
+      <div className="fila entre"><Volver alternativa={volver} /><Favorito id={id} inicial={!!fav} /></div>
+      {(k.portada || FOTO_CONTENIDO[id] || FOTO_SECCION[k.seccion]) && <img src={k.portada || FOTO_CONTENIDO[id] || FOTO_SECCION[k.seccion]} alt="" style={{ width: "100%", height: 240, objectFit: "cover", borderRadius: "var(--radio)" }} />}
       <header className="pila aparece">
         <div className="fila" style={{ gap: 6 }}><span className="antetitulo">{k.categoria}</span><EtiquetaAcceso acceso={k.acceso} /><Provisional si={k.provisional} /></div>
         <h1>{k.titulo}</h1>
@@ -51,7 +55,7 @@ export default async function PaginaContenido({ params }: { params: Promise<{ id
         : <section className="tarjeta"><audio src={media} controls preload="metadata" style={{ width: "100%" }} /><p className="mini">Puedes seguir escuchando con la pantalla bloqueada si tu dispositivo lo permite.</p></section>)}
       {!media && cu.audio_pendiente && <p className="aviso">Audio pendiente de grabación por el Dr. Adam Arévalo. Mientras tanto, puedes seguir la guía escrita.</p>}
 
-      {k.tipo === "respiracion" && cu.patron && <Respiracion patron={cu.patron} ciclos={cu.ciclos ?? 8} />}
+      {k.tipo === "respiracion" && cu.patron && <Respiracion patron={cu.patron} ciclos={cu.ciclos ?? 8} minutos={k.duracion_min} final={primera ? { antetitulo: "Tu primer momento", titulo: "Acabas de volver a ti.", texto: "Así de sencillo es empezar: unos minutos al día, a tu ritmo. Tu día ya está preparado.", href: "/hoy", boton: "Ir a mi día" } : undefined} />}
       {k.tipo === "rutina" && cu.pasos && <Rutina pasos={cu.pasos as { nombre: string; segundos: number; detalle?: string }[]} advertencias={cu.advertencias} nivel={cu.nivel} equipamiento={cu.equipamiento} />}
 
       {k.tipo === "receta" && (

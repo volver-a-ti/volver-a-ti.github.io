@@ -13,7 +13,7 @@ export function ApoyoCrisis({ señal, onCerrar }: { señal: Señal; onCerrar?: (
   return (
     <section className="tarjeta alerta aparece" role="alert" aria-live="assertive">
       <p className="antetitulo" style={{ color: "var(--peligro)" }}>Estamos contigo</p>
-      <h3>{señal === "violencia" ? "Tu seguridad es lo primero" : "Lo que sientes importa, y no tienes que sostenerlo sola"}</h3>
+      <h3>{señal === "violencia" ? "Tu seguridad es lo primero" : "Lo que sientes importa, y no tienes que sostenerlo en soledad"}</h3>
       <p>{aj?.crisis_texto ?? "Si sientes que tu vida o la de otra persona corre peligro, llama ahora al número de emergencias de tu país."}</p>
       {señal === "violencia" && <p className="tenue">Si convives con la persona que te hace daño, borra el historial si lo necesitas y busca un lugar seguro. Puedes pedir ayuda a servicios especializados en violencia de tu país.</p>}
       {aj?.crisis_lineas?.length ? (

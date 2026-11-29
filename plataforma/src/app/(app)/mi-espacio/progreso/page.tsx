@@ -33,6 +33,7 @@ export default async function Progreso() {
       </section>
       <section className="tarjeta">
         <h3>Últimos 30 días</h3>
+        {activas.length === 0 && <div className="fila entre"><p className="tenue">Haz tu primera práctica y aquí verás tu avance.</p><Link className="boton s" href="/hoy">Empezar</Link></div>}
         <div className="puntos">{Array.from({ length: 30 }, (_, i) => { const f = new Date(Date.parse(desde + "T00:00:00Z") + i * 864e5).toISOString().slice(0, 10); return <span key={f} className={`punto ${activas.includes(f) ? "si" : ""}`}>{Number(f.slice(8))}</span>; })}</div>
       </section>
       <section className="tarjeta">

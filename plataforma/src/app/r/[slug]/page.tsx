@@ -1,3 +1,4 @@
+import { Fondo, FOTO_RETO } from "@/components/Ilustracion";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,8 +21,9 @@ export default async function Publica({ params }: { params: Promise<{ slug: stri
   return (
     <main className="app" style={{ paddingBottom: 40 }}>
       <header className="cabecera"><Link href="/" style={{ textDecoration: "none" }}><Marca /></Link><Link className="boton linea s" href="/entrar">Entrar</Link></header>
-      <section className="portada" style={{ minHeight: 300 }}>
-        <p className="antetitulo" style={{ color: "var(--oro-suave)" }}>Reto · {r.subtitulo || `${r.duracion_dias} días`}</p>
+      <section className="portada" style={{ minHeight: 320 }}>
+        <Fondo foto={FOTO_RETO[r.slug]} clave={r.slug} />
+        <p className="antetitulo" style={{ color: "var(--champan-suave)" }}>Reto · {r.subtitulo || `${r.duracion_dias} días`}</p>
         <h1 style={{ fontSize: "2.5rem" }}>{r.titulo}</h1>
         <p className="tenue">{r.descripcion}</p>
         <Link className="boton claro" style={{ alignSelf: "flex-start" }} href={`/registro?volver=/retos/${r.slug}`}>{r.acceso === "gratis" ? "Empezar gratis" : "Crear mi cuenta"}</Link>
