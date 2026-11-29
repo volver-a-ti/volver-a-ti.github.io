@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icono } from "./Icono";
-import { Ilustracion } from "./Ilustracion";
+import { Ilustracion, FOTO_RETO } from "./Ilustracion";
 import type { Contenido, Reto } from "@/lib/datos";
 
 const ICONO_TIPO: Record<string, string> = { meditacion: "loto", audio: "luna", sonido: "luna", respiracion: "aire", receta: "plato", rutina: "pesa", articulo: "libro", video: "play", podcast: "play", reflexion: "pluma" };
@@ -34,7 +34,7 @@ export function FilaContenido({ c, nivel, contexto }: { c: Contenido; nivel: num
 export function TarjetaReto({ r, extra, grande }: { r: Reto; extra?: React.ReactNode; grande?: boolean }) {
   return (
     <Link href={`/retos/${r.slug}`} className={`cubierta ${grande ? "grande" : "media"}`}>
-      {r.portada ? <img className="fondo" src={r.portada} alt="" /> : <Ilustracion clave={r.slug} />}
+      {(r.portada || FOTO_RETO[r.slug]) ? <img className="fondo" src={r.portada || FOTO_RETO[r.slug]} alt="" /> : <Ilustracion clave={r.slug} />}
       <span className="fila" style={{ gap: 6, position: "absolute", top: 12, right: 12, left: 12, justifyContent: "flex-end" }}>
         {r.acceso !== "gratis" && <span className="etiqueta sobre-imagen">{r.acceso === "plus" ? "Plus" : r.acceso === "premium" ? "Premium" : "Programa"}</span>}
         {r.provisional && grande && <span className="etiqueta sobre-imagen">Provisional</span>}

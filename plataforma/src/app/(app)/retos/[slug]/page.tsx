@@ -1,4 +1,4 @@
-import { Ilustracion, TONO_SECCION } from "@/components/Ilustracion";
+import { Ilustracion, TONO_SECCION, FOTO_RETO } from "@/components/Ilustracion";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sesion, hoyLocal, type Reto } from "@/lib/datos";
@@ -31,7 +31,7 @@ export default async function DetalleReto({ params }: { params: Promise<{ slug: 
     <>
       <Link href="/retos" className="mini">← Retos</Link>
       <section className="portada aparece" style={{ minHeight: 280 }}>
-        {r.portada ? <img className="ilustracion" style={{ objectFit: "cover", position: "absolute", inset: 0, width: "100%", height: "100%" }} src={r.portada} alt="" /> : <Ilustracion clave={r.slug} />}
+        {(r.portada || FOTO_RETO[r.slug]) ? <img className="ilustracion" style={{ objectFit: "cover", position: "absolute", inset: 0, width: "100%", height: "100%" }} src={r.portada || FOTO_RETO[r.slug]} alt="" /> : <Ilustracion clave={r.slug} />}
         <div className="fila" style={{ gap: 6 }}><EtiquetaAcceso acceso={r.acceso} /><Provisional si={r.provisional} /></div>
         <h1 style={{ fontSize: "2.4rem" }}>{r.titulo}</h1>
         <p className="antetitulo" style={{ color: "var(--champan-suave)" }}>{r.subtitulo || `${r.duracion_dias} días`} · {r.modalidad === "individual" ? "Individual" : r.modalidad === "grupal" ? "Grupal" : "Individual o en grupo"}</p>

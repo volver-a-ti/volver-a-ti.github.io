@@ -58,7 +58,12 @@ export function Ilustracion({ clave, tono, luna }: { clave: string; tono?: Tono;
 export const TONO_SECCION: Record<string, Tono> = { descansa: "noche", respira: "niebla", nutre: "arena", muevete: "salvia", interior: "amanecer", biblioteca: "bosque" };
 
 /** Fotografías propias del Dr. Adam por sección (si no hay, se usa la ilustración) */
-export const FOTO_SECCION: Record<string, string> = { muevete: "/fotos/adam-muevete.jpg", biblioteca: "/fotos/adam-podcast.jpg" };
+export const FOTO_SECCION: Record<string, string> = {
+  muevete: "/fotos/adam-muevete.jpg", biblioteca: "/fotos/adam-podcast.jpg",
+  descansa: "/fotos/descansa-lampara.jpg", respira: "/fotos/respira-valle.jpg",
+};
+/** Portadas de retos (fotos de Unsplash, licencia libre). La portada subida desde el panel tiene prioridad. */
+export const FOTO_RETO: Record<string, string> = { eligiendote: "/fotos/eligiendote-horizonte.jpg", "dormir-mejor": "/fotos/dormir-ventanal.jpg" };
 
 /** Fondo de portada: foto si existe, ilustración botánica si no */
 export function Fondo({ foto, clave, tono, luna, posicion = "50% 25%" }: { foto?: string | null; clave: string; tono?: Tono; luna?: boolean; posicion?: string }) {
