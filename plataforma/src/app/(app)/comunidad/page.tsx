@@ -1,11 +1,12 @@
 import { Icono } from "@/components/Icono";
+import { Fondo } from "@/components/Ilustracion";
 
 export const metadata = { title: "Comunidad" };
 // Fase 2: la comunidad requiere moderación, denuncias, bloqueo y normas antes de abrirse. No se muestran publicaciones ficticias.
 export default function Comunidad() {
   return (
     <>
-      <header className="pila"><p className="antetitulo">Círculo Volver a Ti</p><h1>Una comunidad de mujeres que se eligen</h1></header>
+      <header className="portada con-foto aparece" style={{ minHeight: 460 }}><Fondo foto="/fotos/adam-bienvenidas.jpg" clave="comunidad" posicion="50% 40%" /><p className="antetitulo">Círculo Volver a Ti</p><h1>Una comunidad de mujeres <em>que se eligen</em></h1></header>
       <section className="tarjeta vacio pila" style={{ alignItems: "center" }}>
         <span style={{ color: "var(--champan)" }}><Icono n="comunidad" t={40} /></span>
         <h3>Muy pronto</h3>
