@@ -18,12 +18,12 @@ export default async function Inicio() {
   return (
     <main className="app" style={{ paddingBottom: 48 }}>
       <header className="portada-hoy con-foto" style={{ paddingBottom: 64 }}>
-        <Fondo foto="/fotos/adam-bienvenida.jpg" clave="bienvenida" posicion="50% 18%" />
+        <Fondo foto="/fotos/respira-valle.jpg" clave="bienvenida" posicion="50% 50%" />
         <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
           <span className="marca" style={{ color: "#fff" }}><Icono n="loto" t={22} />VOLVER A TI</span>
           <Link className="boton claro s" href="/entrar">Entrar</Link>
         </div>
-        <span className="mini">Bienestar femenino integral</span>
+        <span className="mini">Bienestar integral</span>
         <h1 style={{ fontSize: "2.5rem" }}>Una app para volver a ti, <em>cuidarte y elegirte</em> cada día.</h1>
       </header>
 
@@ -32,7 +32,7 @@ export default async function Inicio() {
           <img className="avatar" src="/dr-adam.jpg" alt="Dr. Adam Arévalo" />
           <div className="crece"><p className="antetitulo">Una invitación</p><p className="mini">Dr. Adam Arévalo · médico y divulgador</p></div>
         </div>
-        <p className="cita">«Volver a ti no significa convertirte en otra mujer. Significa reencontrarte con la mujer que has dejado de escuchar.»</p>
+        <p className="cita">«Volver a ti no significa convertirte en otra persona. Significa reencontrarte con quien has dejado de escuchar.»</p>
         <span className="firma">Adam Arévalo</span>
       </section>
 

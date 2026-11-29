@@ -34,8 +34,7 @@ export default async function MiEspacio() {
         {links.map(([h, i, t, d]) => <Link key={h} href={h} className="item"><span className="icono-redondo"><Icono n={i} /></span><span className="crece"><strong>{t}</strong><br /><span className="mini">{d}</span></span><Icono n="flecha" t={16} /></Link>)}
         {(admin || equipo) && <Link href="/admin" className="item"><span className="icono-redondo"><Icono n="libro" /></span><span className="crece"><strong>Panel de administración</strong></span><Icono n="flecha" t={16} /></Link>}
       </nav>
-      <section className="tarjeta pila" style={{ overflow: "hidden", paddingTop: 0 }}>
-        <img src="/fotos/adam-podcast-azul.jpg" alt="" style={{ margin: "0 -18px", width: "calc(100% + 36px)", maxWidth: "none", height: 190, objectFit: "cover", objectPosition: "50% 30%" }} />
+      <section className="tarjeta pila">
         <div className="quien fila" style={{ gap: 12 }}><img className="avatar" src="/dr-adam.jpg" alt="Dr. Adam Arévalo" /><div className="crece"><p className="antetitulo">Hablemos</p><p className="mini">¿Dudas sobre la app o sobre el acompañamiento 1:1?</p></div></div>
         <BotonWhatsApp />
         <p className="mini">WhatsApp no es un servicio de emergencias. Si estás en peligro, llama al número de emergencias de tu país.</p>

@@ -5,7 +5,7 @@ import { Arranque } from "@/components/Arranque";
 
 export const metadata: Metadata = {
   title: { default: "Volver a Ti", template: "%s · Volver a Ti" },
-  description: "Bienestar femenino integral, por el Dr. Adam Arévalo. Una app para volver a ti, cuidarte, entenderte y elegirte cada día.",
+  description: "Bienestar integral, por el Dr. Adam Arévalo. Una app para volver a ti, cuidarte, entenderte y elegirte cada día.",
   applicationName: "Volver a Ti",
   appleWebApp: { capable: true, title: "Volver a Ti", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },

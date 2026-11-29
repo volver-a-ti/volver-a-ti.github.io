@@ -6,7 +6,7 @@ export const metadata = { title: "Comunidad" };
 export default function Comunidad() {
   return (
     <>
-      <header className="portada con-foto aparece" style={{ minHeight: 460 }}><Fondo foto="/fotos/adam-bienvenidas.jpg" clave="comunidad" posicion="50% 40%" /><p className="antetitulo">Círculo Volver a Ti</p><h1>Una comunidad de mujeres <em>que se eligen</em></h1></header>
+      <header className="portada con-foto aparece" style={{ minHeight: 460 }}><Fondo foto="/fotos/reconectar-montana.jpg" clave="comunidad" posicion="50% 50%" /><p className="antetitulo">Círculo Volver a Ti</p><h1>Un círculo para <em>elegirte en compañía</em></h1></header>
       <section className="tarjeta vacio pila" style={{ alignItems: "center" }}>
         <span style={{ color: "var(--champan)" }}><Icono n="comunidad" t={40} /></span>
         <h3>Muy pronto</h3>

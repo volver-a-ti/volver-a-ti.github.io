@@ -39,7 +39,7 @@ await p.waitForURL("**/bienvenida");
 comprobar(true, "registro con sesión → bienvenida");
 await p.click("button:has-text('Continuar')");                // nombre
 await p.click("button:has-text('Omitir')");                   // edad (sensible, omitida)
-await p.click("button:has-text('Descansar mejor')"); await p.click("button:has-text('Sentirme más tranquila')"); await p.click("button:has-text('Continuar')");
+await p.click("button:has-text('Descansar mejor')"); await p.click("button:has-text('Sentir más calma')"); await p.click("button:has-text('Continuar')");
 await foto("02-bienvenida");
 await p.click("button:has-text('Omitir')");                   // estado emocional omitido
 await p.click("button:has-text('A veces me cuesta')"); await p.click("button:has-text('Continuar')");
@@ -65,7 +65,7 @@ comprobar(await p.getByText("Texto provisional").isVisible(), "el mensaje provis
 comprobar(await p.getByText("Sugerido para empezar").isVisible(), "reto sugerido según la bienvenida");
 comprobar((await p.locator(".orbe").count()) === 5 && (await p.getByText("😊").count()) === 0, "ánimo con esferas de color, sin emojis");
 await p.click("button.orbe-boton:has-text('Bien')");
-await p.click("button:has-text('Tranquila')");
+await p.click("button:has-text('Calma')");
 await p.click("button:has-text('Guardar')");
 await p.getByText("Solo tú ves esta información").waitFor();
 await p.waitForTimeout(400);

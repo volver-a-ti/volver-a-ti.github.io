@@ -4,7 +4,7 @@ import { sesion, CAMPOS_CONTENIDO, type Contenido } from "@/lib/datos";
 import { esUrlExterna } from "@/lib/bloques";
 import { EtiquetaAcceso, Provisional } from "@/components/Tarjetas";
 import { Respiracion, Rutina, Favorito, MarcarVisto } from "./Interactivos";
-import { FOTO_CONTENIDO } from "@/components/Ilustracion";
+import { FOTO_CONTENIDO, FOTO_SECCION } from "@/components/Ilustracion";
 
 type Cuerpo = {
   texto?: string; audio_pendiente?: boolean;
@@ -41,7 +41,7 @@ export default async function PaginaContenido({ params }: { params: Promise<{ id
   return (
     <>
       <div className="fila entre"><Link href={volver} className="mini">← Volver</Link><Favorito id={id} inicial={!!fav} /></div>
-      {(k.portada || FOTO_CONTENIDO[id]) && <img src={k.portada || FOTO_CONTENIDO[id]} alt="" style={{ width: "100%", height: 240, objectFit: "cover", borderRadius: "var(--radio)" }} />}
+      {(k.portada || FOTO_CONTENIDO[id] || FOTO_SECCION[k.seccion]) && <img src={k.portada || FOTO_CONTENIDO[id] || FOTO_SECCION[k.seccion]} alt="" style={{ width: "100%", height: 240, objectFit: "cover", borderRadius: "var(--radio)" }} />}
       <header className="pila aparece">
         <div className="fila" style={{ gap: 6 }}><span className="antetitulo">{k.categoria}</span><EtiquetaAcceso acceso={k.acceso} /><Provisional si={k.provisional} /></div>
         <h1>{k.titulo}</h1>

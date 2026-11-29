@@ -59,7 +59,7 @@ export const TONO_SECCION: Record<string, Tono> = { descansa: "noche", respira: 
 
 /** Fotografías propias del Dr. Adam por sección (si no hay, se usa la ilustración) */
 export const FOTO_SECCION: Record<string, string> = {
-  muevete: "/fotos/adam-muevete.jpg", biblioteca: "/fotos/adam-podcast.jpg",
+  biblioteca: "/fotos/adam-podcast.jpg",
   descansa: "/fotos/descansa-lampara.jpg", respira: "/fotos/respira-valle.jpg",
   nutre: "/fotos/nutre-bowl.jpg", interior: "/fotos/interior-banco.jpg",
 };
@@ -67,7 +67,11 @@ export const FOTO_SECCION: Record<string, string> = {
 export const FOTO_RETO: Record<string, string> = {
   eligiendote: "/fotos/eligiendote-horizonte.jpg", "dormir-mejor": "/fotos/dormir-ventanal.jpg",
   reconectar: "/fotos/reconectar-montana.jpg", autoestima: "/fotos/autoestima-mar.jpg",
+  "amor-propio": "/fotos/interior-banco.jpg", "alimentacion-consciente": "/fotos/nutre-bowl.jpg",
+  "bienestar-integral": "/fotos/respira-valle.jpg", "desconexion-digital": "/fotos/descansa-lampara.jpg",
 };
+/** Portada de Hoy según el momento del día */
+export const FOTO_MOMENTO: Record<string, string> = { manana: "/fotos/respira-valle.jpg", tarde: "/fotos/eligiendote-horizonte.jpg", noche: "/fotos/descansa-lampara.jpg" };
 /** Portadas de contenidos del contenido inicial (por su identificador fijo). La portada subida en el panel tiene prioridad. */
 export const FOTO_CONTENIDO: Record<string, string> = {
   "016b7c01-d298-2eb2-e36b-295a05b93781": "/fotos/receta-yogur.jpg",   // Avena de la noche con fruta

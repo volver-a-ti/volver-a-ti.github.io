@@ -22,7 +22,7 @@ export const HABITOS: HabitoBase[] = [
 export const habitoPorClave = (c: string) => HABITOS.find((h) => h.clave === c);
 
 export const OBJETIVOS = [
-  ["descansar", "Descansar mejor"], ["calma", "Sentirme más tranquila"], ["autoestima", "Quererme más"],
+  ["descansar", "Descansar mejor"], ["calma", "Sentir más calma"], ["autoestima", "Quererme más"],
   ["habitos", "Crear hábitos saludables"], ["movimiento", "Moverme más"], ["alimentacion", "Comer con más conciencia"],
   ["tiempo", "Recuperar tiempo para mí"], ["emociones", "Entender mis emociones"], ["relaciones", "Mejorar mis relaciones"],
   ["proposito", "Encontrar claridad y propósito"],
@@ -41,7 +41,7 @@ export const PREFERENCIAS = [
 export const NECESIDADES = [
   { clave: "descansar", texto: "Necesito descansar", mensaje: "Descansar no es rendirse. Es darle a tu cuerpo lo que te está pidiendo." },
   { clave: "llorar", texto: "Necesito llorar", mensaje: "Llorar también es una forma de cuidarte. Aquí puedes hacerlo sin explicarte." },
-  { clave: "escuchada", texto: "Necesito sentirme escuchada", mensaje: "Lo que sientes importa. Escríbelo tal como venga: este espacio es solo tuyo." },
+  { clave: "escuchada", texto: "Necesito que me escuchen", mensaje: "Lo que sientes importa. Escríbelo tal como venga: este espacio es solo tuyo." },
   { clave: "claridad", texto: "Necesito claridad", mensaje: "Cuando todo se mezcla, ordenar ayuda. Empecemos por ponerle nombre." },
   { clave: "motivacion", texto: "Necesito recuperar mi motivación", mensaje: "La motivación suele llegar después del primer paso pequeño, no antes." },
   { clave: "dejar-de-pensar", texto: "Necesito dejar de pensar tanto", mensaje: "Tu mente no necesita resolverlo todo ahora. Vuelve al cuerpo un momento." },
@@ -62,7 +62,7 @@ export const ACCIONES_NECESIDAD: Record<string, { texto: string; href: string }[
   momento: [{ texto: "Escribir mi gratitud", href: "/bienestar/diario/nuevo?tipo=gratitud" }],
 };
 
-export const EMOCIONES = ["Tranquila", "Contenta", "Agradecida", "Ilusionada", "Cansada", "Triste", "Ansiosa", "Frustrada", "Sola", "Abrumada", "Enojada", "Confundida"];
+export const EMOCIONES = ["Calma", "Alegría", "Gratitud", "Ilusión", "Cansancio", "Tristeza", "Ansiedad", "Frustración", "Soledad", "Agobio", "Enojo", "Confusión"];
 
 export const ANIMOS = [
   { n: 1, texto: "Muy mal" }, { n: 2, texto: "Mal" }, { n: 3, texto: "Regular" }, { n: 4, texto: "Bien" }, { n: 5, texto: "Muy bien" },

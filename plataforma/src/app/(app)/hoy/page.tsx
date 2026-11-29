@@ -6,7 +6,7 @@ import { esUrlExterna } from "@/lib/bloques";
 import { CheckinAnimo, HabitoHoy, type HabitoHoyT } from "@/components/Hoy";
 import { VozDrAdam } from "@/components/VozDrAdam";
 import { FilaContenido } from "@/components/Tarjetas";
-import { Ilustracion, TONO_SECCION, FOTO_CONTENIDO, type Tono } from "@/components/Ilustracion";
+import { Ilustracion, Fondo, TONO_SECCION, FOTO_CONTENIDO, FOTO_SECCION, FOTO_MOMENTO, type Tono } from "@/components/Ilustracion";
 import { Icono } from "@/components/Icono";
 
 export const metadata = { title: "Hoy" };
@@ -96,7 +96,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
   return (
     <>
       <header className="portada-hoy">
-        <Ilustracion clave={`hoy-${hoy}`} tono={tonoPortada} luna={ahora === "noche"} />
+        <Fondo foto={FOTO_MOMENTO[ahora]} clave={`hoy-${hoy}`} tono={tonoPortada} luna={ahora === "noche"} posicion="50% 55%" />
         <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
           <span className="marca" style={{ color: "#fff" }}><Icono n="loto" t={22} />VOLVER A TI</span>
           <Link href="/mi-espacio" aria-label="Mi espacio" style={{ color: "#fff" }}><Icono n="persona" /></Link>
@@ -123,7 +123,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
           <section className="pila">
             <div className="seccion-titulo"><h2>Para este momento</h2><Link className="mini" href="/bienestar">Ver todo</Link></div>
             <div className="carrusel">
-              {carrusel.map((c) => <Cubierta key={c.id} href={`/contenido/${c.id}`} titulo={c.titulo} sub={`${TIPO[c.tipo] ?? ""}${c.duracion_min ? ` · ${c.duracion_min} min` : ""}`} clave={c.id} tono={TONO_SECCION[c.seccion]} portada={c.portada || FOTO_CONTENIDO[c.id]} />)}
+              {carrusel.map((c) => <Cubierta key={c.id} href={`/contenido/${c.id}`} titulo={c.titulo} sub={`${TIPO[c.tipo] ?? ""}${c.duracion_min ? ` · ${c.duracion_min} min` : ""}`} clave={c.id} tono={TONO_SECCION[c.seccion]} portada={c.portada || FOTO_CONTENIDO[c.id] || FOTO_SECCION[c.seccion]} />)}
               <Cubierta href={ahora === "noche" ? "/bienestar/diario/nuevo?tipo=gratitud" : "/bienestar/diario/nuevo?tipo=intencion"} titulo={ahora === "noche" ? "Tres cosas que agradezco" : "Mi intención de hoy"} sub="Escribir · 3 min" clave={`diario-${ahora}`} tono="arena" />
             </div>
           </section>

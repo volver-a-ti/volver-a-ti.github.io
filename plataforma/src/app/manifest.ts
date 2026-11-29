@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Volver a Ti", short_name: "Volver a Ti", lang: "es",
-    description: "Bienestar femenino integral, por el Dr. Adam Arévalo.",
+    description: "Bienestar integral, por el Dr. Adam Arévalo.",
     start_url: "/hoy", scope: "/", display: "standalone", orientation: "portrait",
     background_color: "#fbf8f2", theme_color: "#1e3a31",
     icons: [

@@ -42,7 +42,7 @@ export function Bienvenida({ nombreInicial }: { nombreInicial: string }) {
     { titulo: "¿Qué te gustaría lograr?", sub: "Elige todo lo que resuene contigo.",
       cuerpo: <Opciones valores={OBJETIVOS} elegido={r.objetivos} multiple onCambio={(v) => pon("objetivos", v as string[])} /> },
     { titulo: "¿Cómo te sientes últimamente?", sub: "Solo tú verás esta respuesta. No es un diagnóstico: nos ayuda a acompañarte mejor.", sensible: true,
-      cuerpo: <Opciones valores={[["bien", "En general bien"], ["cansada", "Cansada"], ["estresada", "Estresada"], ["triste", "Triste"], ["ansiosa", "Inquieta o ansiosa"], ["desconectada", "Desconectada de mí"]]} elegido={r.estado_emocional} onCambio={(v) => pon("estado_emocional", v as string)} /> },
+      cuerpo: <Opciones valores={[["bien", "En general bien"], ["cansada", "Con cansancio"], ["estresada", "Con estrés"], ["triste", "Con tristeza"], ["ansiosa", "Con inquietud o ansiedad"], ["desconectada", "Lejos de mí"]]} elegido={r.estado_emocional} onCambio={(v) => pon("estado_emocional", v as string)} /> },
     { titulo: "¿Cómo descansas?", sensible: true,
       cuerpo: <Opciones valores={[["bien", "Duermo bien"], ["regular", "A veces me cuesta"], ["mal", "Descanso mal casi siempre"]]} elegido={r.descanso} onCambio={(v) => pon("descanso", v as string)} /> },
     { titulo: "¿Cuánto te mueves?",
@@ -87,7 +87,7 @@ export function Bienvenida({ nombreInicial }: { nombreInicial: string }) {
   if (plan) return (
     <div className="pila aparece">
       <p className="antetitulo">Tu plan inicial</p>
-      <h1>{r.nombre.trim() || "Bienvenida"}, empezamos.</h1>
+      <h1>{r.nombre.trim() || "Hola"}, empezamos.</h1>
       <p className="tenue">Hemos preparado un plan de {plan.minutos} minutos al día. Es un punto de partida: lo puedes cambiar cuando quieras desde Mi espacio.</p>
       <div className="tarjeta">
         <h3>Tus hábitos para empezar</h3>
