@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#fbf7f1" }, { media: "(prefers-color-scheme: dark)", color: "#120d0c" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#fbf8f2" }, { media: "(prefers-color-scheme: dark)", color: "#0f1a16" }],
 };
 
 export default async function Raiz({ children }: { children: React.ReactNode }) {
@@ -23,7 +23,7 @@ export default async function Raiz({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@400;500;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&family=Pinyon+Script&display=swap" />
       </head>
       <body>
         {children}

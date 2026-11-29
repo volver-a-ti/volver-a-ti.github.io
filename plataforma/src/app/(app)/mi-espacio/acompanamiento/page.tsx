@@ -17,7 +17,7 @@ export default async function Acompanamiento() {
       <Link href="/mi-espacio" className="mini">← Mi espacio</Link>
       <header className="pila"><p className="antetitulo">Acompañamiento 1:1</p><h1>Mi proceso Volver a Ti</h1></header>
       {activa ? (
-        <section className="tarjeta vino pila">
+        <section className="tarjeta destacada pila">
           <p>Tu espacio privado con el Dr. Adam: tus sesiones, tu ruta, tus prácticas y vuestros mensajes.</p>
           <a className="boton claro" href={url}>Entrar a mi proceso</a>
           <p className="mini" style={{ color: "rgba(255,255,255,.75)" }}>Entras con el mismo correo y contraseña.</p>

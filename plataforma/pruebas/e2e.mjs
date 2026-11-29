@@ -59,10 +59,12 @@ await p.waitForURL("**/hoy**"); await p.waitForLoadState("networkidle");
 
 console.log("2) Hoy");
 comprobar(await p.getByRole("heading", { name: /Ana/ }).isVisible(), "saludo personalizado");
-comprobar(await p.getByText("Mensaje del Dr. Adam Arévalo").isVisible(), "mensaje del día visible");
+comprobar(await p.getByText("Para ti, hoy").isVisible(), "mensaje del día del Dr. Adam visible");
+comprobar(await p.locator("img.avatar").first().isVisible(), "foto del Dr. Adam en el mensaje");
 comprobar(await p.getByText("Texto provisional").isVisible(), "el mensaje provisional está identificado");
 comprobar(await p.getByText("Sugerido para empezar").isVisible(), "reto sugerido según la bienvenida");
-await p.click("button.animo:has-text('Bien')");
+comprobar((await p.locator(".orbe").count()) === 5 && (await p.getByText("😊").count()) === 0, "ánimo con esferas de color, sin emojis");
+await p.click("button.orbe-boton:has-text('Bien')");
 await p.click("button:has-text('Tranquila')");
 await p.click("button:has-text('Guardar')");
 await p.getByText("Solo tú ves esta información").waitFor();
@@ -92,7 +94,10 @@ await p.click("button.opcion:has-text('Con calma')");
 await p.locator(".check").first().click();
 await foto("06-dia-reto");
 await p.click("button:has-text('Completar el día')");
-await p.getByText("Ir al día 2").waitFor();
+await p.getByText("Hoy te elegiste.").waitFor();
+comprobar(true, "celebración al completar el día");
+await foto("06b-celebracion");
+await p.click(".celebracion button:has-text('Cerrar')");
 comprobar(sql(`select count(*) from progreso_dias pd join auth.users u on u.id=pd.user_id where u.email='${ANA.email}' and completado is not null`) === "1", "día 1 completado y guardado");
 await ir("/retos/dormir-mejor/dia/3");
 comprobar(await p.getByText("se abrirá más adelante").isVisible(), "los días futuros se abren a su ritmo");
@@ -144,10 +149,10 @@ const anaId = sql(`select id from auth.users where email='${ANA.email}'`);
 sql(`update planes set stripe_price_mensual='price_plus_mensual' where id='plus'`);
 const st = new Stripe("sk_test_local_sin_red");
 const evento = (id, estado) => JSON.stringify({ id, object: "event", type: "customer.subscription.updated", data: { object: {
-  id: "sub_prueba", object: "subscription", customer: "cus_prueba", status: estado, cancel_at_period_end: false, metadata: { user_id: anaId, plan: "plus" },
+  id: `sub_${u}`, object: "subscription", customer: "cus_prueba", status: estado, cancel_at_period_end: false, metadata: { user_id: anaId, plan: "plus" },
   items: { data: [{ price: { id: "price_plus_mensual", recurring: { interval: "month" } }, current_period_end: Math.floor(Date.now() / 1000) + 30 * 86400 }] } } } });
 const enviar = async (cuerpo, firma) => (await fetch(`${APP}/api/stripe/webhook`, { method: "POST", headers: { "stripe-signature": firma, "content-type": "application/json" }, body: cuerpo })).status;
-const c1 = evento("evt_1", "active");
+const c1 = evento(`evt_1_${u}`, "active");
 comprobar(await enviar(c1, "t=1,v1=falsa") === 400, "webhook con firma falsa → rechazado");
 comprobar(sql(`select count(*) from suscripciones where user_id='${anaId}'`) === "0", "sin firma válida no hay acceso");
 comprobar(await enviar(c1, st.webhooks.generateTestHeaderString({ payload: c1, secret: "whsec_prueba_local" })) === 200, "webhook firmado → aceptado");
@@ -159,7 +164,7 @@ await ir("/retos/eligiendote");
 await p.click("button:has-text('Comenzar hoy')"); await p.waitForURL("**/eligiendote/dia/1"); await p.waitForLoadState("networkidle");
 comprobar(await p.getByText("Reconectar conmigo").isVisible(), "con Plus puede empezar Eligiéndote (semana 1)");
 await foto("13-eligiendote-dia1");
-const c2 = evento("evt_2", "canceled");
+const c2 = evento(`evt_2_${u}`, "canceled");
 await enviar(c2, st.webhooks.generateTestHeaderString({ payload: c2, secret: "whsec_prueba_local" }));
 comprobar(sql(`select nivel_acceso('${anaId}')`) === "gratis", "al cancelarse la suscripción vuelve a Gratis");
 
@@ -187,10 +192,10 @@ comprobar(Number(sql(`select count(*) from auditoria where tabla='reto_dias'`)) 
 await a.goto(`${APP}/admin/usuarias`); await a.waitForLoadState("networkidle");
 comprobar(await a.getByText(ANA.email).isVisible(), "admin ve la lista de usuarias");
 await a.goto(`${APP}/admin/contenidos/nuevo`); await a.waitForLoadState("networkidle");
-await a.locator("label:has-text('Título') input").first().fill("Meditación de prueba");
+await a.locator("label:has-text('Título') input").first().fill(`Meditación de prueba ${u}`);
 await a.locator("label:has-text('Publicado') input").check();
 await a.click("button:has-text('Guardar')"); await a.waitForURL(/admin\/contenidos\/[0-9a-f-]{36}/);
-comprobar(sql(`select count(*) from contenidos where titulo='Meditación de prueba'`) === "1", "admin crea un contenido sin programar");
+comprobar(sql(`select count(*) from contenidos where titulo='Meditación de prueba ${u}'`) === "1", "admin crea un contenido sin programar");
 
 console.log("8) Privacidad: exportar y eliminar");
 const exp = await p.request.get(`${APP}/api/cuenta/exportar`);
@@ -209,7 +214,7 @@ const ctxD = await navegador.newContext({ viewport: { width: 390, height: 844 },
 const d = await ctxD.newPage(); await d.goto(`${APP}/`); await d.waitForLoadState("networkidle");
 await d.screenshot({ path: `${CAP}16-portada-oscuro.png` });
 const fondo = await d.evaluate(() => getComputedStyle(document.body).backgroundColor);
-comprobar(fondo === "rgb(18, 13, 12)", `modo oscuro aplicado (${fondo})`);
+comprobar(fondo === "rgb(15, 26, 22)", `modo oscuro aplicado (${fondo})`);
 const ancho = await p.evaluate(() => document.documentElement.scrollWidth);
 comprobar(ancho <= 390, "sin desbordamiento horizontal en móvil");
 

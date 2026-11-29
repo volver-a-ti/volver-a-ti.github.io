@@ -1,3 +1,4 @@
+import { Ilustracion, TONO_SECCION } from "@/components/Ilustracion";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contenidos, nivelActual, rango, sesion, hoyLocal } from "@/lib/datos";
@@ -39,7 +40,7 @@ export default async function Seccion({ params }: { params: Promise<{ seccion: s
   return (
     <>
       <Link href="/bienestar" className="mini">← Bienestar</Link>
-      <header className="pila"><p className="antetitulo">{s.titulo}</p><h1>{s.texto}</h1></header>
+      <header className="portada aparece"><Ilustracion clave={`seccion-${seccion}`} tono={TONO_SECCION[seccion]} luna={seccion === "descansa"} /><p className="antetitulo">{s.titulo}</p><h1>{s.texto}</h1></header>
       {seccion === "muevete" && <p className="aviso">Muévete dentro de un rango cómodo y detente si sientes dolor, mareo o falta de aire. Si estás embarazada, tienes una lesión o una condición de salud, consulta antes con tu profesional de la salud.</p>}
       {extra}
       <ListaContenidos lista={lista} nivel={rango(nivel)} favoritos={favoritos} seccion={seccion} />

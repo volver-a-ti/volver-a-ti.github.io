@@ -24,6 +24,7 @@ export function DiaReto({ bloques, urls, fichas, inscripcionId, dia, total, slug
   const [hecho, setHecho] = useState(!!previo?.completado);
   const [estado, setEstado] = useState<"" | "guardando" | "guardado" | "error">("");
   const [señal, setSeñal] = useState<Señal>(null);
+  const [celebrar, setCelebrar] = useState(false);
   const pon = (k: string, v: string | string[]) => { setResp((r) => ({ ...r, [k]: v })); setEstado(""); };
 
   async function guardar(completar: boolean) {
@@ -47,6 +48,7 @@ export function DiaReto({ bloques, urls, fichas, inscripcionId, dia, total, slug
         registrar("completar_reto", { reto: slug });
         if (!s) { router.push(certificado ? `/retos/${slug}/certificado` : `/retos/${slug}`); router.refresh(); return; }
       }
+      if (!s) setCelebrar(true);
       router.refresh();
     }
   }
@@ -97,6 +99,22 @@ export function DiaReto({ bloques, urls, fichas, inscripcionId, dia, total, slug
       })}
 
       <ApoyoCrisis señal={señal} onCerrar={() => setSeñal(null)} />
+
+      {celebrar && (
+        <div className="celebracion" role="dialog" aria-modal="true" aria-labelledby="t-celebra">
+          <div className="pila" style={{ alignItems: "center", gap: 14, maxWidth: 360 }}>
+            <div className="anillo"><Icono n="loto" t={44} /></div>
+            <p className="antetitulo" style={{ color: "var(--champan-suave)" }}>Día {dia} de {total}</p>
+            <h2 id="t-celebra">Hoy te elegiste.</h2>
+            <p style={{ color: "rgba(255,255,255,.85)" }}>Cada día que vuelves cuenta. No importa el ritmo: importa que sigues aquí.</p>
+            <span className="firma" style={{ color: "var(--champan-suave)" }}>Adam Arévalo</span>
+            <div className="fila" style={{ justifyContent: "center" }}>
+              {dia < total && <Link className="boton claro" href={`/retos/${slug}/dia/${dia + 1}`}>Ver el día {dia + 1}</Link>}
+              <button className="boton linea" style={{ color: "#fff", borderColor: "rgba(255,255,255,.6)" }} onClick={() => setCelebrar(false)}>Cerrar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {inscripcionId ? (
         <div className="pila" style={{ position: "sticky", bottom: 84 }}>

@@ -7,7 +7,14 @@ import { ANIMOS, EMOCIONES } from "@/lib/catalogo";
 import { registrar } from "@/lib/eventos";
 import { Icono } from "./Icono";
 
-const CARAS = ["😞", "😕", "😐", "🙂", "😊"];
+// Esferas de color en lugar de emojis: de la niebla gris (difícil) al champán luminoso (muy bien)
+export const ESFERAS = [
+  "radial-gradient(circle at 35% 30%, #dcd8d4, #8a8783)",
+  "radial-gradient(circle at 35% 30%, #e9dfd2, #ad9a84)",
+  "radial-gradient(circle at 35% 30%, #eef0e6, #b4bea4)",
+  "radial-gradient(circle at 35% 30%, #e6efe8, #8fa89a)",
+  "radial-gradient(circle at 35% 30%, #f7eed9, #c2a46e)",
+];
 
 export function CheckinAnimo({ previo }: { previo: { animo: number; emociones: string[] } | null }) {
   const sb = supabaseNavegador();
@@ -25,11 +32,11 @@ export function CheckinAnimo({ previo }: { previo: { animo: number; emociones: s
   }
   return (
     <section className="tarjeta" aria-labelledby="t-animo">
-      <h3 id="t-animo">¿Cómo te sientes hoy?</h3>
-      <div className="animos">
+      <h3 id="t-animo">¿Cómo llegas a este momento?</h3>
+      <div className="orbes">
         {ANIMOS.map((a, i) => (
-          <button key={a.n} className="animo" aria-pressed={animo === a.n} onClick={() => { setAnimo(a.n); setGuardado(false); }}>
-            <span aria-hidden>{CARAS[i]}</span><span>{a.texto}</span>
+          <button key={a.n} className="orbe-boton" aria-pressed={animo === a.n} onClick={() => { setAnimo(a.n); setGuardado(false); }}>
+            <span className="orbe" style={{ background: ESFERAS[i] }} aria-hidden /><span>{a.texto}</span>
           </button>
         ))}
       </div>

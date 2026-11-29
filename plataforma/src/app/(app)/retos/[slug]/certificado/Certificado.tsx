@@ -1,4 +1,5 @@
 "use client";
+import { Ilustracion } from "@/components/Ilustracion";
 import { useState } from "react";
 import Link from "next/link";
 import { registrar } from "@/lib/eventos";
@@ -18,14 +19,16 @@ export function Certificado({ nombre, reto, subtitulo, fecha, slug }: { nombre: 
   return (
     <div className="pila">
       <Link href={`/retos/${slug}`} className="mini">← {reto}</Link>
-      <section className="portada aparece" style={{ minHeight: 380, alignItems: "center", textAlign: "center", justifyContent: "center", border: "1px solid var(--oro)" }}>
-        <span style={{ color: "var(--oro-suave)" }}><Icono n="loto" t={40} /></span>
-        <p className="antetitulo" style={{ color: "var(--oro-suave)" }}>Certificado de participación</p>
+      <section className="portada aparece" style={{ minHeight: 380, alignItems: "center", textAlign: "center", justifyContent: "center", border: "1px solid var(--champan)" }}>
+        <Ilustracion clave={`cert-${slug}`} tono="noche" />
+        <span style={{ color: "var(--champan-suave)" }}><Icono n="loto" t={40} /></span>
+        <p className="antetitulo" style={{ color: "var(--champan-suave)" }}>Certificado de participación</p>
         <h1 style={{ fontSize: "2rem" }}>{conNombre && nombre ? nombre : "Me elegí"}</h1>
         <p className="tenue">completó el reto</p>
         <h2 style={{ fontStyle: "italic" }}>{reto}{subtitulo ? ` · ${subtitulo}` : ""}</h2>
         <p className="tenue">{f}</p>
-        <p className="mini" style={{ color: "rgba(255,255,255,.75)", letterSpacing: ".18em" }}>VOLVER A TI · DR. ADAM ARÉVALO</p>
+        <span className="firma" style={{ color: "var(--champan-suave)" }}>Adam Arévalo</span>
+        <p className="mini" style={{ color: "rgba(255,255,255,.75)", letterSpacing: ".18em" }}>VOLVER A TI</p>
       </section>
       <label style={{ flexDirection: "row", alignItems: "center", gap: 10, fontWeight: 400 }}>
         <input type="checkbox" checked={conNombre} onChange={(e) => setConNombre(e.target.checked)} /> Mostrar mi nombre en el certificado

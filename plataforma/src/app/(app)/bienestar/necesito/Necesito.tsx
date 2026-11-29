@@ -22,7 +22,7 @@ export function Necesito({ contenidos, nivel }: { contenidos: Contenido[]; nivel
       </div>
       {n && (
         <section className="pila aparece" aria-live="polite">
-          <div className="tarjeta vino"><p className="cita">{n.mensaje}</p></div>
+          <div className="tarjeta destacada"><p className="cita">{n.mensaje}</p></div>
           <div className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>
             {(ACCIONES_NECESIDAD[n.clave] ?? []).map((a) => <Link key={a.href} href={a.href} className="item"><span className="icono-redondo"><Icono n="pluma" /></span><span className="crece">{a.texto}</span><Icono n="flecha" t={16} /></Link>)}
             {recos.map((c) => <FilaContenido key={c.id} c={c} nivel={nivel} />)}

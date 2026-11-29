@@ -7,7 +7,7 @@ export default function Comunidad() {
     <>
       <header className="pila"><p className="antetitulo">Círculo Volver a Ti</p><h1>Una comunidad de mujeres que se eligen</h1></header>
       <section className="tarjeta vacio pila" style={{ alignItems: "center" }}>
-        <span style={{ color: "var(--oro)" }}><Icono n="comunidad" t={40} /></span>
+        <span style={{ color: "var(--champan)" }}><Icono n="comunidad" t={40} /></span>
         <h3>Muy pronto</h3>
         <p className="tenue">Estamos preparando el Círculo con cuidado: grupos por retos e intereses, encuentros en directo, masterclasses y la opción de participar con seudónimo.</p>
         <p className="tenue">Antes de abrirlo queremos tener lista la moderación, las normas de convivencia y las herramientas para denunciar y bloquear.</p>

@@ -24,7 +24,7 @@ export default async function MiEspacio() {
   return (
     <>
       <header className="pila"><p className="antetitulo">Mi espacio</p><h1>{p?.nombre || "Hola"}</h1><p className="mini">{p?.email}</p></header>
-      <section className="tarjeta vino">
+      <section className="tarjeta destacada">
         <p className="antetitulo">Tu constancia · 30 días</p>
         <p className="cita">Te cuidaste {c.dias} {c.dias === 1 ? "día" : "días"} este mes.</p>
         <p className="tenue">Cada día que vuelves cuenta. No hay rachas que perder.</p>

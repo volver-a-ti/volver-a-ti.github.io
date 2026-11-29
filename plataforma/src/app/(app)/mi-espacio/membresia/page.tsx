@@ -32,7 +32,7 @@ export default async function Membresia({ searchParams }: { searchParams: Promis
       </section>
       {!pagosActivos && <p className="aviso">Los pagos todavía no están activados en este entorno. Los precios son propuestos y editables desde el panel.</p>}
       {(planes ?? []).filter((p) => p.id !== "gratis").map((p) => (
-        <section key={p.id} className={`tarjeta ${p.id === "premium" ? "vino" : ""}`}>
+        <section key={p.id} className={`tarjeta ${p.id === "premium" ? "destacada" : ""}`}>
           <p className="antetitulo">{p.nombre}</p>
           <h2>{dinero(p.precio_mensual_cents, p.moneda)}<span style={{ fontSize: "1rem" }}> / mes</span>{p.precio_anual_cents ? <span className="tenue" style={{ fontSize: ".9rem", fontFamily: "var(--cuerpo)" }}> · o {dinero(p.precio_anual_cents, p.moneda)} al año</span> : null}</h2>
           <p className={p.id === "premium" ? "" : "tenue"}>{p.descripcion}</p>

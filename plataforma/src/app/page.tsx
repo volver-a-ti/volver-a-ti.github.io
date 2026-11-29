@@ -1,27 +1,50 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase/server";
-import { Icono, Marca } from "@/components/Icono";
+import { Icono } from "@/components/Icono";
+import { Ilustracion, TONO_SECCION } from "@/components/Ilustracion";
+
+const SECCIONES: [string, string, string][] = [
+  ["descansa", "Descansa", "Rutinas y audios para dormir mejor"], ["respira", "Respira", "Meditación y respiración"],
+  ["nutre", "Nutre", "Recetas sencillas, sin culpa"], ["muevete", "Muévete", "Ejercicio en casa, a tu ritmo"],
+  ["interior", "Mi interior", "Tu diario privado"], ["biblioteca", "Retos", "Programas guiados día a día"],
+];
 
 export default async function Inicio() {
   const sb = await supabaseServidor();
   const { data: { user } } = await sb.auth.getUser();
   if (user) redirect("/hoy");
   return (
-    <main className="app" style={{ paddingBottom: 40 }}>
-      <header className="cabecera"><Marca /><Link className="boton linea s" href="/entrar">Entrar</Link></header>
-      <section className="portada aparece" style={{ minHeight: 320 }}>
-        <p className="antetitulo" style={{ color: "var(--oro-suave)" }}>Bienestar femenino integral · Dr. Adam Arévalo</p>
-        <h1 style={{ fontSize: "2.6rem" }}>Una app para volver a ti, cuidarte, entenderte y elegirte cada día.</h1>
-        <p className="tenue">Volver a ti no significa convertirte en otra mujer. Significa reencontrarte con la mujer que has dejado de escuchar.</p>
-        <div className="fila"><Link className="boton claro" href="/registro">Empezar gratis</Link></div>
+    <main className="app" style={{ paddingBottom: 48 }}>
+      <header className="portada-hoy" style={{ minHeight: 460, justifyContent: "flex-end", paddingBottom: 64 }}>
+        <Ilustracion clave="bienvenida" tono="bosque" />
+        <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
+          <span className="marca" style={{ color: "#fff" }}><Icono n="loto" t={22} />VOLVER A TI</span>
+          <Link className="boton claro s" href="/entrar">Entrar</Link>
+        </div>
+        <span className="mini">Bienestar femenino integral</span>
+        <h1 style={{ fontSize: "2.9rem" }}>Una app para volver a ti, <em>cuidarte y elegirte</em> cada día.</h1>
+      </header>
+
+      <section className="voz solapa aparece">
+        <div className="quien">
+          <img className="avatar" src="/dr-adam.jpg" alt="Dr. Adam Arévalo" />
+          <div className="crece"><p className="antetitulo">Una invitación</p><p className="mini">Dr. Adam Arévalo · médico y divulgador</p></div>
+        </div>
+        <p className="cita">«Volver a ti no significa convertirte en otra mujer. Significa reencontrarte con la mujer que has dejado de escuchar.»</p>
+        <span className="firma">Adam Arévalo</span>
       </section>
-      <section className="rejilla">
-        {[["luna", "Descansa", "Rutinas y audios para dormir mejor"], ["aire", "Respira", "Meditación y respiración"], ["plato", "Nutre", "Recetas sencillas, sin culpa"],
-          ["pesa", "Muévete", "Ejercicio en casa, a tu ritmo"], ["pluma", "Mi interior", "Tu diario privado"], ["trofeo", "Retos", "Programas guiados día a día"]].map(([i, t, d]) => (
-          <div key={t} className="tarjeta suave"><span style={{ color: "var(--acento)" }}><Icono n={i} /></span><h3>{t}</h3><p className="tenue">{d}</p></div>
+
+      <Link className="boton ancho" href="/registro" style={{ padding: "16px 22px" }}>Empezar gratis</Link>
+
+      <div className="rejilla">
+        {SECCIONES.map(([k, t, d]) => (
+          <div key={k} className="cubierta media">
+            <Ilustracion clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
+            <span className="t">{t}</span><span className="mini">{d}</span>
+          </div>
         ))}
-      </section>
+      </div>
       <p className="aviso">Volver a Ti es una herramienta de bienestar y educación. No sustituye la atención médica, psicológica ni psiquiátrica, ni realiza diagnósticos.</p>
       <p className="mini" style={{ textAlign: "center" }}><Link href="/legal/privacidad">Privacidad</Link> · <Link href="/legal/terminos">Términos</Link></p>
     </main>
