@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { sesion } from "@/lib/datos";
 import { BotonWhatsApp } from "@/components/Contacto";
+import { Fondo } from "@/components/Ilustracion";
 
 export const metadata = { title: "Mi proceso Volver a Ti" };
 // Integración con la app 1:1 existente (volver-a-ti.github.io): misma cuenta, mismos datos. No se duplica nada.
@@ -16,7 +17,7 @@ export default async function Acompanamiento() {
   return (
     <>
       <Link href="/mi-espacio" className="mini">← Mi espacio</Link>
-      <header className="pila"><p className="antetitulo">Acompañamiento 1:1</p><h1>Mi proceso Volver a Ti</h1></header>
+      <header className="portada con-foto aparece" style={{ minHeight: 480 }}><Fondo foto="/fotos/adam-consulta.jpg" clave="acompanamiento" posicion="50% 22%" /><p className="antetitulo">Acompañamiento 1:1 · Dr. Adam Arévalo</p><h1>Mi proceso <em>Volver a Ti</em></h1></header>
       {activa ? (
         <section className="tarjeta destacada pila">
           <p>Tu espacio privado con el Dr. Adam: tus sesiones, tu ruta, tus prácticas y vuestros mensajes.</p>

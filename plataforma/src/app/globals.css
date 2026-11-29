@@ -143,7 +143,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 .portada-hoy > * { position: relative; z-index: 1; }
 .portada-hoy::after, .portada::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(15,26,22,.28) 0%, rgba(15,26,22,0) 30%, rgba(15,26,22,.05) 55%, rgba(15,26,22,.55) 100%); pointer-events: none; }
 .portada-hoy .ilustracion { z-index: 0; }
-.portada-hoy .ilustracion, .cubierta .ilustracion { position: absolute; inset: 0; width: 100%; height: 100%; }
+.portada-hoy .ilustracion, .cubierta .ilustracion, .portada .ilustracion { position: absolute; inset: 0; width: 100%; height: 100%; }
 .solapa { margin-top: -38px; position: relative; z-index: 1; }
 
 /* Voz del Dr. Adam */
@@ -218,3 +218,7 @@ details.tarjeta > summary::-webkit-details-marker { display: none; }
 .portada .tenue { color: rgba(255,255,255,.88); }
 .portada .antetitulo { color: var(--champan-suave); }
 .vacio { text-align: center; padding: 28px 12px; color: var(--texto-2); }
+
+/* Portada con fotografía: más alta y con velo inferior para que el texto se lea siempre */
+.con-foto { min-height: 560px !important; justify-content: flex-end; }
+.con-foto::after { background: linear-gradient(180deg, rgba(15,26,22,.35) 0%, rgba(15,26,22,0) 22%, rgba(15,26,22,0) 42%, rgba(15,26,22,.55) 66%, rgba(15,26,22,.86) 100%) !important; }

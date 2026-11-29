@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { Icono } from "@/components/Icono";
-import { Ilustracion, TONO_SECCION } from "@/components/Ilustracion";
+import { Ilustracion, TONO_SECCION, Fondo, FOTO_SECCION } from "@/components/Ilustracion";
 import { Redes } from "@/components/Contacto";
 
 const SECCIONES: [string, string, string][] = [
@@ -17,14 +17,14 @@ export default async function Inicio() {
   if (user) redirect("/hoy");
   return (
     <main className="app" style={{ paddingBottom: 48 }}>
-      <header className="portada-hoy" style={{ minHeight: 460, justifyContent: "flex-end", paddingBottom: 64 }}>
-        <Ilustracion clave="bienvenida" tono="bosque" />
+      <header className="portada-hoy con-foto" style={{ paddingBottom: 64 }}>
+        <Fondo foto="/fotos/adam-bienvenida.jpg" clave="bienvenida" posicion="50% 18%" />
         <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
           <span className="marca" style={{ color: "#fff" }}><Icono n="loto" t={22} />VOLVER A TI</span>
           <Link className="boton claro s" href="/entrar">Entrar</Link>
         </div>
         <span className="mini">Bienestar femenino integral</span>
-        <h1 style={{ fontSize: "2.9rem" }}>Una app para volver a ti, <em>cuidarte y elegirte</em> cada día.</h1>
+        <h1 style={{ fontSize: "2.5rem" }}>Una app para volver a ti, <em>cuidarte y elegirte</em> cada día.</h1>
       </header>
 
       <section className="voz solapa aparece">
@@ -41,7 +41,7 @@ export default async function Inicio() {
       <div className="rejilla">
         {SECCIONES.map(([k, t, d]) => (
           <div key={k} className="cubierta media">
-            <Ilustracion clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
+            <Fondo foto={FOTO_SECCION[k]} clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
             <span className="t">{t}</span><span className="mini">{d}</span>
           </div>
         ))}

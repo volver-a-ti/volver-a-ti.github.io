@@ -56,3 +56,12 @@ export function Ilustracion({ clave, tono, luna }: { clave: string; tono?: Tono;
 
 /** Tono sugerido por sección o momento */
 export const TONO_SECCION: Record<string, Tono> = { descansa: "noche", respira: "niebla", nutre: "arena", muevete: "salvia", interior: "amanecer", biblioteca: "bosque" };
+
+/** Fotografías propias del Dr. Adam por sección (si no hay, se usa la ilustración) */
+export const FOTO_SECCION: Record<string, string> = { muevete: "/fotos/adam-muevete.jpg" };
+
+/** Fondo de portada: foto si existe, ilustración botánica si no */
+export function Fondo({ foto, clave, tono, luna, posicion = "50% 25%" }: { foto?: string | null; clave: string; tono?: Tono; luna?: boolean; posicion?: string }) {
+  if (foto) return <img className="ilustracion" src={foto} alt="" style={{ objectFit: "cover", objectPosition: posicion }} />;
+  return <Ilustracion clave={clave} tono={tono} luna={luna} />;
+}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SECCIONES } from "@/lib/secciones";
-import { Ilustracion, TONO_SECCION } from "@/components/Ilustracion";
+import { Fondo, TONO_SECCION, FOTO_SECCION } from "@/components/Ilustracion";
 
 export const metadata = { title: "Bienestar" };
 
@@ -20,7 +20,7 @@ export default function Bienestar() {
       <div className="rejilla">
         {Object.entries(SECCIONES).map(([k, s]) => (
           <Link key={k} href={`/bienestar/${k}`} className="cubierta media">
-            <Ilustracion clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
+            <Fondo foto={FOTO_SECCION[k]} clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
             <span className="t">{s.titulo}</span>
             <span className="mini">{s.texto}</span>
           </Link>
