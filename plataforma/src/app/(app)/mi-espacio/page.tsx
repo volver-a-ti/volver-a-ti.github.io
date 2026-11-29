@@ -24,11 +24,17 @@ export default async function MiEspacio() {
   ];
   return (
     <>
-      <header className="pila"><p className="antetitulo">Mi espacio</p><h1>{p?.nombre || "Hola"}</h1><p className="mini">{p?.email}</p></header>
+      <header className="pila"><p className="antetitulo">Mi espacio</p><h1>{p?.nombre || "Hola"}</h1></header>
       <section className="tarjeta destacada">
         <p className="antetitulo">Tu constancia · 30 días</p>
-        <p className="cita">Te cuidaste {c.dias} {c.dias === 1 ? "día" : "días"} este mes.</p>
-        <p className="tenue">Cada día que vuelves cuenta. No hay rachas que perder.</p>
+        {c.dias === 0 ? (<>
+          <p className="cita">Tu camino empieza hoy.</p>
+          <p className="tenue">Haz tu primera práctica y aquí verás tu avance.</p>
+          <Link className="boton claro s" style={{ alignSelf: "flex-start" }} href="/hoy">Ir a mi primera práctica</Link>
+        </>) : (<>
+          <p className="cita">Te cuidaste {c.dias} {c.dias === 1 ? "día" : "días"} este mes.</p>
+          <p className="tenue">Cada día que vuelves cuenta. No hay rachas que perder.</p>
+        </>)}
       </section>
       <nav className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>
         {links.map(([h, i, t, d]) => <Link key={h} href={h} className="item"><span className="icono-redondo"><Icono n={i} /></span><span className="crece"><strong>{t}</strong><br /><span className="mini">{d}</span></span><Icono n="flecha" t={16} /></Link>)}

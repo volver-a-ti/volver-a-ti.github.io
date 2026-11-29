@@ -36,7 +36,6 @@ export function VozDrAdam({ texto, audio, foto, provisional }: { texto: string; 
       )}
       <div className="fila entre">
         <span className="firma">Adam Arévalo</span>
-        {provisional && <span className="mini">Texto provisional</span>}
       </div>
     </section>
   );

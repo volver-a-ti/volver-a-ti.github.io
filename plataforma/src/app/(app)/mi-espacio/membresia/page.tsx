@@ -5,7 +5,7 @@ import { BotonesPlan, Portal, VerPlanes } from "./Botones";
 export const metadata = { title: "Membresía" };
 const dinero = (c: number | null, m = "usd") => (c === null ? null : new Intl.NumberFormat("es", { style: "currency", currency: m.toUpperCase() }).format(c / 100));
 
-export default async function Membresia({ searchParams }: { searchParams: Promise<{ ok?: string; cancelado?: string }> }) {
+export default async function Membresia({ searchParams }: { searchParams: Promise<{ ok?: string; cancelado?: string; reto?: string }> }) {
   const { sb } = await sesion();
   const [nivel, sp, { data: planes }, { data: subs }, { data: manual }] = await Promise.all([
     nivelActual(), searchParams, sb.from("planes").select("*").eq("activo", true).order("orden"),
@@ -19,6 +19,7 @@ export default async function Membresia({ searchParams }: { searchParams: Promis
       <VerPlanes />
       <Link href="/mi-espacio" className="mini">← Mi espacio</Link>
       <header className="pila"><p className="antetitulo">Membresía</p><h1>Elige el plan que se adapte a ti</h1></header>
+      {sp.reto && !sub && nivel === "gratis" && <p className="aviso">Con Volver a Ti Plus continúas tu reto donde lo dejaste, y desbloqueas el resto de retos, meditaciones y recetas.</p>}
       {sp.ok && <p className="aviso" role="status">¡Gracias! Estamos confirmando tu pago. Tu acceso se activa en cuanto el banco lo confirma (normalmente en segundos).</p>}
       {sp.cancelado && <p className="aviso">El pago no se completó. No se ha cobrado nada.</p>}
       <section className="tarjeta suave">

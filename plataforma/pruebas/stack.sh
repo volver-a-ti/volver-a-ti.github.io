@@ -43,6 +43,7 @@ P -f - < migraciones/011_plataforma.sql
 P -f - < migraciones/011_plataforma.sql   # dos veces: debe poder repetirse
 P -f - < migraciones/012_contenido_inicial.sql
 P -f - < migraciones/012_contenido_inicial.sql
+P -f - < migraciones/013_titulos_retos.sql
 P -c "grant select,insert,update,delete on all tables in schema public to anon, authenticated, service_role; grant usage, select on all sequences in schema public to authenticated, service_role; notify pgrst, 'reload schema';"
 
 docker run -d --name $REST --network $NET -p 3001:3000 \

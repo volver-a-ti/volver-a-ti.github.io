@@ -5,7 +5,7 @@ import { supabaseNavegador } from "./supabase/client";
 // Nunca enviar: textos del diario, emociones, sueño, respuestas, salud, títulos de contenidos íntimos.
 const PERMITIDOS = new Set([
   "abrir_app", "bienvenida_completa", "checkin", "habito_registrado", "agua_registrada", "iniciar_reto", "completar_dia_reto", "completar_reto",
-  "abrir_contenido", "completar_contenido", "diario_guardado", "sueno_registrado", "necesito_hoy", "ver_planes", "iniciar_pago", "compartir_logro",
+  "abrir_contenido", "completar_contenido", "diario_guardado", "sueno_registrado", "necesito_hoy", "ver_planes", "iniciar_pago", "compartir_logro", "comunidad_aviso",
 ]);
 
 export async function registrar(nombre: string, props: Record<string, string | number | boolean> = {}) {

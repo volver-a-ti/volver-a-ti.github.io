@@ -37,16 +37,12 @@ await p.check("input[name=acepto]");
 await p.click("button:has-text('Crear mi cuenta')");
 await p.waitForURL("**/bienvenida");
 comprobar(true, "registro con sesión → bienvenida");
-await p.click("button:has-text('Continuar')");                // nombre
-await p.click("button:has-text('Omitir')");                   // edad (sensible, omitida)
-await p.click("button:has-text('Descansar mejor')"); await p.click("button:has-text('Sentir más calma')"); await p.click("button:has-text('Continuar')");
-await foto("02-bienvenida");
-await p.click("button:has-text('Omitir')");                   // estado emocional omitido
-await p.click("button:has-text('A veces me cuesta')"); await p.click("button:has-text('Continuar')");
-await p.click("button:has-text('Un poco')"); await p.click("button:has-text('Continuar')");
-await p.click("button:has-text('Omitir')");                   // alimentación
-await p.click("button:has-text('10 minutos')"); await p.click("button:has-text('Continuar')");
-await p.click("button:has-text('Continuar')"); await p.click("button:has-text('Continuar')");
+await p.click("button:has-text('Continuar')");                // nombre (edad omitida)
+await p.click("button:has-text('Descansar mejor')"); await p.click("button:has-text('Sentir más calma')"); await foto("02-bienvenida"); await p.click("button:has-text('Continuar')");
+await p.click("button:has-text('A veces me cuesta')"); await p.click("button:has-text('Continuar')");   // estado emocional omitido, descanso regular
+await p.click("button:has-text('Un poco')"); await p.click("button:has-text('10 minutos')"); await p.click("button:has-text('Continuar')");
+await p.click("button:has-text('Continuar')");
+comprobar(await p.getByText("Paso 6 de 6").isVisible(), "la bienvenida tiene 6 pasos");
 await p.click("button:has-text('Crear mi plan')");
 await p.getByText("Tus hábitos para empezar").waitFor();
 await foto("03-plan-inicial");
@@ -61,7 +57,7 @@ console.log("2) Hoy");
 comprobar(await p.getByRole("heading", { name: /Ana/ }).isVisible(), "saludo personalizado");
 comprobar(await p.getByText("Para ti, hoy").isVisible(), "mensaje del día del Dr. Adam visible");
 comprobar(await p.locator("img.avatar").first().isVisible(), "foto del Dr. Adam en el mensaje");
-comprobar(await p.getByText("Texto provisional").isVisible(), "el mensaje provisional está identificado");
+comprobar((await p.getByText(/provisional/i).count()) === 0, "la usuaria no ve etiquetas de «provisional»");
 comprobar(await p.getByText("Sugerido para empezar").isVisible(), "reto sugerido según la bienvenida");
 comprobar((await p.locator(".orbe").count()) === 5 && (await p.getByText("😊").count()) === 0, "ánimo con esferas de color, sin emojis");
 await p.click("button.orbe-boton:has-text('Bien')");
@@ -70,20 +66,27 @@ await p.click("button:has-text('Guardar')");
 await p.getByText("Solo tú ves esta información").waitFor();
 await p.waitForTimeout(400);
 comprobar(sql(`select count(*) from checkins c join auth.users u on u.id=c.user_id where u.email='${ANA.email}'`) === "1", "check-in guardado");
-const manana = p.locator("details:has-text('Mi mañana')");
-if (!(await manana.getAttribute("open") !== null)) await manana.locator("summary").click();
+
 const mas = p.getByRole("button", { name: /Sumar un vasos/ });
 if (await mas.count()) { await mas.first().click(); await mas.first().click(); await p.waitForTimeout(600); }
 comprobar(sql(`select valor from habito_registros r join habitos h on h.id=r.habito_id join auth.users u on u.id=h.user_id where u.email='${ANA.email}' and h.clave='agua'`) === "2", "hidratación: 2 vasos registrados");
 await p.reload(); await p.waitForLoadState("networkidle");
 await foto("04-hoy");
-comprobar((await p.locator("details").count()) === 3, "Hoy dividido en mañana, tarde y noche");
+comprobar((await p.getByText("Tu día completo").count()) === 0, "Hoy sin secciones repetidas");
 
 console.log("3) Retos");
 await ir("/retos"); await foto("05-retos");
 await ir("/retos/eligiendote");
-comprobar(await p.getByText("Desbloquear con Volver a Ti Plus").isVisible(), "Eligiéndote (Plus) muestra cómo desbloquear");
+comprobar(await p.getByText("Desbloquear con Volver a Ti Plus").first().isVisible(), "Eligiéndote (Plus) muestra cómo desbloquear");
 comprobar((await p.locator("a[href='/retos/eligiendote/dia/1']").count()) > 0, "día 1 disponible como muestra");
+comprobar(await p.getByText("Cómo te hablas").isVisible(), "Eligiéndote muestra los títulos de los días (el viaje completo)");
+comprobar(await p.getByText(/Continúa con 27 días más/).isVisible(), "invitación a desbloquear tras la semana 1");
+await ir("/retos/eligiendote/dia/1");
+await p.locator("textarea").first().fill("Llego cansada pero con ganas.");
+await p.click("button:has-text('Completar el día')");
+await p.getByText("Hoy te elegiste.").waitFor();
+comprobar(await p.getByRole("link", { name: "Continuar con el día 2" }).first().isVisible(), "día 1 de muestra se vive entero y ofrece «Continuar con el día 2»");
+await p.click(".celebracion button:has-text('Cerrar')");
 await ir("/retos/eligiendote/dia/2");
 comprobar(await p.getByText("Este día es para participantes").isVisible(), "día 2 bloqueado sin Plus");
 await ir("/retos/dormir-mejor");
@@ -111,6 +114,7 @@ await p.click("button:has-text('Empezar')");
 await p.waitForTimeout(1200);
 comprobar(await p.getByText(/Ciclo 1 de/).isVisible(), "guía de respiración funcionando");
 await foto("08-respiracion");
+comprobar(await p.getByText(/Ciclo 1 de 18/).isVisible(), "la respiración dura lo que anuncia la ficha (3 min)");
 await ir("/bienestar/nutre");
 await p.fill("input[placeholder='huevo, calabacín, cebolla']", "huevo, cebolla");
 comprobar(await p.getByText("Tortilla de verduras").first().isVisible(), "«¿Qué puedo cocinar hoy?» sugiere recetas");
@@ -125,6 +129,11 @@ await ir("/bienestar/necesito");
 await p.click("button:has-text('Necesito dejar de pensar tanto')");
 comprobar(await p.getByText("Tu mente no necesita resolverlo todo").isVisible(), "«Lo que necesito hoy» responde y recomienda");
 await foto("10-necesito");
+await ir("/hoy");
+await p.click("button.opcion:has-text('Dejar de pensar tanto')");
+comprobar(await p.getByText("Para ti, ahora").isVisible(), "«Lo que necesito hoy» en Hoy con una sola acción destacada");
+comprobar(await p.getByText("Ver otras opciones").isVisible(), "las demás opciones quedan detrás de «Ver otras opciones»");
+comprobar(await p.getByRole("link", { name: "Editar mis hábitos" }).isVisible(), "acceso directo a editar hábitos desde Hoy");
 
 console.log("5) Diario privado y protocolo de crisis");
 await ir("/bienestar/diario/nuevo?tipo=gratitud");

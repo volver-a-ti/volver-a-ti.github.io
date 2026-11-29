@@ -222,3 +222,6 @@ details.tarjeta > summary::-webkit-details-marker { display: none; }
 /* Portada con fotografía: más alta y con velo inferior para que el texto se lea siempre */
 .con-foto { min-height: 560px !important; justify-content: flex-end; }
 .con-foto::after { background: linear-gradient(180deg, rgba(15,26,22,.35) 0%, rgba(15,26,22,0) 22%, rgba(15,26,22,0) 42%, rgba(15,26,22,.55) 66%, rgba(15,26,22,.86) 100%) !important; }
+
+/* Barra de acción fija (completar el día): con fondo propio, por encima de la navegación, sin tapar el contenido */
+.barra-accion { position: sticky; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 6; background: var(--fondo); padding: 10px 0 8px; box-shadow: 0 -16px 18px -8px var(--fondo); }

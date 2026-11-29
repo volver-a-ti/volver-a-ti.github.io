@@ -1,4 +1,5 @@
 import { Icono } from "@/components/Icono";
+import { Avisame } from "./Avisame";
 import { Fondo } from "@/components/Ilustracion";
 
 export const metadata = { title: "Comunidad" };
@@ -12,6 +13,7 @@ export default function Comunidad() {
         <h3>Muy pronto</h3>
         <p className="tenue">Estamos preparando el Círculo con cuidado: grupos por retos e intereses, encuentros en directo, masterclasses y la opción de participar con seudónimo.</p>
         <p className="tenue">Antes de abrirlo queremos tener lista la moderación, las normas de convivencia y las herramientas para denunciar y bloquear.</p>
+        <Avisame />
       </section>
       <p className="aviso">Tu diario, tus emociones y tu seguimiento nunca se comparten en la comunidad.</p>
     </>

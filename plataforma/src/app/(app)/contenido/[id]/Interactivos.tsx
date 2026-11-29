@@ -28,7 +28,12 @@ export function Favorito({ id, inicial }: { id: string; inicial: boolean }) {
 }
 
 type Patron = { inhala: number; sostiene: number; exhala: number; pausa: number };
-export function Respiracion({ patron, ciclos }: { patron: Patron; ciclos: number }) {
+const mmss = (s: number) => `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
+export function Respiracion({ patron, ciclos: ciclosBase, minutos }: { patron: Patron; ciclos: number; minutos?: number | null }) {
+  // La práctica dura lo que anuncia la ficha: si dice 4 min, se ajustan los ciclos para llegar a 4 min
+  const seg = patron.inhala + patron.sostiene + patron.exhala + patron.pausa || 1;
+  const ciclos = minutos ? Math.max(ciclosBase, Math.round((minutos * 60) / seg)) : ciclosBase;
+  const total = ciclos * seg;
   const fases = useMemo(() => ([["Inhala", patron.inhala, 1.6], ["Sostén", patron.sostiene, 1.6], ["Exhala", patron.exhala, 1], ["Pausa", patron.pausa, 1]] as const).filter((f) => f[1] > 0), [patron]);
   const [activo, setActivo] = useState(false);
   const [paso, setPaso] = useState(0);
@@ -43,13 +48,13 @@ export function Respiracion({ patron, ciclos }: { patron: Patron; ciclos: number
     }, fases[paso][1] * 1000);
     return () => { if (t.current) clearTimeout(t.current); };
   }, [activo, paso, ciclo, ciclos, fases]);
-  const [nombre, seg, escala] = fases[paso];
+  const [nombre, segFase, escala] = fases[paso];
   return (
     <section className="tarjeta" style={{ alignItems: "center", textAlign: "center" }}>
       <div className="respiracion" aria-live="polite">
-        <div className="circulo" style={{ transform: `scale(${activo ? escala : 1})`, transitionDuration: `${seg}s` }}>{activo ? nombre : "Lista"}</div>
+        <div className="circulo" style={{ transform: `scale(${activo ? escala : 1})`, transitionDuration: `${segFase}s` }}>{activo ? nombre : "Lista"}</div>
       </div>
-      <p className="mini">{activo ? `Ciclo ${ciclo} de ${ciclos}` : `${patron.inhala}-${patron.sostiene}-${patron.exhala}-${patron.pausa} · ${ciclos} ciclos`}</p>
+      <p className="mini">{activo ? `Ciclo ${ciclo} de ${ciclos} · quedan unos ${mmss(Math.max(0, total - (ciclo - 1) * seg))}` : `Duración: ${mmss(total)} · ${ciclos} ciclos de ${[patron.inhala, patron.sostiene, patron.exhala, patron.pausa].filter(Boolean).join("-")} segundos`}</p>
       <button className="boton" onClick={() => { setActivo(!activo); setPaso(0); setCiclo(1); }}>{activo ? "Detener" : "Empezar"}</button>
     </section>
   );

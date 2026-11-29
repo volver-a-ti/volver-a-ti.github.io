@@ -8,7 +8,7 @@ import { Redes } from "@/components/Contacto";
 const SECCIONES: [string, string, string][] = [
   ["descansa", "Descansa", "Rutinas y audios para dormir mejor"], ["respira", "Respira", "Meditación y respiración"],
   ["nutre", "Nutre", "Recetas sencillas, sin culpa"], ["muevete", "Muévete", "Ejercicio en casa, a tu ritmo"],
-  ["interior", "Mi interior", "Tu diario privado"], ["biblioteca", "Retos", "Programas guiados día a día"],
+  ["interior", "Mi interior", "Tu diario privado"], ["retos", "Retos", "Programas guiados día a día"],
 ];
 
 export default async function Inicio() {
@@ -41,7 +41,7 @@ export default async function Inicio() {
       <div className="rejilla">
         {SECCIONES.map(([k, t, d]) => (
           <div key={k} className="cubierta media">
-            <Fondo foto={FOTO_SECCION[k]} clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
+            <Fondo foto={FOTO_SECCION[k] ?? (k === "retos" ? "/fotos/eligiendote-horizonte.jpg" : undefined)} clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
             <span className="t">{t}</span><span className="mini">{d}</span>
           </div>
         ))}

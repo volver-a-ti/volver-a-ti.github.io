@@ -5,9 +5,9 @@ import { constancia, siguienteDia, momentoDelDia } from "@/lib/plan";
 import { esUrlExterna } from "@/lib/bloques";
 import { CheckinAnimo, HabitoHoy, type HabitoHoyT } from "@/components/Hoy";
 import { VozDrAdam } from "@/components/VozDrAdam";
-import { FilaContenido } from "@/components/Tarjetas";
 import { Ilustracion, Fondo, TONO_SECCION, FOTO_CONTENIDO, FOTO_SECCION, FOTO_MOMENTO, type Tono } from "@/components/Ilustracion";
 import { Icono } from "@/components/Icono";
+import { Necesito } from "../bienestar/necesito/Necesito";
 
 export const metadata = { title: "Hoy" };
 const TIPO: Record<string, string> = { meditacion: "Meditación", audio: "Audio", sonido: "Sonido", respiracion: "Respiración", receta: "Receta", rutina: "Movimiento", articulo: "Lectura", reflexion: "Reflexión", video: "Vídeo", podcast: "Podcast" };
@@ -83,15 +83,6 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
   const fecha = new Date(hoy + "T12:00:00Z").toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const tonoPortada: Tono = ahora === "manana" ? "amanecer" : ahora === "tarde" ? "salvia" : "noche";
 
-  const Momento = ({ id, titulo, icono, children }: { id: string; titulo: string; icono: string; children: React.ReactNode }) => (
-    <details className="tarjeta" open={ahora === id}>
-      <summary className="fila entre">
-        <h3 className="fila" style={{ gap: 10 }}><span style={{ color: "var(--champan)" }}><Icono n={icono} /></span>{titulo}</h3>
-        {ahora === id ? <span className="etiqueta">Ahora</span> : <Icono n="flecha" t={16} />}
-      </summary>
-      <div className="momento" style={{ marginTop: 10 }}>{children}</div>
-    </details>
-  );
 
   return (
     <>
@@ -109,6 +100,12 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
         {mensaje.data && <VozDrAdam texto={mensaje.data.texto} audio={audio} foto="/dr-adam.jpg" provisional={mensaje.data.provisional} />}
 
         <CheckinAnimo previo={checkin.data} />
+
+        <section className="tarjeta">
+          <p className="antetitulo">Lo que necesito hoy</p>
+          <h3>¿Qué te haría bien ahora?</h3>
+          <Necesito contenidos={todos.filter((c) => c.etiquetas.some((e) => e.startsWith("necesito:")))} nivel={nivel} compacto />
+        </section>
 
         {paso && (
           <Link href={paso.href} className="tarjeta destacada enlace aparece">
@@ -131,36 +128,29 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
 
         {hs.length > 0 && (
           <section className="tarjeta">
-            <div className="fila entre"><h3>Tus gestos de hoy</h3><span className="mini">{hs.length - pendientes.length} de {hs.length}</span></div>
+            <div className="fila entre"><h3>Tus gestos de hoy</h3><span className="fila" style={{ gap: 12 }}><span className="mini">{hs.length - pendientes.length} de {hs.length}</span><Link className="mini" href="/mi-espacio/habitos">Editar mis hábitos</Link></span></div>
             {hs.map((h) => <HabitoHoy key={h.id} h={h} />)}
             {pendientes.length === 0 && <p className="tenue">Hoy ya te cuidaste. Lo que venga ahora es un regalo.</p>}
           </section>
         )}
 
-        <div className="seccion-titulo"><h2>Tu día completo</h2></div>
-        <Momento id="manana" titulo="Mi mañana" icono="sol">
-          {meditacion && <FilaContenido c={meditacion} nivel={nivel} contexto="Meditación" />}
-          <Link className="item" href="/bienestar/diario/nuevo?tipo=intencion"><span className="icono-redondo"><Icono n="sol" /></span><span className="crece">Escribir mi intención</span><Icono n="flecha" t={16} /></Link>
-        </Momento>
-        <Momento id="tarde" titulo="Mi tarde" icono="pausa">
-          {receta && ahora !== "manana" && <FilaContenido c={receta} nivel={nivel} contexto="Receta" />}
-          <Link className="item" href="/bienestar/necesito"><span className="icono-redondo"><Icono n="corazon" /></span><span className="crece">Lo que necesito hoy</span><Icono n="flecha" t={16} /></Link>
-        </Momento>
-        <Momento id="noche" titulo="Mi noche" icono="luna">
-          <Link className="item" href="/bienestar/diario/nuevo?tipo=reflexion"><span className="icono-redondo"><Icono n="pluma" /></span><span className="crece">Reflexión del día</span><Icono n="flecha" t={16} /></Link>
-          <Link className="item" href="/bienestar/sueno"><span className="icono-redondo"><Icono n="luna" /></span><span className="crece">Diario de sueño</span><Icono n="flecha" t={16} /></Link>
-        </Momento>
-
         <section className="tarjeta">
-          <div className="fila entre"><h3>Tu semana</h3><Link className="mini" href="/mi-espacio/progreso">Ver progreso</Link></div>
-          <div className="puntos">
-            {Array.from({ length: 7 }, (_, i) => {
-              const d = new Date(Date.parse(hoy + "T00:00:00Z") - (6 - i) * 864e5);
-              const iso = d.toISOString().slice(0, 10);
-              return <span key={iso} className={`punto ${activas.includes(iso) ? "si" : ""}`} title={iso}>{"DLMXJVS"[d.getUTCDay()]}</span>;
-            })}
-          </div>
-          <p className="tenue">Te cuidaste {semana.dias} de los últimos 7 días. {semana.dias < 3 ? "Cada día es una nueva oportunidad para volver, sin culpa." : "Eso es constancia."}</p>
+          <div className="fila entre"><h3>Tu semana</h3>{activas.length > 0 && <Link className="mini" href="/mi-espacio/progreso">Ver progreso</Link>}</div>
+          {activas.length === 0 ? (
+            <div className="pila">
+              <p className="tenue">Haz tu primera práctica y aquí verás tu avance, día a día.</p>
+              {paso && <Link className="boton s" style={{ alignSelf: "flex-start" }} href={paso.href}>Hacer mi primera práctica</Link>}
+            </div>
+          ) : (<>
+            <div className="puntos">
+              {Array.from({ length: 7 }, (_, i) => {
+                const d = new Date(Date.parse(hoy + "T00:00:00Z") - (6 - i) * 864e5);
+                const iso = d.toISOString().slice(0, 10);
+                return <span key={iso} className={`punto ${activas.includes(iso) ? "si" : ""}`} title={iso}>{"DLMXJVS"[d.getUTCDay()]}</span>;
+              })}
+            </div>
+            <p className="tenue">Te cuidaste {semana.dias} de los últimos 7 días. {semana.dias < 3 ? "Cada día es una nueva oportunidad para volver, sin culpa." : "Eso es constancia."}</p>
+          </>)}
         </section>
       </div>
     </>
