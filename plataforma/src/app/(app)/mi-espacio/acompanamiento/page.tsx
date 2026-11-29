@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { sesion } from "@/lib/datos";
+import { BotonWhatsApp } from "@/components/Contacto";
 
 export const metadata = { title: "Mi proceso Volver a Ti" };
 // Integración con la app 1:1 existente (volver-a-ti.github.io): misma cuenta, mismos datos. No se duplica nada.
@@ -26,7 +27,7 @@ export default async function Acompanamiento() {
         <section className="tarjeta pila">
           <p className="tenue">Un programa de sesiones personalizadas con el Dr. Adam Arévalo, con un plan individual, recursos y seguimiento entre sesiones.</p>
           <p className="tenue">Las plazas son limitadas. Si te interesa, escríbenos y te contamos cómo funciona.</p>
-          {aj?.whatsapp ? <a className="boton" href={aj.whatsapp} target="_blank" rel="noopener">Quiero información</a> : <p className="mini">Pronto podrás solicitarlo desde aquí.</p>}
+          <BotonWhatsApp texto="Quiero información" url={aj?.whatsapp} />
         </section>
       )}
     </>

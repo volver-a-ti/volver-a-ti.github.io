@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { Icono } from "@/components/Icono";
 import { Ilustracion, TONO_SECCION } from "@/components/Ilustracion";
+import { Redes } from "@/components/Contacto";
 
 const SECCIONES: [string, string, string][] = [
   ["descansa", "Descansa", "Rutinas y audios para dormir mejor"], ["respira", "Respira", "Meditación y respiración"],
@@ -45,6 +46,7 @@ export default async function Inicio() {
           </div>
         ))}
       </div>
+      <Redes />
       <p className="aviso">Volver a Ti es una herramienta de bienestar y educación. No sustituye la atención médica, psicológica ni psiquiátrica, ni realiza diagnósticos.</p>
       <p className="mini" style={{ textAlign: "center" }}><Link href="/legal/privacidad">Privacidad</Link> · <Link href="/legal/terminos">Términos</Link></p>
     </main>

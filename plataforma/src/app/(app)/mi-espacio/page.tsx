@@ -3,6 +3,7 @@ import { sesion, nivelActual, hoyLocal, fechasActivas } from "@/lib/datos";
 import { constancia } from "@/lib/plan";
 import { Icono } from "@/components/Icono";
 import { Salir } from "./Salir";
+import { BotonWhatsApp, Redes } from "@/components/Contacto";
 
 export const metadata = { title: "Mi espacio" };
 export default async function MiEspacio() {
@@ -33,6 +34,12 @@ export default async function MiEspacio() {
         {links.map(([h, i, t, d]) => <Link key={h} href={h} className="item"><span className="icono-redondo"><Icono n={i} /></span><span className="crece"><strong>{t}</strong><br /><span className="mini">{d}</span></span><Icono n="flecha" t={16} /></Link>)}
         {(admin || equipo) && <Link href="/admin" className="item"><span className="icono-redondo"><Icono n="libro" /></span><span className="crece"><strong>Panel de administración</strong></span><Icono n="flecha" t={16} /></Link>}
       </nav>
+      <section className="tarjeta pila">
+        <div className="quien fila" style={{ gap: 12 }}><img className="avatar" src="/dr-adam.jpg" alt="Dr. Adam Arévalo" /><div className="crece"><p className="antetitulo">Hablemos</p><p className="mini">¿Dudas sobre la app o sobre el acompañamiento 1:1?</p></div></div>
+        <BotonWhatsApp />
+        <p className="mini">WhatsApp no es un servicio de emergencias. Si estás en peligro, llama al número de emergencias de tu país.</p>
+      </section>
+      <Redes />
       <Salir />
       <p className="mini" style={{ textAlign: "center" }}>Volver a Ti es una herramienta de bienestar y educación. No sustituye la atención médica, psicológica ni psiquiátrica.<br /><Link href="/legal/privacidad">Privacidad</Link> · <Link href="/legal/terminos">Términos</Link></p>
     </>

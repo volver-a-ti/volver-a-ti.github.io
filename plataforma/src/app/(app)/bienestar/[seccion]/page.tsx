@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contenidos, nivelActual, rango, sesion, hoyLocal } from "@/lib/datos";
 import { SECCIONES } from "@/lib/secciones";
+import { Redes } from "@/components/Contacto";
 import { ListaContenidos } from "./ListaContenidos";
 import { QuePuedoCocinar } from "./QuePuedoCocinar";
 import { Icono } from "@/components/Icono";
@@ -35,6 +36,7 @@ export default async function Seccion({ params }: { params: Promise<{ seccion: s
       <Link href="/bienestar/emociones" className="tarjeta enlace"><Icono n="estrella" /><h3>Mis emociones</h3><p className="tenue">Calendario y patrones.</p></Link>
     </div>
   );
+  if (seccion === "biblioteca") extra = <Redes titulo="Más contenido del Dr. Adam" />;
   if (seccion === "nutre") extra = <QuePuedoCocinar recetas={lista.filter((c) => c.tipo === "receta").map((c) => ({ id: c.id, titulo: c.titulo, etiquetas: c.etiquetas }))} />;
 
   return (
