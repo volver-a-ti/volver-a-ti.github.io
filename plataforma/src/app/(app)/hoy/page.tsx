@@ -6,7 +6,7 @@ import { esUrlExterna } from "@/lib/bloques";
 import { CheckinAnimo, HabitoHoy, type HabitoHoyT } from "@/components/Hoy";
 import { VozDrAdam } from "@/components/VozDrAdam";
 import { FilaContenido } from "@/components/Tarjetas";
-import { Ilustracion, TONO_SECCION, type Tono } from "@/components/Ilustracion";
+import { Ilustracion, TONO_SECCION, FOTO_CONTENIDO, type Tono } from "@/components/Ilustracion";
 import { Icono } from "@/components/Icono";
 
 export const metadata = { title: "Hoy" };
@@ -123,7 +123,7 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
           <section className="pila">
             <div className="seccion-titulo"><h2>Para este momento</h2><Link className="mini" href="/bienestar">Ver todo</Link></div>
             <div className="carrusel">
-              {carrusel.map((c) => <Cubierta key={c.id} href={`/contenido/${c.id}`} titulo={c.titulo} sub={`${TIPO[c.tipo] ?? ""}${c.duracion_min ? ` · ${c.duracion_min} min` : ""}`} clave={c.id} tono={TONO_SECCION[c.seccion]} portada={c.portada} />)}
+              {carrusel.map((c) => <Cubierta key={c.id} href={`/contenido/${c.id}`} titulo={c.titulo} sub={`${TIPO[c.tipo] ?? ""}${c.duracion_min ? ` · ${c.duracion_min} min` : ""}`} clave={c.id} tono={TONO_SECCION[c.seccion]} portada={c.portada || FOTO_CONTENIDO[c.id]} />)}
               <Cubierta href={ahora === "noche" ? "/bienestar/diario/nuevo?tipo=gratitud" : "/bienestar/diario/nuevo?tipo=intencion"} titulo={ahora === "noche" ? "Tres cosas que agradezco" : "Mi intención de hoy"} sub="Escribir · 3 min" clave={`diario-${ahora}`} tono="arena" />
             </div>
           </section>

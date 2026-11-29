@@ -61,9 +61,18 @@ export const TONO_SECCION: Record<string, Tono> = { descansa: "noche", respira: 
 export const FOTO_SECCION: Record<string, string> = {
   muevete: "/fotos/adam-muevete.jpg", biblioteca: "/fotos/adam-podcast.jpg",
   descansa: "/fotos/descansa-lampara.jpg", respira: "/fotos/respira-valle.jpg",
+  nutre: "/fotos/nutre-bowl.jpg", interior: "/fotos/interior-banco.jpg",
 };
 /** Portadas de retos (fotos de Unsplash, licencia libre). La portada subida desde el panel tiene prioridad. */
-export const FOTO_RETO: Record<string, string> = { eligiendote: "/fotos/eligiendote-horizonte.jpg", "dormir-mejor": "/fotos/dormir-ventanal.jpg" };
+export const FOTO_RETO: Record<string, string> = {
+  eligiendote: "/fotos/eligiendote-horizonte.jpg", "dormir-mejor": "/fotos/dormir-ventanal.jpg",
+  reconectar: "/fotos/reconectar-montana.jpg", autoestima: "/fotos/autoestima-mar.jpg",
+};
+/** Portadas de contenidos del contenido inicial (por su identificador fijo). La portada subida en el panel tiene prioridad. */
+export const FOTO_CONTENIDO: Record<string, string> = {
+  "016b7c01-d298-2eb2-e36b-295a05b93781": "/fotos/receta-yogur.jpg",   // Avena de la noche con fruta
+  "e8b5ec89-d14e-074a-b62b-9938c7c29c6a": "/fotos/receta-yogur.jpg",   // Yogur con fruta y semillas
+};
 
 /** Fondo de portada: foto si existe, ilustración botánica si no */
 export function Fondo({ foto, clave, tono, luna, posicion = "50% 25%" }: { foto?: string | null; clave: string; tono?: Tono; luna?: boolean; posicion?: string }) {
