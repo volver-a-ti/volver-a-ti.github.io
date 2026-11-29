@@ -72,13 +72,19 @@ export const FOTO_RETO: Record<string, string> = {
   "movimiento-consciente": "/fotos/movimiento-sol.jpg", "organizacion-emocional": "/fotos/organizacion-planner.jpg",
   "transformar-habitos": "/fotos/habitos-cafe.jpg", "escritura-reflexion": "/fotos/escritura-pluma.jpg",
   limites: "/fotos/limites-bosque.jpg", "tiempo-personal": "/fotos/tiempo-manta.jpg",
+  "despues-ruptura": "/fotos/ruptura-lluvia.jpg",
 };
 /** Portada de Hoy según el momento del día */
 export const FOTO_MOMENTO: Record<string, string> = { manana: "/fotos/respira-valle.jpg", tarde: "/fotos/eligiendote-horizonte.jpg", noche: "/fotos/descansa-lampara.jpg" };
 /** Portadas de contenidos del contenido inicial (por su identificador fijo). La portada subida en el panel tiene prioridad. */
 export const FOTO_CONTENIDO: Record<string, string> = {
-  "016b7c01-d298-2eb2-e36b-295a05b93781": "/fotos/receta-yogur.jpg",   // Avena de la noche con fruta
+  "016b7c01-d298-2eb2-e36b-295a05b93781": "/fotos/desayuno-te.jpg",    // Avena de la noche con fruta
   "e8b5ec89-d14e-074a-b62b-9938c7c29c6a": "/fotos/receta-fruta.jpg",   // Yogur con fruta y semillas
+  "0807aad4-13af-16cf-74df-58651ae79120": "/fotos/lluvia-noche.jpg",        // Lluvia suave
+  "96fe4550-3e38-0e71-695a-f4d1964a70ba": "/fotos/te-limon-libro.jpg",  // Soltar el día
+  "aa415908-72a5-feca-d8ad-02145d4cd97a": "/fotos/lectura-te-flores.jpg",   // Preguntas para conocerte
+  "7a58226b-61bf-cbe7-652c-fa59e18563f6": "/fotos/lectura-te-flores.jpg",       // Qué es el apego
+  "055efa69-fdf7-ef9c-8c9c-b7ec7df66bc7": "/fotos/receta-yogur.jpg",     // Batido verde (provisional)
 };
 
 /** Fondo de portada: foto si existe, ilustración botánica si no */
