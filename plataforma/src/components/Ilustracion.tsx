@@ -59,7 +59,7 @@ export const TONO_SECCION: Record<string, Tono> = { descansa: "noche", respira: 
 
 /** Fotografías propias del Dr. Adam por sección (si no hay, se usa la ilustración) */
 export const FOTO_SECCION: Record<string, string> = {
-  biblioteca: "/fotos/adam-podcast.jpg",
+  biblioteca: "/fotos/adam-podcast.jpg", muevete: "/fotos/muevete-yoga.jpg",
   descansa: "/fotos/descansa-lampara.jpg", respira: "/fotos/respira-valle.jpg",
   nutre: "/fotos/nutre-bowl.jpg", interior: "/fotos/interior-banco.jpg",
 };
@@ -69,6 +69,8 @@ export const FOTO_RETO: Record<string, string> = {
   reconectar: "/fotos/reconectar-montana.jpg", autoestima: "/fotos/autoestima-mar.jpg",
   "amor-propio": "/fotos/interior-banco.jpg", "alimentacion-consciente": "/fotos/nutre-bowl.jpg",
   "bienestar-integral": "/fotos/respira-valle.jpg", "desconexion-digital": "/fotos/descansa-lampara.jpg",
+  "movimiento-consciente": "/fotos/movimiento-sol.jpg", "organizacion-emocional": "/fotos/organizacion-planner.jpg",
+  "transformar-habitos": "/fotos/habitos-cafe.jpg", "escritura-reflexion": "/fotos/escritura-pluma.jpg",
 };
 /** Portada de Hoy según el momento del día */
 export const FOTO_MOMENTO: Record<string, string> = { manana: "/fotos/respira-valle.jpg", tarde: "/fotos/eligiendote-horizonte.jpg", noche: "/fotos/descansa-lampara.jpg" };
