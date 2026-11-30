@@ -34,7 +34,7 @@ export function Planes({ planes, ajustes, stripe }: { planes: P[]; ajustes: A; s
         <section className="tarjeta pila">
           <h3>Ajustes generales</h3>
           <label className="fila" style={{ flexDirection: "row", gap: 6 }}><input type="checkbox" checked={aj.acompanamiento_incluye_premium} onChange={(e) => setAj({ ...aj, acompanamiento_incluye_premium: e.target.checked })} />Las clientas 1:1 activas tienen Premium incluido</label>
-          <label>Dirección de la app de acompañamiento 1:1<input type="url" value={aj.acompanamiento_url} onChange={(e) => setAj({ ...aj, acompanamiento_url: e.target.value })} /></label>
+          <label>Dirección de la app del Método Volver a Ti (1:1)<input type="url" value={aj.acompanamiento_url} onChange={(e) => setAj({ ...aj, acompanamiento_url: e.target.value })} /></label>
           <label>Aviso médico<textarea style={{ minHeight: 60 }} value={aj.aviso_medico} onChange={(e) => setAj({ ...aj, aviso_medico: e.target.value })} /></label>
           <label>Texto de apoyo en crisis<textarea style={{ minHeight: 80 }} value={aj.crisis_texto} onChange={(e) => setAj({ ...aj, crisis_texto: e.target.value })} /></label>
           <label>Líneas de ayuda (una por línea: País | Nombre del servicio | Teléfono). Verifica cada número antes de publicarlo.

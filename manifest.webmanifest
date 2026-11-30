@@ -1,7 +1,7 @@
 {
-  "name": "Volver a Ti",
-  "short_name": "Volver a Ti",
-  "description": "Tu espacio con el Dr. Adam Arévalo",
+  "name": "Método Volver a Ti",
+  "short_name": "Método",
+  "description": "Tu acompañamiento privado con el Dr. Adam Arévalo",
   "lang": "es",
   "start_url": "/",
   "scope": "/",

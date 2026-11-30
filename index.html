@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0807">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Volver a Ti">
+<meta name="apple-mobile-web-app-title" content="Método Volver a Ti">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="robots" content="noindex">
-<title>Volver a Ti</title>
+<title>Método Volver a Ti · Dr. Adam Arévalo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0807'/%3E%3Ctext x='32' y='44' font-family='Georgia' font-size='34' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
@@ -38,6 +38,7 @@ button,input,select,textarea{font:inherit}
 .top::after{content:"";position:absolute;left:-12%;right:-12%;bottom:-1px;height:30px;background:var(--paper);border-radius:50% 50% 0 0/100% 100% 0 0}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1;min-height:34px}
 .logo{font-family:var(--display);font-weight:500;font-size:clamp(2.6rem,11.5vw,3.9rem);letter-spacing:.12em;text-align:center;line-height:1;margin-top:10px;position:relative;z-index:1}
+.logo .pre{display:block;font-family:var(--body);font-size:.62rem;letter-spacing:.42em;color:var(--brown-light);margin-bottom:12px;text-transform:uppercase;padding-left:.42em}
 .logo small{display:block;font-family:var(--body);font-size:.66rem;letter-spacing:.26em;color:var(--brown-light);margin-top:10px;text-transform:uppercase}
 .hello{text-align:center;color:rgba(255,255,255,.82);margin-top:12px;font-size:.95rem;position:relative;z-index:1}
 .ghost{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 12px;font-size:.78rem;cursor:pointer}
@@ -138,7 +139,7 @@ dialog .card{border:0}
 .guia .ico svg{width:16px;height:16px;stroke:#0A84FF;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .guia .aviso{background:var(--wine-light);border-radius:12px;padding:10px 12px;font-size:.85rem;color:var(--wine-deep)}
 .btnInstLogin{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;background:var(--black);color:#fff;border:0;border-radius:14px;padding:12px;font-weight:600;cursor:pointer}
-.top.mini{padding-bottom:34px}.top.mini .logo{font-size:clamp(1.7rem,7.5vw,2.5rem);margin-top:2px}.top.mini .logo small{margin-top:9px}.top.mini .hello{margin-top:6px;font-size:.9rem}
+.top.mini{padding-bottom:34px}.top.mini .logo{font-size:clamp(1.7rem,7.5vw,2.5rem);margin-top:2px}.top.mini .logo .pre{margin-bottom:7px;font-size:.56rem}.top.mini .logo small{margin-top:9px}.top.mini .hello{margin-top:6px;font-size:.9rem}
 details.mas summary{cursor:pointer;color:var(--wine);font-weight:600;font-size:.82rem;list-style:none}details.mas summary::-webkit-details-marker{display:none}
 details.mas summary::after{content:" ▾"}details.mas[open] summary::after{content:" ▴"}details.mas p{margin-top:6px}
 .inst{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:.82rem;color:var(--brown)}
@@ -177,7 +178,7 @@ details.mas summary::after{content:" ▾"}details.mas[open] summary::after{conte
 </style>
 </head>
 <body>
-<div id="root"><div class="splash"><h1 class="logo">VOLVER A TI<small>con Dr. Adam Arévalo</small></h1><div class="linea"></div></div></div>
+<div id="root"><div class="splash"><h1 class="logo"><span class="pre">Método</span>VOLVER A TI<small>con Dr. Adam Arévalo</small></h1><div class="linea"></div></div></div>
 <div id="player" class="player hidden" role="region" aria-label="Reproductor"><div class="row"><span style="font-size:1.1rem">♪</span><b class="grow" id="plTit"></b><button class="link small" id="plCerrar" style="color:#fff" aria-label="Cerrar reproductor">✕</button></div><audio id="plAudio" controls playsinline></audio></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
@@ -220,8 +221,8 @@ function ofrecerAviso(c, texto) {
     if (!tel) { sb.from("perfiles").update({ telefono: t }).eq("id", c.id).then(() => {}); c.telefono = t; } cerrar(); };
 }
 const primerNombre = c => ((c.nombre || "").trim().split(" ")[0] || "");
-const avisoNuevo = c => `Hola, ${primerNombre(c)}. Te he dejado algo nuevo en tu espacio de Volver a Ti:\n${APP_URL}`;
-const avisoSesion = (c, s) => `Hola, ${primerNombre(c)}. Te recuerdo nuestra sesión del ${fFecha(s.fecha)} a las ${fHora(s.fecha)}.${s.enlace ? "\nEnlace: " + s.enlace : ""}\nLo tienes también en tu espacio de Volver a Ti: ${APP_URL}`;
+const avisoNuevo = c => `Hola, ${primerNombre(c)}. Te he dejado algo nuevo en tu espacio del Método Volver a Ti:\n${APP_URL}`;
+const avisoSesion = (c, s) => `Hola, ${primerNombre(c)}. Te recuerdo nuestra sesión del ${fFecha(s.fecha)} a las ${fHora(s.fecha)}.${s.enlace ? "\nEnlace: " + s.enlace : ""}\nLo tienes también en tu espacio del Método Volver a Ti: ${APP_URL}`;
 const fCorta = d => new Date(d).toLocaleDateString("es", { day: "numeric", month: "short" });
 const inicial = n => esc((n || "?").trim().charAt(0).toUpperCase() || "?");
 const nl = t => esc(t).replace(/\n/g, "<br>");
@@ -250,9 +251,9 @@ async function q(p) { const { data, error } = await p; if (error) { console.erro
 
 function cabecera(hello, derecha = "", izquierda = "", clase = "") {
   return `<header class="top ${clase}"><div class="topbar"><div>${izquierda}</div><div class="row" style="gap:8px">${derecha}</div></div>
-  <h1 class="logo">VOLVER A TI<small>con Dr. Adam Arévalo</small></h1>${hello ? `<p class="hello">${hello}</p>` : ""}</header>`;
+  <h1 class="logo"><span class="pre">Método</span>VOLVER A TI<small>con Dr. Adam Arévalo</small></h1>${hello ? `<p class="hello">${hello}</p>` : ""}</header>`;
 }
-const pie = () => `<div class="foot">VOLVER A TI · DR. ADAM ARÉVALO</div>`;
+const pie = () => `<div class="foot">MÉTODO VOLVER A TI · DR. ADAM ARÉVALO</div>`;
 
 /* ============ Instalar en el móvil ============ */
 let promptInstalar = null;
@@ -319,13 +320,13 @@ function guiaInstalar(plataforma) {
   const ios = `${paso(1, `Abre <b>volver-a-ti.github.io</b> en <b>Safari</b>, el navegador de la brújula azul. <span class="en">Si la abriste desde WhatsApp, toca ⋯ o la brújula → «Abrir en Safari».</span>`)}
     ${paso(2, `Toca el botón <b>Compartir</b> ${icoCompartir} <span class="en">(Share)</span>. Está abajo en el centro, o arriba a la derecha. En iPhones nuevos puede estar dentro de los tres puntos <b>⋯</b>.`)}
     ${paso(3, `Desliza la lista hacia arriba y toca <b>«Añadir a pantalla de inicio»</b> ${icoMas} <span class="en">(Add to Home Screen)</span>.`)}
-    ${paso(4, `Toca <b>«Añadir»</b> <span class="en">(Add)</span>, arriba a la derecha. Ya tienes Volver a Ti en tu pantalla, con su icono.`)}
+    ${paso(4, `Toca <b>«Añadir»</b> <span class="en">(Add)</span>, arriba a la derecha. Ya tienes el Método Volver a Ti en tu pantalla, con su icono.`)}
     <details class="mas"><summary>¿No aparece «Añadir a pantalla de inicio»?</summary><p class="small">Baja hasta el final de esa lista y toca <b>«Editar acciones»</b> <span class="en">(Edit Actions…)</span>. Busca <b>«Añadir a pantalla de inicio»</b> <span class="en">(Add to Home Screen)</span>, pulsa el <b>+</b> verde y luego <b>«OK»</b> <span class="en">(Done)</span>. Vuelve al paso 3.</p></details>`;
   const and = `${paso(1, `Abre <b>volver-a-ti.github.io</b> en <b>Chrome</b>. <span class="en">Si la abriste desde WhatsApp, toca ⋮ → «Abrir en Chrome».</span>`)}
     ${paso(2, `Toca los tres puntos ${icoPuntos}, arriba a la derecha.`)}
     ${paso(3, `Toca <b>«Instalar app»</b> o <b>«Añadir a pantalla de inicio»</b> <span class="en">(Install app / Add to Home screen)</span>.`)}
     ${paso(4, `Confirma con <b>«Instalar»</b> <span class="en">(Install)</span>. Ya la tienes en tu pantalla, con su icono.`)}`;
-  abrir(`<div class="card guia"><p class="eyebrow">Tenla en tu móvil</p><h3>Volver a Ti, como una app más</h3>
+  abrir(`<div class="card guia"><p class="eyebrow">Tenla en tu móvil</p><h3>Tu Método, como una app más</h3>
     <div class="chips"><button class="tab" data-gpl="iphone" aria-selected="${pl === "iphone"}">iPhone</button><button class="tab" data-gpl="android" aria-selected="${pl === "android"}">Android</button></div>
     ${app}${pl === "android" ? and : ios}
     <p class="small">Después, ábrela siempre desde ese icono: se verá a pantalla completa, sin barras del navegador.</p>
@@ -536,7 +537,7 @@ function waAdamLink(texto) {
 function emergencia() {
   const plazo = (S.ajustes.plazo_respuesta || "").trim();
   const nombre = (S.perfil.nombre || "").trim();
-  const waTxt = m => `Volver a Ti\nHola, Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
+  const waTxt = m => `Método Volver a Ti\nHola, Dr. Adam, soy ${nombre || "yo"}. Siento la necesidad de hablar contigo.${m ? "\n\n" + m : ""}`;
   abrir(`<div class="card"><p class="eyebrow">Necesito hablar</p><h3>Escríbele al Dr. Adam</h3>
   <p class="small">Esto le deja un mensaje. No es una conversación en directo: el Dr. Adam lo leerá y te responderá personalmente.</p>
   ${plazo ? `<div class="quien"><span>◷</span><span><b>Cuándo responde:</b> ${esc(plazo)}</span></div>` : ""}
@@ -1090,7 +1091,7 @@ function aPanel() {
     const mb = S.ajustes.bienvenida_material && (AD.mat || []).find(m => m.id === S.ajustes.bienvenida_material); let env = false;
     if (mb) { try { await enviarMaterial(mb, [id]); env = true; } catch (_) {} }
     avisarPush([id], "Tu espacio ya está listo"); toast(env ? "Espacio abierto y bienvenida enviada" : "Espacio abierto"); S.sel = id; await cargarAdam(); aPanel();
-    ofrecerAviso(c, `Hola, ${primerNombre(c)}. Tu espacio en Volver a Ti ya está listo. Puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
+    ofrecerAviso(c, `Hola, ${primerNombre(c)}. Tu espacio en el Método Volver a Ti ya está listo. Puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
   am.querySelectorAll("[data-elim]").forEach(b => b.onclick = () => eliminarPersona(AD.clientas.find(x => x.id === b.dataset.elim)));
   $("#copiar").onclick = () => { const u = location.origin + location.pathname + "?nueva"; navigator.clipboard?.writeText(u).then(() => toast("Enlace copiado"), () => prompt("Copia este enlace", u)); };
   if (S.sel) aDetalle();
@@ -1127,7 +1128,7 @@ async function aDetalle() {
     <form id="fNp" class="stack"><input name="p" minlength="8" required autocomplete="off" value="${genPass()}"><button class="btn">Guardar contraseña</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
     $("#fNp").onsubmit = async e => { e.preventDefault(); const np = e.target.p.value.trim(); if (np.length < 8) return toast("Mínimo 8 caracteres");
       const { error } = await sb.rpc("admin_cambiar_pass", { uid: c.id, nueva: np }); if (error) { console.error(error); return toast("No se pudo cambiar la contraseña"); }
-      cerrar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Ya puedes volver a entrar en Volver a Ti.\nTu correo: ${c.email || ""}\nTu contraseña nueva: ${np}\n${APP_URL}\nCuando entres, puedes cambiarla en «Mi cuenta».`); };
+      cerrar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Ya puedes volver a entrar en el Método Volver a Ti.\nTu correo: ${c.email || ""}\nTu contraseña nueva: ${np}\n${APP_URL}\nCuando entres, puedes cambiarla en «Mi cuenta».`); };
   };
   $("#eliminarP").onclick = () => eliminarPersona(c);
   $("#irSeg").onclick = () => { S.atab = "seguimiento"; aDetalle(); };
@@ -1272,7 +1273,7 @@ function enlazarDetalle(dt, c) {
   form("fSes", async f => { const base = new Date(f.f.value), rep = f.rep.value, n = rep === "0" ? 1 : Math.min(12, Math.max(2, +f.n.value || 4));
     const filas = [...Array(n)].map((_, i) => { const d = new Date(base); if (rep === "m") d.setMonth(d.getMonth() + i); else d.setDate(d.getDate() + i * +rep); return { clienta_id: c.id, fecha: d.toISOString(), lugar: f.l.value.trim(), enlace: f.u.value.trim() }; });
     await q(sb.from("sesiones").insert(filas)); avisarPush([c.id], n === 1 ? "Tienes una sesión nueva en tu agenda" : "Tienes nuevas sesiones en tu agenda");
-    ofrecerAviso(c, n === 1 ? avisoSesion(c, filas[0]) : `Hola, ${primerNombre(c)}. Te comparto nuestras próximas sesiones:\n${filas.map(s => `• ${fFecha(s.fecha)} a las ${fHora(s.fecha)}`).join("\n")}${filas[0].enlace ? "\nEnlace: " + filas[0].enlace : ""}\nLas tienes también en Volver a Ti: ${APP_URL}`); });
+    ofrecerAviso(c, n === 1 ? avisoSesion(c, filas[0]) : `Hola, ${primerNombre(c)}. Te comparto nuestras próximas sesiones:\n${filas.map(s => `• ${fFecha(s.fecha)} a las ${fHora(s.fecha)}`).join("\n")}${filas[0].enlace ? "\nEnlace: " + filas[0].enlace : ""}\nLas tienes también en el Método Volver a Ti: ${APP_URL}`); });
   on("[data-sesav]", el => { const s = DC.ses.find(x => x.id === el.dataset.sesav); ofrecerAviso(c, avisoSesion(c, s)); });
   on("[data-sesest]", el => q(sb.from("sesiones").update({ estado: el.value }).eq("id", el.dataset.sesest)).then(() => toast("Actualizado")));
   on("[data-sesguar]", async el => { const id = el.dataset.sesguar; await q(sb.from("sesiones").update({ comentario: $(`[data-sescom="${id}"]`, dt).value.trim(), tarea: $(`[data-sestar="${id}"]`, dt).value.trim() }).eq("id", id)); toast("Comentario guardado"); });
@@ -1308,7 +1309,7 @@ function enlazarDetalle(dt, c) {
     rp.disabled = true; await Promise.all(l.map((p, i) => q(sb.from("practicas").update({ desde: sumarDias(hoy(), i) }).eq("id", p.id)))); toast("Listo: una práctica cada día"); await recargar(); };
   on("[data-respnota]", el => { const n = DC.notas.find(x => x.id === el.dataset.respnota);
     abrir(`<div class="card"><h3>Responder a ${esc(primerNombre(c) || "ella")}</h3><p class="small">Lo verá debajo de su nota, en su Diario.</p><form id="fRn" class="stack"><textarea name="t" required>${esc(n.respuesta || "")}</textarea><button class="btn">Enviar respuesta</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
-    $("#fRn").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("responder_nota", { nid: n.id, txt: e.target.t.value.trim() })); cerrar(); toast("Respuesta enviada"); avisarPush([c.id], "El Dr. Adam respondió a tu nota"); await recargar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Te respondí en tu diario de Volver a Ti:\n${APP_URL}`); }; });
+    $("#fRn").onsubmit = async e => { e.preventDefault(); await q(sb.rpc("responder_nota", { nid: n.id, txt: e.target.t.value.trim() })); cerrar(); toast("Respuesta enviada"); avisarPush([c.id], "El Dr. Adam respondió a tu nota"); await recargar(); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Te respondí en tu diario del Método Volver a Ti:\n${APP_URL}`); }; });
   on("[data-vozadm]", el => reproducirVoz(DC.notas.find(x => x.id === el.dataset.vozadm), $("#vz-" + el.dataset.vozadm, dt)));
   on("[data-prtog]", async el => { await q(sb.from("practicas").update({ activa: el.dataset.on !== "true" }).eq("id", el.dataset.prtog)); await recargar(); });
   form("fRec", async f => { await q(sb.from("recordatorios").insert({ clienta_id: c.id, texto: f.t.value.trim(), fecha: iso(f.f.value) })); avisarPush([c.id], "Tienes un recordatorio nuevo"); });
@@ -1454,7 +1455,7 @@ function enlazarSeguimiento(dt, c) {
       if (nuevo) { avisarPush([c.id], "El Dr. Adam dejó en tu espacio lo que acordasteis"); }
       await recargar();
       if (nuevo) { const px = proxima_id && DC.ses.find(s => s.id === proxima_id);
-        ofrecerAviso(c, `Hola, ${primerNombre(c)}. Te dejé en Volver a Ti lo que acordamos hoy${d.pr ? " y tu práctica" : ""}.${px ? `\nNuestra próxima sesión: ${fFecha(px.fecha)} a las ${fHora(px.fecha)}.` : ""}\n${APP_URL}`); }
+        ofrecerAviso(c, `Hola, ${primerNombre(c)}. Te dejé en el Método Volver a Ti lo que acordamos hoy${d.pr ? " y tu práctica" : ""}.${px ? `\nNuestra próxima sesión: ${fFecha(px.fecha)} a las ${fHora(px.fecha)}.` : ""}\n${APP_URL}`); }
     } catch (_) { b.disabled = false; b.textContent = d.editando ? "Guardar cambios" : "Publicar"; }
   };
   dt.querySelectorAll("[data-edseg]").forEach(b => b.onclick = () => { S.segBorr = { ...borradorDesde(DC.seg.find(x => x.id === b.dataset.edseg)), _c: c.id }; guardarBorrador(c, S.segBorr); aDetalle(); window.scrollTo({ top: 0, behavior: "smooth" }); });
