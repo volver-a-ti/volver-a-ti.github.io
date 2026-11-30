@@ -14,7 +14,7 @@ export default async function Metodo() {
     <main className="app" style={{ paddingBottom: 48 }}>
       <header className="cabecera"><Link href={user ? "/hoy" : "/"} style={{ textDecoration: "none" }}><Marca /></Link>{!user && <Link className="boton linea s" href="/entrar">Entrar</Link>}</header>
       <header className="portada con-foto metodo aparece" style={{ minHeight: 420 }}>
-        <Fondo foto="/fotos/escritura-pluma.jpg" clave="metodo" posicion="60% 50%" />
+        <Fondo foto="/fotos/tiempo-manta.jpg" clave="metodo" posicion="50% 50%" />
         <p className="antetitulo">Acompañamiento privado</p>
         <h1>Método <em>Volver a Ti</em></h1>
         <p>Sesiones personalizadas con el Dr. Adam Arévalo, un plan hecho para ti y seguimiento entre sesiones.</p>

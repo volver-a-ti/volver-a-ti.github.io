@@ -20,7 +20,7 @@ export default async function Inicio() {
   return (
     <main className="app" style={{ paddingBottom: 48 }}>
       <header className="portada-hoy con-foto" style={{ paddingBottom: 64 }}>
-        <Fondo foto="/fotos/respira-valle.jpg" clave="bienvenida" posicion="50% 50%" />
+        <Fondo foto="/fotos/reconectar-montana.jpg" clave="bienvenida" posicion="50% 60%" />
         <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
           <span className="marca" style={{ color: "#fff" }}><Loto t={24} />VOLVER A TI</span>
           <Link className="boton claro s" href="/entrar">Entrar</Link>
@@ -46,14 +46,14 @@ export default async function Inicio() {
 
       <div className="rejilla">
         {SECCIONES.map(([k, t, d]) => (
-          <div key={k} className="cubierta media">
+          <Link key={k} href={k === "respira" ? "/probar" : "/registro"} className="cubierta media" aria-label={`${t}: ${d}`}>
             <Fondo foto={FOTO_SECCION[k] ?? (k === "retos" ? "/fotos/eligiendote-horizonte.jpg" : undefined)} clave={`seccion-${k}`} tono={TONO_SECCION[k]} luna={k === "descansa"} />
-            <span className="t">{t}</span><span className="mini">{d}</span>
-          </div>
+            <span className="t">{t}</span><span className="mini">{k === "respira" ? "Pruébalo ahora, sin registro" : d}</span>
+          </Link>
         ))}
       </div>
       <section className="portada con-foto metodo aparece">
-        <Fondo foto="/fotos/escritura-pluma.jpg" clave="metodo" posicion="60% 50%" />
+        <Fondo foto="/fotos/tiempo-manta.jpg" clave="metodo" posicion="50% 50%" />
         <p className="antetitulo">Para ir más hondo</p>
         <h2>Método <em>Volver a Ti</em></h2>
         <p>El acompañamiento privado del Dr. Adam Arévalo: sesiones personalizadas, un plan hecho para ti y seguimiento entre sesiones.</p>
