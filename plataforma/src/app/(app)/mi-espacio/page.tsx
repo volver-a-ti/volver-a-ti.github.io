@@ -24,7 +24,7 @@ export default async function MiEspacio() {
       ["/mi-espacio/habitos", "check", "Mis hábitos", "Elige y personaliza tus hábitos"],
     ]],
     ["Contigo", [
-      ["/mi-espacio/acompanamiento", "corazon", "Mi proceso Volver a Ti", "Acompañamiento 1:1 con el Dr. Adam"],
+      ["/mi-espacio/acompanamiento", "corazon", "Método Volver a Ti", "Acompañamiento privado con el Dr. Adam"],
       ["/comunidad", "comunidad", "Círculo Volver a Ti", "La comunidad, muy pronto"],
     ]],
     ["Mi cuenta", [
@@ -59,7 +59,7 @@ export default async function MiEspacio() {
       ))}
       {(admin || equipo) && <Link href="/admin" className="tarjeta suave enlace fila"><span className="icono-redondo"><Icono n="libro" /></span><span className="crece"><strong>Panel de administración</strong></span><Icono n="flecha" t={16} /></Link>}
       <section className="tarjeta pila">
-        <div className="quien fila" style={{ gap: 12 }}><img className="avatar" src="/dr-adam.jpg" alt="Dr. Adam Arévalo" /><div className="crece"><p className="antetitulo">Hablemos</p><p className="mini">¿Dudas sobre la app o sobre el acompañamiento 1:1?</p></div></div>
+        <div className="quien fila" style={{ gap: 12 }}><img className="avatar" src="/dr-adam.jpg" alt="Dr. Adam Arévalo" /><div className="crece"><p className="antetitulo">Hablemos</p><p className="mini">¿Dudas sobre la app o sobre el Método Volver a Ti?</p></div></div>
         <BotonWhatsApp />
         <p className="mini">WhatsApp no es un servicio de emergencias. Si estás en peligro, llama al número de emergencias de tu país.</p>
       </section>

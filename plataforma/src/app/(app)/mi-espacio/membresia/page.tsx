@@ -60,8 +60,8 @@ export default async function Membresia({ searchParams }: { searchParams: Promis
         </table>
       </section>
       <section className="tarjeta">
-        <p className="antetitulo">Acompañamiento 1:1</p>
-        <h3>Mi proceso Volver a Ti</h3>
+        <p className="antetitulo">Acompañamiento privado</p>
+        <h3>Método Volver a Ti</h3>
         <p className="tenue">Sesiones personalizadas con el Dr. Adam Arévalo.</p>
         <Link className="boton linea" href="/mi-espacio/acompanamiento">Saber más</Link>
       </section>

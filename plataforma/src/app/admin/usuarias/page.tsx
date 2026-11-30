@@ -20,7 +20,7 @@ export default async function Usuarias({ searchParams }: { searchParams: Promise
         ))}</tbody>
       </table>
       <div className="fila">{Number(p) > 0 && <a className="boton sutil s" href={`?q=${encodeURIComponent(q)}&p=${Number(p) - 1}`}>Anterior</a>}{(data as unknown[]).length === 50 && <a className="boton sutil s" href={`?q=${encodeURIComponent(q)}&p=${Number(p) + 1}`}>Siguiente</a>}</div>
-      <p className="mini">Las clientas del acompañamiento 1:1 se gestionan en su panel de siempre (app 1:1).</p>
+      <p className="mini">Las clientas del acompañamiento 1:1 se gestionan en su panel de siempre (app del Método Volver a Ti).</p>
     </>
   );
 }
