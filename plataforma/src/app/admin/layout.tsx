@@ -10,7 +10,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   if (!editora) redirect("/hoy");
   const enlaces: [string, string, boolean][] = [
     ["/admin", "Resumen", !!admin], ["/admin/retos", "Retos", true], ["/admin/contenidos", "Contenidos", true], ["/admin/mensajes", "Mensajes del día", true],
-    ["/admin/solicitudes", "Solicitudes del Método", !!admin], ["/admin/encuentros", "Encuentros en vivo", !!admin], ["/admin/usuarias", "Usuarias", !!admin], ["/admin/planes", "Planes y ajustes", !!admin], ["/admin/auditoria", "Registro de acciones", !!admin],
+    ["/admin/encuentros", "Encuentros en vivo", !!admin], ["/admin/usuarias", "Usuarias", !!admin], ["/admin/planes", "Planes y ajustes", !!admin], ["/admin/auditoria", "Registro de acciones", !!admin],
   ];
   return (
     <div className="panel">

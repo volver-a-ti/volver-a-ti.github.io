@@ -220,21 +220,14 @@ await a.click("button:has-text('Guardar')"); await a.waitForURL(/admin\/contenid
 comprobar(sql(`select count(*) from contenidos where titulo='Meditación de prueba ${u}'`) === "1", "admin crea un contenido sin programar");
 
 console.log("7b) Método y encuentros en vivo");
-// Solicitud de entrevista sin cuenta
+// El Método lleva directo a la agenda del Dr. Adam (sin formulario)
 const ctxV = await navegador.newContext({ viewport: { width: 390, height: 844 }, locale: "es-ES" });
 const v = await ctxV.newPage(); v.on("pageerror", (e) => errores.push(e.message));
-await v.goto(`${APP}/`); await v.click("a[href='/metodo']"); await v.waitForURL("**/metodo");
-await v.fill("input[name=nombre]", `Visitante ${u}`); await v.fill("input[name=contacto]", "+34 600 111 222");
-await v.fill("textarea[name=motivo]", "Quiero trabajar mi autoestima.");
-await v.click("button:has-text('Enviar solicitud')"); await v.getByText("Solicitud recibida").waitFor();
-comprobar(sql(`select estado from solicitudes_metodo where nombre='Visitante ${u}'`) === "nueva", "sin cuenta se puede solicitar entrevista del Método");
-await v.screenshot({ path: `${CAP}16-metodo-solicitud.png`, fullPage: true });
+await v.goto(`${APP}/`);
+comprobar(await v.locator("a:has-text('Agendar una sesión')").getAttribute("href") === "https://dradamarevalo.com/cita-seguimiento/", "la portada enlaza a la agenda del Dr. Adam");
+await v.goto(`${APP}/metodo`);
+comprobar(!v.url().includes("/entrar") && await v.locator("a:has-text('Agendar una sesión')").isVisible(), "la página del Método abre sin cuenta y lleva a la agenda");
 await ctxV.close();
-await a.goto(`${APP}/admin/solicitudes`); await a.waitForLoadState("networkidle");
-comprobar(await a.getByText(`Visitante ${u}`).isVisible(), "admin ve la solicitud");
-await a.locator("section", { hasText: `Visitante ${u}` }).locator("select").selectOption("contactada");
-await a.waitForTimeout(800);
-comprobar(sql(`select estado from solicitudes_metodo where nombre='Visitante ${u}'`) === "contactada", "admin cambia el estado de la solicitud");
 // Encuentro en vivo: lo programa admin; Gratis ve la invitación, Premium el enlace
 await a.goto(`${APP}/admin/encuentros`); await a.waitForLoadState("networkidle");
 const manana = new Date(Date.now() + 864e5); const local = new Date(manana.getTime() - manana.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
