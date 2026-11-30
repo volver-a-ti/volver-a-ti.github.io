@@ -17,7 +17,7 @@ export default async function Acompanamiento() {
   return (
     <>
       <Link href="/mi-espacio" className="mini">← Mi espacio</Link>
-      <header className="portada con-foto aparece" style={{ minHeight: 480 }}><Fondo foto="/fotos/adam-consulta.jpg" clave="acompanamiento" posicion="50% 22%" /><p className="antetitulo">Acompañamiento privado · Dr. Adam Arévalo</p><h1>Método <em>Volver a Ti</em></h1></header>
+      <header className="portada con-foto aparece" style={{ minHeight: 480 }}><Fondo foto="/fotos/escritura-pluma.jpg" clave="acompanamiento" posicion="60% 50%" /><p className="antetitulo">Acompañamiento privado · Dr. Adam Arévalo</p><h1>Método <em>Volver a Ti</em></h1></header>
       {activa ? (
         <section className="tarjeta destacada pila">
           <p>Tu espacio privado con el Dr. Adam: tus sesiones, tu ruta, tus prácticas y vuestros mensajes.</p>
