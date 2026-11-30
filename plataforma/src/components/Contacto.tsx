@@ -17,7 +17,7 @@ export function Redes({ titulo = "Sigue al Dr. Adam" }: { titulo?: string }) {
       <p className="antetitulo">{titulo}</p>
       {REDES.map((r) => (
         <a key={r.nombre} className="item" href={r.url} target="_blank" rel="noopener">
-          <span className="icono-redondo"><Icono n={r.nombre === "YouTube" ? "play" : r.nombre === "Instagram" ? "sol" : "comunidad"} /></span>
+          <span className="icono-redondo"><Icono n={r.nombre === "YouTube" ? "play" : r.nombre === "Instagram" ? "instagram" : "facebook"} /></span>
           <span className="crece"><strong>{r.nombre}</strong><br /><span className="mini">{r.usuario}</span></span>
           <Icono n="flecha" t={16} />
         </a>

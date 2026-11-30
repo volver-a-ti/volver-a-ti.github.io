@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabaseNavegador } from "@/lib/supabase/client";
 import { registrar } from "@/lib/eventos";
@@ -58,7 +59,7 @@ export function Respiracion({ patron, ciclos: ciclosBase, minutos, final }: { pa
       </div>
       <p className="mini">{activo ? `Ciclo ${ciclo} de ${ciclos} · quedan unos ${mmss(Math.max(0, total - (ciclo - 1) * seg))}` : `Duración: ${mmss(total)} · ${ciclos} ciclos de ${[patron.inhala, patron.sostiene, patron.exhala, patron.pausa].filter(Boolean).join("-")} segundos`}</p>
       <button className="boton" onClick={() => { setActivo(!activo); setPaso(0); setCiclo(1); }}>{activo ? "Detener" : "Empezar"}</button>
-      {terminado && final && (
+      {terminado && final && typeof document !== "undefined" && createPortal(
         <div className="celebracion" role="dialog" aria-modal="true" aria-labelledby="t-final">
           <div className="pila" style={{ alignItems: "center", gap: 14, maxWidth: 360 }}>
             <div className="anillo"><Icono n="loto" t={44} /></div>
@@ -69,7 +70,7 @@ export function Respiracion({ patron, ciclos: ciclosBase, minutos, final }: { pa
             <a className="boton claro" href={final.href}>{final.boton}</a>
             {final.secundario && <a className="mini" style={{ color: "rgba(255,255,255,.8)" }} href={final.secundario.href}>{final.secundario.texto}</a>}
           </div>
-        </div>
+        </div>, document.body
       )}
     </section>
   );

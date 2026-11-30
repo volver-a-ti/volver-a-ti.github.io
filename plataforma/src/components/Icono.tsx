@@ -1,5 +1,7 @@
 // Iconos de trazo fino propios (sin dependencias). Siguen el color del texto.
 const P: Record<string, string> = {
+  instagram: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.2-1.8h.01",
+  facebook: "M14.5 21v-7.5H17l.5-3h-3V8.6c0-.9.4-1.6 1.6-1.6h1.6V4.3c-.4-.1-1.4-.2-2.5-.2-2.4 0-3.7 1.4-3.7 3.9v2.5H9v3h2.5V21",
   loto: "M12 20c-4-1-7-4-7-8 2 0 4 1 5 2-1-3 0-6 2-9 2 3 3 6 2 9 1-1 3-2 5-2 0 4-3 7-7 8Z",
   hoy: "M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z",
   trofeo: "M8 4h8v4a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4m8-4h3a3 3 0 0 1-3 4M12 12v4m-4 4h8m-6-4h4",
