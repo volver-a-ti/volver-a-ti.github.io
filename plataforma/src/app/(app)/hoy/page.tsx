@@ -78,6 +78,15 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
     : meditacion ? { href: `/contenido/${meditacion.id}`, ante: `Para este momento · ${meditacion.duracion_min ?? 5} min`, titulo: meditacion.titulo, sub: porque ?? TIPO[meditacion.tipo] ?? "", progreso: null }
     : null;
 
+  // Próximo encuentro en vivo (Premium): se muestra desde 3 semanas antes hasta que termina
+  const { data: enc } = await sb.from("encuentros").select("id,titulo,fecha,duracion_min")
+    .gt("fecha", new Date(Date.now() - 4 * 3600e3).toISOString()).lt("fecha", new Date(Date.now() + 21 * 864e5).toISOString())
+    .order("fecha").limit(1).maybeSingle();
+  const encuentro = enc && Date.parse(enc.fecha) + enc.duracion_min * 60e3 > Date.now() ? enc : null;
+  const enlaceEnc = encuentro && nivel >= 2 ? ((await sb.from("encuentro_enlaces").select("enlace").eq("encuentro_id", encuentro.id).maybeSingle()).data?.enlace ?? null) : null;
+  let fechaEnc = "";
+  if (encuentro) { try { fechaEnc = new Date(encuentro.fecha).toLocaleString("es", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: tz || "UTC" }); } catch { fechaEnc = new Date(encuentro.fecha).toUTCString(); } }
+
   let audio: string | null = null;
   if (mensaje.data?.audio) audio = esUrlExterna(mensaje.data.audio) ? mensaje.data.audio : (await sb.storage.from("contenido").createSignedUrl(mensaje.data.audio, 3600)).data?.signedUrl ?? null;
 
@@ -112,6 +121,17 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
             <div className="fila entre"><span className="tenue">{paso.sub}</span><span className="boton claro s">Empezar <Icono n="flecha" t={14} /></span></div>
             {paso.progreso !== null && <div className="barra-progreso"><span style={{ width: `${paso.progreso * 100}%` }} /></div>}
           </Link>
+        )}
+
+        {encuentro && (
+          <section className="tarjeta sugerencia pila aparece" style={{ gap: 8 }}>
+            <p className="antetitulo">En vivo con el Dr. Adam{nivel < 2 ? " · Premium" : ""}</p>
+            <h3>{encuentro.titulo}</h3>
+            <p className="tenue">{fechaEnc.charAt(0).toUpperCase() + fechaEnc.slice(1)}</p>
+            {nivel >= 2
+              ? (enlaceEnc ? <a className="boton s" style={{ alignSelf: "flex-start" }} href={enlaceEnc} target="_blank" rel="noopener">Entrar al encuentro</a> : <p className="mini">El enlace para entrar aparecerá aquí antes de empezar.</p>)
+              : <Link className="boton linea s" style={{ alignSelf: "flex-start" }} href="/mi-espacio/membresia">Unirme con Premium</Link>}
+          </section>
         )}
 
         {hs.length > 0 && (

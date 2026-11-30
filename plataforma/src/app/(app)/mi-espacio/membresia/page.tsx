@@ -6,7 +6,7 @@ export const metadata = { title: "Membresía" };
 const COMPARA: [string, string, string, string][] = [
   ["Hoy, hábitos y diario privado", "✓", "✓", "✓"], ["Lo que necesito hoy", "✓", "✓", "✓"], ["Retos introductorios", "✓", "✓", "✓"],
   ["Eligiéndote y retos Plus", "Día 1", "✓", "✓"], ["Meditaciones y recetas", "Algunas", "Todas", "Todas"], ["Rutinas de ejercicio", "Algunas", "Todas", "Todas"],
-  ["Programas especializados", "—", "—", "✓"], ["Masterclasses y encuentros", "—", "—", "✓"],
+  ["Programas especializados", "—", "—", "✓"], ["Encuentro en vivo mensual con el Dr. Adam", "—", "—", "✓"],
 ];
 const dinero = (c: number | null, m = "usd") => (c === null ? null : `$${(c / 100).toFixed(2)} ${m.toUpperCase()}`);
 

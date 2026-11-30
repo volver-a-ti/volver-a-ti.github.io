@@ -4,7 +4,7 @@ import { supabaseNavegador } from "./supabase/client";
 // Analítica propia y respetuosa: SOLO nombres de acciones y datos no sensibles.
 // Nunca enviar: textos del diario, emociones, sueño, respuestas, salud, títulos de contenidos íntimos.
 const PERMITIDOS = new Set([
-  "abrir_app", "bienvenida_completa", "checkin", "habito_registrado", "agua_registrada", "iniciar_reto", "completar_dia_reto", "completar_reto",
+  "abrir_app", "metodo_solicitud", "bienvenida_completa", "checkin", "habito_registrado", "agua_registrada", "iniciar_reto", "completar_dia_reto", "completar_reto",
   "abrir_contenido", "completar_contenido", "diario_guardado", "sueno_registrado", "necesito_hoy", "ver_planes", "iniciar_pago", "compartir_logro", "comunidad_aviso",
 ]);
 
