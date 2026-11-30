@@ -12,11 +12,6 @@ export default function Bienestar() {
         <h1>Herramientas para <em>cuidarte</em></h1>
         <hr className="filete" />
       </header>
-      <Link href="/bienestar/necesito" className="tarjeta destacada enlace">
-        <p className="antetitulo">Lo que necesito hoy</p>
-        <h2>¿Qué necesitas en este momento?</h2>
-        <p className="tenue">Dinos cómo estás y te acompañamos con lo más adecuado.</p>
-      </Link>
       <div className="rejilla">
         {Object.entries(SECCIONES).map(([k, s]) => (
           <Link key={k} href={`/bienestar/${k}`} className="cubierta media">

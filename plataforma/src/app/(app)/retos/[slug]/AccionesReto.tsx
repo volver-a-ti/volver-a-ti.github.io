@@ -12,7 +12,7 @@ type Props = {
   inscripcion: { id: string; inicio: string; estado: string; edicion_id: string | null } | null;
   ediciones: { id: string; nombre: string; inicio: string; cupo: number | null }[];
 };
-const dinero = (c: number) => new Intl.NumberFormat("es", { style: "currency", currency: "USD" }).format(c / 100);
+const dinero = (c: number) => `$${(c / 100).toFixed(2)} USD`;
 
 export function AccionesReto({ reto, puede, completado, inscripcion, ediciones, hechos, total }: Props) {
   const sb = supabaseNavegador();

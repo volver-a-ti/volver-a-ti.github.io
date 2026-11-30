@@ -28,7 +28,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--fondo); color: var(--texto); font-family: var(--cuerpo); font-weight: 300; font-size: 15.5px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+body { background: var(--fondo); color: var(--texto); font-family: var(--cuerpo); font-weight: 400; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; line-height: 1.08; text-wrap: balance; color: var(--texto); }
 h1 { font-size: 2.5rem; font-weight: 300; letter-spacing: -.005em; }
 h1 em, h2 em { font-style: italic; }
@@ -73,8 +73,8 @@ img { max-width: 100%; display: block; }
 .tarjeta.enlace { text-decoration: none; color: inherit; }
 .tarjeta.alerta { border: 1.5px solid var(--peligro); }
 .antetitulo { font-size: .66rem; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; color: var(--champan); }
-.tenue { color: var(--texto-2); font-size: .92rem; }
-.mini { font-size: .8rem; color: var(--texto-2); }
+.tenue { color: var(--texto-2); font-size: .95rem; }
+.mini { font-size: .84rem; color: var(--texto-2); }
 .cita { font-family: var(--display); font-style: italic; font-weight: 400; font-size: 1.4rem; line-height: 1.3; }
 .firma { font-family: var(--firma); font-size: 1.9rem; line-height: 1; color: var(--champan); font-weight: 400; }
 .divisor { height: 1px; background: var(--linea); border: 0; margin: 4px 0; }
@@ -100,11 +100,11 @@ img { max-width: 100%; display: block; }
 /* Formularios */
 label { display: flex; flex-direction: column; gap: 6px; font-size: .82rem; font-weight: 400; color: var(--texto-2); }
 input[type=text], input[type=email], input[type=password], input[type=number], input[type=time], input[type=date], input[type=url], input[type=search], input[type=datetime-local], select, textarea {
-  width: 100%; padding: 13px 15px; border-radius: var(--radio-s); border: 1px solid var(--linea); background: var(--superficie); font-size: 1rem; font-weight: 300; }
+  width: 100%; padding: 13px 15px; border-radius: var(--radio-s); border: 1px solid var(--linea); background: var(--superficie); font-size: 1rem; font-weight: 400; }
 textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--salvia); box-shadow: 0 0 0 3px var(--acento-suave); }
 .opciones { display: flex; flex-wrap: wrap; gap: 8px; }
-.opcion { border: 1px solid var(--linea); background: var(--superficie); border-radius: 999px; padding: 10px 16px; cursor: pointer; font-size: .9rem; font-weight: 300; }
+.opcion { border: 1px solid var(--linea); background: var(--superficie); border-radius: 999px; padding: 10px 16px; cursor: pointer; font-size: .92rem; font-weight: 400; }
 .opcion[aria-pressed="true"] { border-color: var(--acento); background: var(--acento); color: var(--acento-texto); }
 .error { color: var(--peligro); font-size: .88rem; }
 .aviso { background: var(--superficie-2); border-left: 1px solid var(--champan); padding: 11px 14px; border-radius: 4px 12px 12px 4px; font-size: .85rem; color: var(--texto-2); }
@@ -223,5 +223,15 @@ details.tarjeta > summary::-webkit-details-marker { display: none; }
 .con-foto { min-height: 560px !important; justify-content: flex-end; }
 .con-foto::after { background: linear-gradient(180deg, rgba(15,26,22,.35) 0%, rgba(15,26,22,0) 22%, rgba(15,26,22,0) 42%, rgba(15,26,22,.55) 66%, rgba(15,26,22,.86) 100%) !important; }
 
+/* Sugerencia dentro de Hoy: clara, con filete champán, para no competir con «Tu siguiente paso» */
+.tarjeta.sugerencia { background: var(--superficie-2); border: 1px solid var(--champan); box-shadow: none; }
+.tarjeta.sugerencia h2 { font-size: 1.5rem; }
+.tarjeta.sugerencia .antetitulo { color: var(--champan); }
+
 /* Barra de acción fija (completar el día): con fondo propio, por encima de la navegación, sin tapar el contenido */
 .barra-accion { position: sticky; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 6; background: var(--fondo); padding: 10px 0 8px; box-shadow: 0 -16px 18px -8px var(--fondo); }
+
+/* Miniatura de audio (Escuchar): como una portada de canción */
+.miniatura { position: relative; width: 58px; height: 58px; flex: 0 0 58px; border-radius: 14px; overflow: hidden; background: var(--superficie-2); }
+.miniatura img, .miniatura .ilustracion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.miniatura-icono { position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.9); color: var(--bosque); }

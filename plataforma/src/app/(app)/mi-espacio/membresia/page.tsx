@@ -8,7 +8,7 @@ const COMPARA: [string, string, string, string][] = [
   ["Eligiéndote y retos Plus", "Día 1", "✓", "✓"], ["Meditaciones y recetas", "Algunas", "Todas", "Todas"], ["Rutinas de ejercicio", "Algunas", "Todas", "Todas"],
   ["Programas especializados", "—", "—", "✓"], ["Masterclasses y encuentros", "—", "—", "✓"],
 ];
-const dinero = (c: number | null, m = "usd") => (c === null ? null : new Intl.NumberFormat("es", { style: "currency", currency: m.toUpperCase() }).format(c / 100));
+const dinero = (c: number | null, m = "usd") => (c === null ? null : `$${(c / 100).toFixed(2)} ${m.toUpperCase()}`);
 
 export default async function Membresia({ searchParams }: { searchParams: Promise<{ ok?: string; cancelado?: string; reto?: string }> }) {
   const { sb } = await sesion();
