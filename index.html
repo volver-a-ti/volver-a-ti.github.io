@@ -17,7 +17,7 @@
 <style>
 :root{
   --black:#0B0807; --ink:#141010; --paper:#FFFFFF; --soft:#F5F2F2; --line:#E4DEDE; --muted:#4F4646;
-  --wine:#6E1423; --wine-deep:#4A0D18; --wine-light:#F1DDE1; --brown:#3B2219; --brown-light:#C9A08C; --alert:#B3192E;
+  --wine:#6E1423; --wine-deep:#4A0D18; --wine-light:#F1DDE1; --brown:#3B2219; --brown-light:#C9A08C; --oro:#C9A86A; --oro-claro:#E6D3A8; --alert:#B3192E;
   --display:"Cormorant Garamond","Cormorant","Garamond","Baskerville",Georgia,serif;
   --body:"Montserrat","Avenir Next","Helvetica Neue","Segoe UI",system-ui,sans-serif;
   color-scheme:light;
@@ -139,6 +139,13 @@ dialog .card{border:0}
 .guia .ico svg{width:16px;height:16px;stroke:#0A84FF;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .guia .aviso{background:var(--wine-light);border-radius:12px;padding:10px 12px;font-size:.85rem;color:var(--wine-deep)}
 .btnInstLogin{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;background:var(--black);color:#fff;border:0;border-radius:14px;padding:12px;font-weight:600;cursor:pointer}
+/* Método · detalles dorados (acompañamiento privado) */
+.logo .pre{color:var(--oro)}
+.logo small{color:var(--oro-claro)}
+.top .filete{display:block;width:64px;height:1px;margin:16px auto 0;background:linear-gradient(90deg,transparent,var(--oro),transparent);position:relative;z-index:1}
+.retrato{display:block;width:96px;height:96px;margin:0 auto 14px;border-radius:50%;object-fit:cover;border:2px solid var(--oro);box-shadow:0 0 0 5px rgba(201,168,106,.18),0 10px 30px rgba(0,0,0,.45);position:relative;z-index:1}
+.auth .card:first-child{border-top:3px solid var(--oro)}
+.foot{color:#8C7A55}
 .top.mini{padding-bottom:34px}.top.mini .logo{font-size:clamp(1.7rem,7.5vw,2.5rem);margin-top:2px}.top.mini .logo .pre{margin-bottom:7px;font-size:.56rem}.top.mini .logo small{margin-top:9px}.top.mini .hello{margin-top:6px;font-size:.9rem}
 details.mas summary{cursor:pointer;color:var(--wine);font-weight:600;font-size:.82rem;list-style:none}details.mas summary::-webkit-details-marker{display:none}
 details.mas summary::after{content:" ▾"}details.mas[open] summary::after{content:" ▴"}details.mas p{margin-top:6px}
@@ -249,9 +256,9 @@ const S = { user: null, perfil: null, admin: false, ajustes: {}, tab: "inicio", 
 
 async function q(p) { const { data, error } = await p; if (error) { console.error(error); toast("Algo no salió bien. Inténtalo de nuevo."); throw error; } return data; }
 
-function cabecera(hello, derecha = "", izquierda = "", clase = "") {
+function cabecera(hello, derecha = "", izquierda = "", clase = "", retrato = false) {
   return `<header class="top ${clase}"><div class="topbar"><div>${izquierda}</div><div class="row" style="gap:8px">${derecha}</div></div>
-  <h1 class="logo"><span class="pre">Método</span>VOLVER A TI<small>con Dr. Adam Arévalo</small></h1>${hello ? `<p class="hello">${hello}</p>` : ""}</header>`;
+  ${retrato ? `<img class="retrato" src="/dr-adam.jpg" alt="Dr. Adam Arévalo">` : ""}<h1 class="logo"><span class="pre">Método</span>VOLVER A TI<small>con Dr. Adam Arévalo</small></h1>${clase.includes("mini") ? "" : `<span class="filete"></span>`}${hello ? `<p class="hello">${hello}</p>` : ""}</header>`;
 }
 const pie = () => `<div class="foot">MÉTODO VOLVER A TI · DR. ADAM ARÉVALO</div>`;
 
@@ -383,7 +390,7 @@ const textoPrivacidad = () => `<div class="card" style="background:var(--soft);b
   <p class="small">Lo que guardas en tu diario como <b>«Solo para mí»</b> no lo lee nadie más, tampoco el Dr. Adam. Él solo lee lo que tú decides <b>compartir o enviarle</b>: notas compartidas, audios y mensajes. Para acompañarte, también ve cómo marcas tu ánimo, tus prácticas y, si lo usas, tu registro de alimentación.</p></div>`;
 function pantallaAcceso(modo = new URLSearchParams(location.search).has("nueva") ? "registro" : "entrar") {
   const reg = modo === "registro";
-  root.innerHTML = `<div class="app">${cabecera("Tu espacio privado con el Dr. Adam Arévalo.")}
+  root.innerHTML = `<div class="app">${cabecera("Tu espacio de acompañamiento privado.", "", "", "", true)}
   <main><div class="auth stack">
     <div class="card"><h2>${reg ? "Crear mi espacio" : "Entrar"}</h2>${reg ? `<p class="small">Crea tu cuenta con tu correo y una contraseña. Después, el Dr. Adam abrirá tu espacio personalmente.</p>` : ""}
       <form id="fAuth" class="stack">
