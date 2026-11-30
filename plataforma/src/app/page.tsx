@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { Icono, Loto } from "@/components/Icono";
 import { Ilustracion, TONO_SECCION, Fondo, FOTO_SECCION } from "@/components/Ilustracion";
-import { Redes } from "@/components/Contacto";
+import { Redes, BotonWhatsApp } from "@/components/Contacto";
 
 const SECCIONES: [string, string, string][] = [
   ["descansa", "Descansa", "Rutinas y audios para dormir mejor"], ["respira", "Respira", "Meditación y respiración"],
@@ -51,6 +51,14 @@ export default async function Inicio() {
           </div>
         ))}
       </div>
+      <section className="portada con-foto metodo aparece">
+        <Fondo foto="/fotos/adam-consulta.jpg" clave="metodo" posicion="50% 22%" />
+        <p className="antetitulo">Para ir más hondo</p>
+        <h2>Método <em>Volver a Ti</em></h2>
+        <p>El acompañamiento privado del Dr. Adam Arévalo: sesiones personalizadas, un plan hecho para ti y seguimiento entre sesiones.</p>
+        <p className="mini">Plazas limitadas · Solo con entrevista previa</p>
+        <BotonWhatsApp texto="Solicitar información" claro url={null} />
+      </section>
       <Redes />
       <p className="aviso">Volver a Ti es una herramienta de bienestar y educación. No sustituye la atención médica, psicológica ni psiquiátrica, ni realiza diagnósticos.</p>
       <p className="mini" style={{ textAlign: "center" }}><Link href="/legal/privacidad">Privacidad</Link> · <Link href="/legal/terminos">Términos</Link></p>
