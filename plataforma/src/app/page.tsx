@@ -52,7 +52,7 @@ export default async function Inicio() {
         ))}
       </div>
       <section className="portada con-foto metodo aparece">
-        <Fondo foto="/fotos/adam-consulta.jpg" clave="metodo" posicion="50% 22%" />
+        <Fondo foto="/fotos/escritura-pluma.jpg" clave="metodo" posicion="60% 50%" />
         <p className="antetitulo">Para ir más hondo</p>
         <h2>Método <em>Volver a Ti</em></h2>
         <p>El acompañamiento privado del Dr. Adam Arévalo: sesiones personalizadas, un plan hecho para ti y seguimiento entre sesiones.</p>
