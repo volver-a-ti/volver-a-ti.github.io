@@ -219,6 +219,38 @@ await a.locator("label:has-text('Publicado') input").check();
 await a.click("button:has-text('Guardar')"); await a.waitForURL(/admin\/contenidos\/[0-9a-f-]{36}/);
 comprobar(sql(`select count(*) from contenidos where titulo='Meditación de prueba ${u}'`) === "1", "admin crea un contenido sin programar");
 
+console.log("7b) Método y encuentros en vivo");
+// Solicitud de entrevista sin cuenta
+const ctxV = await navegador.newContext({ viewport: { width: 390, height: 844 }, locale: "es-ES" });
+const v = await ctxV.newPage(); v.on("pageerror", (e) => errores.push(e.message));
+await v.goto(`${APP}/`); await v.click("a[href='/metodo']"); await v.waitForURL("**/metodo");
+await v.fill("input[name=nombre]", `Visitante ${u}`); await v.fill("input[name=contacto]", "+34 600 111 222");
+await v.fill("textarea[name=motivo]", "Quiero trabajar mi autoestima.");
+await v.click("button:has-text('Enviar solicitud')"); await v.getByText("Solicitud recibida").waitFor();
+comprobar(sql(`select estado from solicitudes_metodo where nombre='Visitante ${u}'`) === "nueva", "sin cuenta se puede solicitar entrevista del Método");
+await v.screenshot({ path: `${CAP}16-metodo-solicitud.png`, fullPage: true });
+await ctxV.close();
+await a.goto(`${APP}/admin/solicitudes`); await a.waitForLoadState("networkidle");
+comprobar(await a.getByText(`Visitante ${u}`).isVisible(), "admin ve la solicitud");
+await a.locator("section", { hasText: `Visitante ${u}` }).locator("select").selectOption("contactada");
+await a.waitForTimeout(800);
+comprobar(sql(`select estado from solicitudes_metodo where nombre='Visitante ${u}'`) === "contactada", "admin cambia el estado de la solicitud");
+// Encuentro en vivo: lo programa admin; Gratis ve la invitación, Premium el enlace
+await a.goto(`${APP}/admin/encuentros`); await a.waitForLoadState("networkidle");
+const manana = new Date(Date.now() + 864e5); const local = new Date(manana.getTime() - manana.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+await a.locator("label:has-text('Fecha y hora') input").fill(local);
+await a.locator("label:has-text('Enlace de Zoom') input").fill(`https://zoom.example/${u}`);
+await a.click("button:has-text('Programar encuentro')"); await a.waitForTimeout(1200);
+comprobar(sql(`select count(*) from encuentro_enlaces where enlace='https://zoom.example/${u}'`) === "1", "admin programa un encuentro con enlace");
+await a.screenshot({ path: `${CAP}17-panel-encuentros.png`, fullPage: true });
+await ir("/hoy");
+comprobar(await p.getByText("Unirme con Premium").isVisible() && !(await p.content()).includes(`zoom.example/${u}`), "cuenta gratis ve la invitación pero no el enlace");
+sql(`insert into accesos_manuales (user_id, nivel, motivo) values ('${anaId}', 'premium', 'prueba e2e')`);
+await ir("/hoy");
+comprobar(await p.locator(`a[href='https://zoom.example/${u}']`).isVisible(), "cuenta Premium ve «Entrar al encuentro»");
+await foto("18-hoy-encuentro");
+sql(`delete from accesos_manuales where user_id='${anaId}'`);
+
 console.log("8) Privacidad: exportar y eliminar");
 const exp = await p.request.get(`${APP}/api/cuenta/exportar`);
 const datos = await exp.json();
