@@ -114,6 +114,13 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
           </Link>
         )}
 
+        {hs.length > 0 && (
+          <section className="tarjeta">
+            <div className="fila entre"><h3>Tus gestos de hoy</h3><span className="fila" style={{ gap: 12 }}><span className="mini">{hs.length - pendientes.length} de {hs.length}</span><Link className="mini" href="/mi-espacio/habitos">Editar mis hábitos</Link></span></div>
+            {hs.map((h) => <HabitoHoy key={h.id} h={h} />)}
+            {pendientes.length === 0 && <p className="tenue">Hoy ya te cuidaste. Lo que venga ahora es un regalo.</p>}
+          </section>
+        )}
         {carrusel.length > 0 && (
           <section className="pila">
             <div className="seccion-titulo"><h2>Para este momento</h2><Link className="mini" href="/bienestar">Ver todo</Link></div>
@@ -125,13 +132,6 @@ export default async function Hoy({ searchParams }: { searchParams: Promise<{ su
           </section>
         )}
 
-        {hs.length > 0 && (
-          <section className="tarjeta">
-            <div className="fila entre"><h3>Tus gestos de hoy</h3><span className="fila" style={{ gap: 12 }}><span className="mini">{hs.length - pendientes.length} de {hs.length}</span><Link className="mini" href="/mi-espacio/habitos">Editar mis hábitos</Link></span></div>
-            {hs.map((h) => <HabitoHoy key={h.id} h={h} />)}
-            {pendientes.length === 0 && <p className="tenue">Hoy ya te cuidaste. Lo que venga ahora es un regalo.</p>}
-          </section>
-        )}
 
         {activas.length > 0 && [0, 1].includes(new Date(hoy + "T12:00:00Z").getUTCDay()) && (
           <Link href="/mi-espacio/semana" className="tarjeta destacada enlace">

@@ -35,11 +35,11 @@ export default async function Escuchar() {
       {grupos.map(([t, l]) => (
         <section key={t} className="pila">
           <div className="seccion-titulo"><h2>{t}</h2></div>
-          <div className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>{l.map((c) => <FilaContenido key={c.id} c={c} nivel={rango(nivel)} />)}</div>
+          <div className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>{l.map((c) => <FilaContenido key={c.id} c={c} nivel={rango(nivel)} imagen />)}</div>
         </section>
       ))}
       {resto.length > 0 && <section className="pila"><div className="seccion-titulo"><h2>Más para escuchar</h2></div>
-        <div className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>{resto.map((c) => <FilaContenido key={c.id} c={c} nivel={rango(nivel)} />)}</div></section>}
+        <div className="tarjeta" style={{ paddingTop: 6, paddingBottom: 6 }}>{resto.map((c) => <FilaContenido key={c.id} c={c} nivel={rango(nivel)} imagen />)}</div></section>}
       <Link href="https://www.youtube.com/@Dr.AdamArevalo" target="_blank" className="tarjeta suave enlace fila"><span className="icono-redondo"><Icono n="play" /></span><span className="crece"><strong>Más en YouTube</strong><br /><span className="mini">Vídeos y episodios del Dr. Adam</span></span><Icono n="flecha" t={16} /></Link>
     </>
   );

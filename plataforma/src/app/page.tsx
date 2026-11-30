@@ -15,6 +15,7 @@ export default async function Inicio() {
   const sb = await supabaseServidor();
   const { data: { user } } = await sb.auth.getUser();
   if (user) redirect("/hoy");
+  const { data: plus } = await sb.from("planes").select("precio_mensual_cents").eq("id", "plus").maybeSingle();
   return (
     <main className="app" style={{ paddingBottom: 48 }}>
       <header className="portada-hoy con-foto" style={{ paddingBottom: 64 }}>
@@ -39,7 +40,7 @@ export default async function Inicio() {
       <div className="pila" style={{ gap: 10 }}>
         <Link className="boton ancho" href="/probar" style={{ padding: "16px 22px" }}>Haz una pausa de 1 minuto</Link>
         <Link className="boton linea ancho" href="/registro">Crear mi cuenta gratis</Link>
-        <p className="mini" style={{ textAlign: "center" }}>Pruébalo ahora, sin registrarte.</p>
+        <p className="mini" style={{ textAlign: "center" }}>Pruébalo ahora, sin registrarte · Gratis para empezar{plus?.precio_mensual_cents ? ` · Plus desde $${(plus.precio_mensual_cents / 100).toFixed(2)} USD al mes` : ""}</p>
       </div>
 
       <div className="rejilla">

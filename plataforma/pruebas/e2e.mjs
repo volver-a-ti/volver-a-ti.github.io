@@ -135,6 +135,8 @@ comprobar(await p.getByText("Tu mente no necesita resolverlo todo").isVisible(),
 await foto("10-necesito");
 await ir("/hoy");
 comprobar(await p.getByText(/Porque quieres descansar mejor/).first().isVisible(), "la app explica por qué recomienda algo");
+comprobar((await p.locator("button.opcion:has-text('Dejar de pensar tanto')").count()) === 0, "solo 3 necesidades según el ánimo");
+await p.click("button:has-text('Más opciones')");
 await p.click("button.opcion:has-text('Dejar de pensar tanto')");
 comprobar(await p.getByText("Para ti, ahora").isVisible(), "«Lo que necesito hoy» en Hoy con una sola acción destacada");
 comprobar(await p.getByText("Ver otras opciones").isVisible(), "las demás opciones quedan detrás de «Ver otras opciones»");

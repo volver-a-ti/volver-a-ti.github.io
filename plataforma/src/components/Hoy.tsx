@@ -19,6 +19,11 @@ export const ESFERAS = [
 
 // Necesidad sugerida según el ánimo elegido
 const SUGERENCIA: Record<number, string> = { 1: "descansar", 2: "dejar-de-pensar", 3: "conectar", 4: "momento", 5: "conectar" };
+// Las tres necesidades más probables según el ánimo (el resto, en «Más opciones»)
+const PRIORIDAD: Record<number, string[]> = {
+  1: ["descansar", "llorar", "escuchada"], 2: ["dejar-de-pensar", "descansar", "claridad"], 3: ["conectar", "claridad", "momento"],
+  4: ["momento", "motivacion", "conectar"], 5: ["conectar", "motivacion", "momento"],
+};
 
 /**
  * Un solo gesto: elige su esfera → se guarda al instante → la app responde con la acción adecuada.
@@ -61,7 +66,7 @@ export function CheckinAnimo({ previo, contenidos, nivel }: { previo: { animo: n
       {animo !== null && (
         <div className="pila aparece" style={{ gap: 12 }}>
           <p className="tenue">{respuesta} <span className="mini">¿Qué te haría bien ahora?</span></p>
-          <Necesito key={animo} contenidos={contenidos} nivel={nivel} compacto inicial={SUGERENCIA[animo]} />
+          <Necesito key={animo} contenidos={contenidos} nivel={nivel} compacto inicial={SUGERENCIA[animo]} prioridad={PRIORIDAD[animo]} />
           {!nombrar ? <button className="enlace-texto mini" style={{ alignSelf: "flex-start" }} onClick={() => setNombrar(true)}>Ponerle nombre a lo que siento</button> : (
             <div className="opciones aparece">
               {EMOCIONES.map((e) => <button key={e} className="opcion" style={{ padding: "6px 12px", fontSize: ".82rem" }} aria-pressed={emociones.includes(e)} onClick={() => cambiarEmocion(e)}>{e}</button>)}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icono } from "./Icono";
-import { Ilustracion, FOTO_RETO } from "./Ilustracion";
+import { Ilustracion, FOTO_RETO, FOTO_CONTENIDO, FOTO_SECCION, TONO_SECCION } from "./Ilustracion";
 import type { Contenido, Reto } from "@/lib/datos";
 
 const ICONO_TIPO: Record<string, string> = { meditacion: "loto", audio: "luna", sonido: "luna", respiracion: "aire", receta: "plato", rutina: "pesa", articulo: "libro", video: "play", podcast: "play", reflexion: "pluma" };
@@ -16,11 +16,14 @@ export function Provisional(_: { si: boolean }) {
   return null;
 }
 
-export function FilaContenido({ c, nivel, contexto }: { c: Contenido; nivel: number; contexto?: string }) {
+export function FilaContenido({ c, nivel, contexto, imagen }: { c: Contenido; nivel: number; contexto?: string; imagen?: boolean }) {
+  const foto = c.portada || FOTO_CONTENIDO[c.id] || FOTO_SECCION[c.seccion];
   const bloq = (c.acceso === "plus" ? 1 : c.acceso === "premium" ? 2 : 0) > nivel;
   return (
     <Link href={`/contenido/${c.id}`} className="item">
-      <span className="icono-redondo"><Icono n={ICONO_TIPO[c.tipo] ?? "circulo"} /></span>
+      {imagen ? (
+        <span className="miniatura">{foto ? <img src={foto} alt="" /> : <Ilustracion clave={c.id} tono={TONO_SECCION[c.seccion]} />}<span className="miniatura-icono"><Icono n={ICONO_TIPO[c.tipo] ?? "play"} t={14} /></span></span>
+      ) : <span className="icono-redondo"><Icono n={ICONO_TIPO[c.tipo] ?? "circulo"} /></span>}
       <span className="crece">
         {contexto && <span className="antetitulo" style={{ display: "block" }}>{contexto}</span>}
         <span style={{ display: "block", fontWeight: 500 }}>{c.titulo}</span>
