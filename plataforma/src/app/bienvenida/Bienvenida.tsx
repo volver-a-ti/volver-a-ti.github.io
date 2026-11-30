@@ -67,14 +67,14 @@ export function Bienvenida({ nombreInicial }: { nombreInicial: string }) {
         <label className="crece">Por la noche<input type="time" value={r.hora_noche} onChange={(e) => pon("hora_noche", e.target.value)} /></label></div> },
   ];
 
-  async function terminar() {
+  async function terminar(saltar = false) {
     setGuardando(true); setError("");
     try {
       const { data: { user } } = await sb.auth.getUser();
       if (!user) throw new Error("sin sesión");
       const p = generarPlan(r);
       const edad = r.edad ? Number(r.edad) : null;
-      const e1 = await sb.from("perfiles").update({ nombre: r.nombre.trim() }).eq("id", user.id);
+      const e1 = r.nombre.trim() ? await sb.from("perfiles").update({ nombre: r.nombre.trim() }).eq("id", user.id) : { error: null };
       const e2 = await sb.from("perfil_bienestar").upsert({
         user_id: user.id, edad: edad && edad >= 16 && edad <= 110 ? edad : null, objetivos: r.objetivos, estado_emocional: r.estado_emocional, descanso: r.descanso,
         actividad: r.actividad, alimentacion: r.alimentacion, minutos_dia: r.minutos_dia, areas: r.areas, preferencias: r.preferencias,
@@ -85,7 +85,8 @@ export function Bienvenida({ nombreInicial }: { nombreInicial: string }) {
         { onConflict: "user_id,clave", ignoreDuplicates: true });
       const err = e1.error || e2.error || e3.error;
       if (err) throw err;
-      registrar("bienvenida_completa", { pasos_omitidos: [r.edad, r.estado_emocional, r.descanso].filter((x) => !x).length });
+      registrar("bienvenida_completa", { pasos_omitidos: [r.edad, r.estado_emocional, r.descanso].filter((x) => !x).length, saltada: saltar });
+      if (saltar) { router.replace("/hoy"); router.refresh(); return; }
       setPlan(p);
     } catch { setError("No pudimos guardar tus respuestas. Revisa tu conexión e inténtalo de nuevo."); }
     finally { setGuardando(false); }
@@ -131,6 +132,8 @@ export function Bienvenida({ nombreInicial }: { nombreInicial: string }) {
           </button>
         </div>
       </div>
+      <button type="button" className="enlace-texto" style={{ alignSelf: "center", marginTop: 8 }} disabled={guardando} onClick={() => terminar(true)}>Ahora no, ir directamente a la app</button>
+      <p className="mini" style={{ textAlign: "center" }}>Puedes responder más tarde desde Mi espacio › Mi información.</p>
     </div>
   );
 }

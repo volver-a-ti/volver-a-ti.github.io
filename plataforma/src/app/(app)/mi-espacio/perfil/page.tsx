@@ -19,7 +19,7 @@ export default async function Perfil() {
       <Link href="/mi-espacio" className="mini">← Mi espacio</Link>
       <header className="pila"><p className="antetitulo">Mi información</p><h1>Lo que nos contaste</h1><p className="tenue">Solo tú puedes ver estas respuestas. Las usamos para personalizar tu plan, nunca para diagnosticar.</p></header>
       <section className="tarjeta">{filas.map(([k, v]) => <div key={k} className="item"><span className="crece mini">{k}</span><span>{v}</span></div>)}</section>
-      <Link className="boton linea" href="/bienvenida">Responder de nuevo</Link>
+      <Link className="boton linea" href="/bienvenida?editar=1">Responder de nuevo</Link>
       <BorrarRespuestas />
     </>
   );
