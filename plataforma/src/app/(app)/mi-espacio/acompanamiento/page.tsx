@@ -28,8 +28,7 @@ export default async function Acompanamiento() {
         <section className="tarjeta pila">
           <p className="tenue">El acompañamiento privado del Dr. Adam Arévalo: sesiones personalizadas, un plan hecho para ti, recursos y seguimiento entre sesiones.</p>
           <p className="tenue">Las plazas son limitadas. Si te interesa, escríbenos y te contamos cómo funciona.</p>
-          <Link className="boton" href="/metodo">Solicitar entrevista</Link>
-          <BotonWhatsApp texto="Prefiero escribir por WhatsApp" url={aj?.whatsapp} claro />
+          <BotonWhatsApp texto="Quiero información" url={aj?.whatsapp} />
         </section>
       )}
     </>
