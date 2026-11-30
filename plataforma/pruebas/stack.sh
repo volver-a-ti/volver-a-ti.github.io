@@ -46,8 +46,6 @@ P -f - < migraciones/012_contenido_inicial.sql
 P -f - < migraciones/013_titulos_retos.sql
 P -f - < migraciones/014_registro_con_google.sql
 P -f - < migraciones/015_lenguaje_inclusivo.sql
-P -f - < migraciones/016_metodo_y_encuentros.sql
-P -f - < migraciones/016_metodo_y_encuentros.sql   # repetible
 P -c "grant select,insert,update,delete on all tables in schema public to anon, authenticated, service_role; grant usage, select on all sequences in schema public to authenticated, service_role; notify pgrst, 'reload schema';"
 
 docker run -d --name $REST --network $NET -p 3001:3000 \
