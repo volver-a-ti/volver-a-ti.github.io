@@ -120,6 +120,9 @@ const barra = `<div id="vpBarra" role="region" aria-label="Vista previa">
           else { const u = window.__vp.M.USERS.find(x => x.id === v); localStorage.setItem("mock_sesion", JSON.stringify({ access_token: v, user: { id: v, email: u?.email } })); } } catch (_) {}
     location.reload(); };
   document.getElementById("vpReset").onclick = () => window.__vp.reiniciar();
+  // Primera visita: se abre directamente como Ana, para ver la app sin tener que escribir nada
+  let primera = false; try { primera = !localStorage.getItem("vp_visto"); localStorage.setItem("vp_visto", "1"); } catch (_) {}
+  if (primera && !actual) { sel.value = "a0000000-0000-4000-8000-00000000a0a0"; sel.onchange(); }
 })();
 </script>`;
 
