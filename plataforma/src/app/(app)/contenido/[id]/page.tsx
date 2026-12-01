@@ -32,7 +32,7 @@ export default async function PaginaContenido({ params, searchParams }: { params
     <>
       <Volver alternativa={volver} />
       <header className="pila"><EtiquetaAcceso acceso={k.acceso} bloqueado /><h1>{k.titulo}</h1><p className="tenue">{k.resumen}</p></header>
-      <div className="tarjeta suave pila"><p>Este contenido forma parte de Volver a Ti {k.acceso === "plus" ? "Plus" : "Premium"}.</p><Link className="boton" href="/mi-espacio/membresia">Ver membresías</Link></div>
+      <div className="tarjeta suave pila"><p>Este contenido forma parte de Volver a Ti Plus.</p><Link className="boton" href="/mi-espacio/membresia">Ver membresías</Link></div>
     </>
   );
   const cu = (det.cuerpo ?? {}) as Cuerpo;

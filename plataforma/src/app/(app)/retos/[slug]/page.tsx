@@ -79,7 +79,7 @@ export default async function DetalleReto({ params }: { params: Promise<{ slug: 
               <Link href={`/mi-espacio/membresia?reto=${r.slug}`} className="tarjeta destacada enlace">
                 <p className="antetitulo">El resto del viaje</p>
                 <h3>Continúa con {r.duracion_dias - 1} días más</h3>
-                <span className="boton claro s" style={{ alignSelf: "flex-start" }}>Desbloquear con Volver a Ti {r.acceso === "premium" ? "Premium" : "Plus"}</span>
+                <span className="boton claro s" style={{ alignSelf: "flex-start" }}>Desbloquear con Volver a Ti Plus</span>
               </Link>
             )}
           </div>

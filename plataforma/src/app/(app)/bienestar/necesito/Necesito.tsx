@@ -7,7 +7,7 @@ import { FilaContenido } from "@/components/Tarjetas";
 import { registrar } from "@/lib/eventos";
 import { Icono } from "@/components/Icono";
 
-const rangoDe = (a: string) => (a === "plus" ? 1 : a === "premium" ? 2 : 0);
+const rangoDe = (a: string) => (a === "plus" || a === "premium" ? 1 : 0);
 const INVITACION: Record<string, (c: Contenido) => string> = {
   respiracion: (c) => `Empieza con una pausa de ${c.duracion_min ?? 3} minutos`,
   meditacion: (c) => `Empieza con ${c.duracion_min ?? 5} minutos para ti`,

@@ -237,10 +237,10 @@ await a.click("button:has-text('Programar encuentro')"); await a.waitForTimeout(
 comprobar(sql(`select count(*) from encuentro_enlaces where enlace='https://zoom.example/${u}'`) === "1", "admin programa un encuentro con enlace");
 await a.screenshot({ path: `${CAP}17-panel-encuentros.png`, fullPage: true });
 await ir("/hoy");
-comprobar(await p.getByText("Unirme con Premium").isVisible() && !(await p.content()).includes(`zoom.example/${u}`), "cuenta gratis ve la invitación pero no el enlace");
-sql(`insert into accesos_manuales (user_id, nivel, motivo) values ('${anaId}', 'premium', 'prueba e2e')`);
+comprobar(await p.getByText("Unirme con Plus").isVisible() && !(await p.content()).includes(`zoom.example/${u}`), "cuenta gratis ve la invitación pero no el enlace");
+sql(`insert into accesos_manuales (user_id, nivel, motivo) values ('${anaId}', 'plus', 'prueba e2e')`);
 await ir("/hoy");
-comprobar(await p.locator(`a[href='https://zoom.example/${u}']`).isVisible(), "cuenta Premium ve «Entrar al encuentro»");
+comprobar(await p.locator(`a[href='https://zoom.example/${u}']`).isVisible(), "cuenta Plus ve «Entrar al encuentro»");
 await foto("18-hoy-encuentro");
 sql(`delete from accesos_manuales where user_id='${anaId}'`);
 

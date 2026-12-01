@@ -20,7 +20,7 @@ export function ListaContenidos({ lista, nivel, favoritos, seccion }: { lista: C
 
   const visibles = lista.filter((c) =>
     (!cat || c.categoria === cat) && (dur === null || DURACIONES[dur][1](c.duracion_min ?? 0)) && tags.every((t) => c.etiquetas.includes(t)) &&
-    (!soloMias || (c.acceso === "plus" ? 1 : c.acceso === "premium" ? 2 : 0) <= nivel) && (!soloFav || favoritos.includes(c.id)) &&
+    (!soloMias || (c.acceso === "plus" || c.acceso === "premium" ? 1 : 0) <= nivel) && (!soloFav || favoritos.includes(c.id)) &&
     (!sinAlergeno || !c.etiquetas.some((e) => e.includes(sinAlergeno.toLowerCase().trim()))));
 
   const Chip = ({ on, set, children }: { on: boolean; set: () => void; children: React.ReactNode }) =>

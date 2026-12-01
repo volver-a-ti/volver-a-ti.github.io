@@ -109,7 +109,11 @@ select pg_temp.ok((select count(*) from auditoria where tabla = 'retos' and acci
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select pg_temp.ok(nivel_acceso() = 'plus', 'Ana pasa a Plus');
 select pg_temp.ok((select count(*) from reto_dias d join retos r on r.id = d.reto_id where r.slug = 'eligiendote') = 28, 'Ana ve ahora los 28 días');
-select pg_temp.ok((select count(*) from reto_dias d join retos r on r.id = d.reto_id where r.slug = 'despues-ruptura') = 1, 'Reto de pago: solo muestra sin compra');
+-- Plan único: Plus incluye también los retos de pago (antes solo en Premium)
+select pg_temp.ok((select count(*) from reto_dias d join retos r on r.id = d.reto_id where r.slug = 'despues-ruptura') = 14, 'Plus incluye los retos de pago');
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok((select count(*) from reto_dias d join retos r on r.id = d.reto_id where r.slug = 'despues-ruptura') = 1, 'Reto de pago: sin plan ni compra, solo la muestra');
 reset role;
 insert into compras (user_id, tipo, producto, pago_ext) select '00000000-0000-0000-0000-00000000000a', 'reto', id::text, 'cs_test' from retos where slug = 'despues-ruptura';
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
