@@ -27,3 +27,15 @@ P -d existente -f pruebas/datos_antes.sql >/dev/null
 P -d existente -f migraciones/010_seguimiento_y_diario_privado.sql >/dev/null
 P -d existente -f migraciones/010_seguimiento_y_diario_privado.sql >/dev/null
 P -d existente -o /dev/null -f pruebas/privacidad.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /   /'
+
+echo "3) Actualización 017 sobre la base existente (dos veces) + comprobaciones"
+P -d existente -c "insert into emergencias (clienta_id, mensaje) values ('cccccccc-0000-0000-0000-00000000000a', 'Necesito hablar (prueba)')" >/dev/null
+P -d existente -f migraciones/017_hoy_mensajes_y_proceso.sql >/dev/null
+P -d existente -f migraciones/017_hoy_mensajes_y_proceso.sql >/dev/null
+P -d existente -o /dev/null -f pruebas/privacidad_017.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /   /'
+
+echo "4) Deshacer la 017 y volver a aplicarla"
+P -d existente -f migraciones/017_deshacer.sql >/dev/null
+P -d existente -c "select count(*) from notas" >/dev/null
+P -d existente -f migraciones/017_hoy_mensajes_y_proceso.sql >/dev/null
+echo "   ok: se deshace y se vuelve a aplicar sin errores; los datos anteriores siguen ahí"

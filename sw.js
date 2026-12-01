@@ -5,7 +5,7 @@ self.addEventListener("fetch", () => {});
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { cuerpo: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.titulo || "Volver a Ti", {
-    body: d.cuerpo || "Tienes algo nuevo esperándote", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: "volver-a-ti", renotify: true
+    body: d.cuerpo || "Tienes algo nuevo en tu espacio.", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" }, tag: "volver-a-ti", renotify: true
   }));
 });
 self.addEventListener("notificationclick", e => {

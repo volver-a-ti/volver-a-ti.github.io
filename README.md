@@ -10,7 +10,15 @@ App web privada entre el Dr. Adam Arévalo y cada clienta.
 ## Pruebas (en local, no tocan la base de datos real)
 
 - `bash pruebas/privacidad.sh`: levanta un Postgres temporal con `esquema.sql` y comprueba con dos cuentas ficticias y una de administración quién puede leer qué (Diario, audios, seguimientos).
-- `node pruebas/recorrido.mjs`: recorre la app en Chromium con un Supabase simulado (registro, activación, Diario, «Necesito hablar», «Tras la sesión», recuperación de contraseña, pestañas en 320 px). Deja capturas en `pruebas/capturas/`.
+- `node pruebas/recorrido.mjs`: recorre la app en Chromium con un Supabase simulado (`pruebas/motor_simulado.js`, mismas reglas de privacidad) y los 9 recorridos de aceptación: registro sin WhatsApp y activación, acuerdo y práctica tras la sesión y petición de adaptarla, cita en otra zona horaria, lectura → diario y privacidad, borrador protegido al cambiar de cuenta, mensajes con fallo y reintento, cuenta con semanas de historial, móvil pequeño con teclado y texto ampliado, guías de instalación y recuperación de acceso. Deja capturas en `pruebas/capturas/`. Con `DEPURAR=1` muestra el texto de la pantalla cuando algo falla.
+- `node pruebas/vista_previa.mjs salida.html`: construye una vista previa de la app que funciona sola en el navegador, con cuentas y datos ficticios.
+
+## Actualización 017 (Hoy, Mi proceso, Mensajes, citas con zona horaria)
+
+1. En Supabase → SQL Editor, ejecutar `migraciones/017_hoy_mensajes_y_proceso.sql` (solo añade; la app anterior sigue funcionando). Para deshacer: `migraciones/017_deshacer.sql`.
+2. Volver a desplegar la función `avisos` (`supabase/functions/avisos/index.ts`): respeta la pausa del recordatorio y de los avisos de contenido nuevo.
+3. En Supabase → Authentication → URL Configuration: Site URL `https://app.dradamarevalo.com` y añadirla en Redirect URLs (enlaces de recuperación y confirmación).
+4. Publicar la app (fusionar en `main`). Enlace directo de registro: `https://app.dradamarevalo.com/crear-mi-espacio`.
 
 ## Plataforma (app para todas las mujeres) · en desarrollo
 

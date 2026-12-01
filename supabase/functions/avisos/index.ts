@@ -49,7 +49,7 @@ async function config() {
 
 async function jwtVapid(aud, cfg) {
   const h = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
-  const c = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://volver-a-ti.github.io" })));
+  const c = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://app.dradamarevalo.com" })));
   const firma = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, cfg.priv, enc.encode(`${h}.${c}`));
   return `${h}.${c}.${b64u(firma)}`;
 }
@@ -103,7 +103,7 @@ Deno.serve(async req => {
     if (body.tipo === "prueba") {
       const u = await usuario(req); if (!u) return resp({ error: "sin sesión" }, 401);
       const subs = await rest(`push_subs?clienta_id=eq.${u.id}&select=*`);
-      return resp({ enviados: await enviar(subs, "Así te llegarán los avisos de Volver a Ti.") });
+      return resp({ enviados: await enviar(subs, "Así te llegarán los avisos de Volver a Ti. Nunca muestran lo que escribes.") });
     }
 
     if (body.tipo === "nuevo") {
@@ -111,8 +111,9 @@ Deno.serve(async req => {
       const adm = await rest(`admins?user_id=eq.${u.id}&select=user_id`);
       if (!adm?.length) return resp({ error: "no permitido" }, 403);
       const ids = (body.ids || []).slice(0, 500); if (!ids.length) return resp({ enviados: 0 });
-      const subs = await rest(`push_subs?clienta_id=in.${inList(ids)}&select=*`);
-      return resp({ enviados: await enviar(subs, String(body.cuerpo || "Tienes algo nuevo esperándote").slice(0, 200)) });
+      // Quien pausó los avisos de contenido nuevo no los recibe (salvo el aviso de que su espacio está listo)
+      const subs = ((await rest(`push_subs?clienta_id=in.${inList(ids)}&select=*`)) || []).filter(s => body.importante || s.novedades !== false);
+      return resp({ enviados: await enviar(subs, String(body.cuerpo || "Tienes algo nuevo en tu espacio.").slice(0, 200)) });
     }
 
     if (body.tipo === "diario") {
@@ -138,7 +139,8 @@ Deno.serve(async req => {
           continue;
         }
         // Acompañamiento 1:1 (sin cambios): aviso a la hora elegida, solo clientas activas
-        const suyas = subs.filter(s => hora === (s.hora ?? 9)); if (!suyas.length) continue;
+        // Recordatorio personal: solo a su hora elegida y si no lo pausó
+        const suyas = subs.filter(s => s.recordatorio !== false && hora === (s.hora ?? 9)); if (!suyas.length) continue;
         if (p?.estado !== "activa") continue;
         try { await rest("push_log", { method: "POST", body: { clienta_id: id, dia, tipo: "diario" }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisada hoy
         const hechas = await rest(`registros?clienta_id=eq.${id}&dia=eq.${dia}&select=id&limit=1`); if (hechas?.length) continue;
