@@ -21,7 +21,7 @@ export function FormAcceso({ modo }: { modo: "entrar" | "registro" | "recuperar"
     e.preventDefault(); setError(""); setOk(""); setCargando(true);
     const f = new FormData(e.currentTarget);
     const email = String(f.get("email")).trim(), clave = String(f.get("clave") ?? "");
-    const base = process.env.NEXT_PUBLIC_SITE_URL || location.origin;
+    const base = location.origin; // la misma dirección desde la que se registra (ambas están permitidas en Supabase)
     try {
       if (modo === "entrar") {
         const { error } = await sb.auth.signInWithPassword({ email, password: clave });
@@ -47,7 +47,7 @@ export function FormAcceso({ modo }: { modo: "entrar" | "registro" | "recuperar"
     <form onSubmit={enviar} className="tarjeta pila aparece">
       {modo !== "recuperar" && process.env.NEXT_PUBLIC_LOGIN_GOOGLE === "1" && (<>
         <button type="button" className="boton sutil ancho" onClick={async () => {
-          const base = process.env.NEXT_PUBLIC_SITE_URL || location.origin;
+          const base = location.origin; // la misma dirección desde la que se registra (ambas están permitidas en Supabase)
           const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${base}/auth/confirmar?siguiente=${modo === "registro" ? "/bienvenida" : encodeURIComponent(volver)}` } });
           if (error) setError("No se pudo conectar con Google. Inténtalo de nuevo.");
         }}>

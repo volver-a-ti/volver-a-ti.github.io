@@ -6,7 +6,15 @@ export function stripe(): Stripe | null {
   const k = process.env.STRIPE_SECRET_KEY;
   return k ? new Stripe(k) : null;
 }
-export const urlBase = (req: Request) => process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+// Volver a la misma dirección desde la que llegó la persona, solo si es una de las nuestras (evita redirecciones a sitios ajenos)
+const DOMINIOS = ["volverati.dradamarevalo.com", "volver-a-ti-app-roan.vercel.app"];
+export const urlBase = (req: Request) => {
+  const u = new URL(req.url);
+  const host = req.headers.get("x-forwarded-host") ?? u.host;
+  if (DOMINIOS.includes(host)) return `https://${host}`;
+  if (host.startsWith("localhost") || host.startsWith("127.0.0.1")) return `${u.protocol}//${host}`;
+  return `https://${DOMINIOS[0]}`;
+};
 
 /** Plan que corresponde a un precio de Stripe (configurado en el panel › Planes) */
 export async function planDePrecio(sb: SupabaseClient, precio: string | undefined, meta?: string): Promise<string | null> {
