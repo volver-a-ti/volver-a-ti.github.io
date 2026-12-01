@@ -345,6 +345,109 @@ try {
   E = await estado();
   ok(E.OPCIONES.correos.some(c => c.a === "nadie@prueba.test" && c.redirectTo === "https://app.dradamarevalo.com/"), "el enlace del correo vuelve a app.dradamarevalo.com");
 
+  // ───────────────────────────────────────────────────────────────
+  console.log("10. Plantillas, audio de bienvenida de un tema, cita de mañana, resumen del mes y página del programa");
+  await adam.click('[data-v="plantillas"]'); await esperar(500);
+  t = await texto(adam);
+  ok(/Tus plantillas de práctica/i.test(t) && /Tus plantillas de tema/i.test(t) && /Un «no» pequeño/.test(t), "pestaña «Plantillas»: prácticas y temas (las prácticas de las plantillas de tema ya están)");
+  await adam.fill("#fPlPr [name=t]", "Respiración 4-7-8"); await adam.selectOption("#fPlPr [name=tipo]", "respiracion"); await adam.fill("#fPlPr [name=du]", "5 min");
+  await adam.fill("#fPlPr [name=pq]", "Para que tu cuerpo encuentre calma, {nombre}."); await adam.click("#fPlPr .btn"); await esperar(600);
+  E = await estado(); const plR = E.DB.plantillas_practica.find(x => x.titulo === "Respiración 4-7-8");
+  ok(plR && plR.para_que.includes("{nombre}"), "el Dr. Adam crea una plantilla de práctica");
+  await foto(adam, "16-plantillas");
+  await fichaAdam(anaId); await tabAdam("practicas");
+  await adam.click(`[data-plasig="${plR.id}"]`); await esperar(400);
+  ok(/Para que tu cuerpo encuentre calma, Ana\./.test(await adam.inputValue("#fPlA [name=pq]")), "al asignarla con un toque, {nombre} se cambia por su nombre");
+  await adam.click("#fPlA .btn"); await esperar(800);
+  E = await estado();
+  ok(E.DB.practicas.some(p => p.clienta_id === anaId && p.titulo === "Respiración 4-7-8" && p.tipo === "respiracion") && E.DB.plantillas_practica.find(x => x.id === plR.id).usos === 1, "la práctica se asigna y la plantilla sube entre las más usadas");
+  await tabAdam("seguimiento");
+  ok(await adam.locator("[data-plrap]").count() > 0 && await adam.locator('#fSeg [name=pr] option[value^="pl:"]').count() > 0, "«Tras la sesión» ofrece las plantillas más usadas con un toque y las prácticas de plantilla");
+  await adam.selectOption("#fSeg [name=pr]", "pl:" + plR.id); await esperar(300);
+  ok((await adam.inputValue("#fSeg [name=prTit]")) === "Respiración 4-7-8" && (await adam.inputValue("#fSeg [name=pr]")) === "nueva", "elegir una práctica de plantilla la copia para personalizarla");
+  await adam.click("#segNuevo"); await esperar(400);
+
+  // Audio de bienvenida de un tema nuevo
+  await tabAdam("ruta");
+  await adam.fill("#fTema [name=t]", "Volver a confiar en mí"); await adam.click("#fTema .btn"); await esperar(700);
+  E = await estado(); const temaN = E.DB.temas.find(x => x.clienta_id === anaId && x.titulo === "Volver a confiar en mí");
+  await adam.click(`[data-tau="${temaN.id}"]`); await esperar(400);
+  ok(/Audio de bienvenida/i.test(await dlg(adam)) && await adam.locator("#daGrab").count() === 1, "el Dr. Adam puede grabar el audio de bienvenida ahí mismo o subir un archivo");
+  await adam.click("#daGrab"); await esperar(1600); await adam.click("#daStop"); await esperar(600);
+  await adam.click("#daOk"); await esperar(900);
+  E = await estado(); const tA = E.DB.temas.find(x => x.id === temaN.id);
+  ok(tA.audio.startsWith(anaId + "/temas/") && E.FILES.includes(tA.audio), "el audio grabado queda guardado en la carpeta privada de Ana, unido al tema");
+  t = await texto(adam);
+  ok(/Audio de bienvenida/i.test(t) && /Aún no lo ha escuchado/.test(t), "en su ruta el Dr. Adam ve si ya lo escuchó");
+  await foto(adam, "17-ruta-audio-de-bienvenida");
+  // Cita de mañana (insertada directamente)
+  const manana = new Date(Date.now() + 864e5); manana.setUTCHours(18, 0, 0, 0);
+  await insertar({ filas: { sesiones: [{ id: "eeeeeeee-0000-4000-8000-0000000000e1", clienta_id: anaId, fecha: manana.toISOString(), lugar: "Zoom", enlace: "https://zoom.us/j/777", estado: "programada", zona: "America/Bogota" }] } });
+
+  const ana10 = await contexto("Ana10", movil("America/Bogota"));
+  await ana10.addInitScript(id => localStorage.setItem("vat_tour_" + id, "1"), anaId);
+  await entrar(ana10, "ana@prueba.test", "clave-prueba-1"); await cerrarDialogo(ana10); await esperar(300);
+  t = await texto(ana10);
+  ok(/Se abre un tema nuevo para ti/i.test(t) && /Volver a confiar en mí/.test(t) && /Escuchar primero/.test(t), "en Hoy, lo primero: «Se abre un tema nuevo» con «Escuchar primero»");
+  const mananaLocal = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Bogota" }).format(manana) === new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Bogota" }).format(new Date(Date.now() + 864e5));
+  if (mananaLocal) ok(/Mañana nos vemos/i.test(t) && /Mañana, a las/.test(t), "la cita de mañana se anuncia como «Mañana nos vemos», con su enlace");
+  await foto(ana10, "18-hoy-tema-nuevo-con-audio");
+  await ana10.click("#temaNuevo [data-temaaudio]"); await esperar(700);
+  ok(!(await ana10.locator("#player").getAttribute("class") || "").includes("hidden"), "el audio se escucha en el reproductor de la app");
+  E = await estado();
+  ok(!!E.DB.temas.find(x => x.id === temaN.id).escuchado, "queda marcado que ya lo escuchó");
+  await pestaña(ana10, "proceso");
+  ok(/Volver a escuchar al Dr. Adam/.test(await texto(ana10)), "en Mi proceso puede volver a escucharlo dentro del tema");
+
+  // Resumen del mes
+  await fichaAdam(anaId); await tabAdam("resumen");
+  t = await texto(adam);
+  ok(/Su mes · unas palabras tuyas/i.test(t) && /Lo que recorrió en/.test(t) && /ella no ve esta lista/.test(t), "el Dr. Adam ve, para inspirarse, lo que ella recorrió en el mes");
+  ok(!/\d+ (sesiones|prácticas hechas|días seguidos)|racha/i.test(await adam.locator("#cResAdm").innerText()), "el resumen no muestra contadores ni rachas");
+  await adam.click("#resProp"); await esperar(300);
+  const prop = await adam.inputValue("#fRes [name=t]");
+  ok(/^Ana, quiero dejarte unas palabras/.test(prop) && /\[/.test(prop), "propone un borrador con sus datos y huecos para la mirada del Dr. Adam");
+  await adam.click("#fRes .btn.light"); await esperar(500);
+  E = await estado();
+  ok(!E.DB.resumenes.some(r => r.clienta_id === anaId && r.publicado), "no se publica mientras queden partes entre corchetes");
+  await adam.fill("#fRes [name=t]", "Ana, este mes te vi elegirte en cosas pequeñas. Eso ya es volver a ti.");
+  await adam.click("#resBorr"); await esperar(600);
+  E = await estado();
+  ok(E.DB.resumenes.some(r => r.clienta_id === anaId && !r.publicado), "se puede guardar como borrador");
+  await ana10.reload(); await esperar(1200); await cerrarDialogo(ana10);
+  ok(!/Tu mes ·/i.test(await texto(ana10)), "un borrador no lo ve ella");
+  await adam.click("#fRes .btn.light"); await esperar(800); await cerrarDialogo(adam);
+  E = await estado(); const res = E.DB.resumenes.find(r => r.clienta_id === anaId);
+  ok(res.publicado && E.DB.resumenes.filter(r => r.clienta_id === anaId).length === 1, "al publicarlo se actualiza el mismo resumen, sin duplicarse");
+  await foto(adam, "19-panel-resumen-del-mes");
+  await ana10.reload(); await esperar(1200); await cerrarDialogo(ana10);
+  t = await texto(ana10);
+  ok(/Tu mes ·/i.test(t) && /te vi elegirte/.test(t), "ella lo ve en Hoy como «Tu mes»");
+  await foto(ana10, "20-hoy-tu-mes");
+  await ana10.click("#cResumen [data-resumen]"); await esperar(500);
+  ok(/Lo que recorriste en/.test(await dlg(ana10)) && /Dr. Adam Arévalo/.test(await dlg(ana10)), "al abrirlo lo lee completo, firmado");
+  await cerrarDialogo(ana10); await esperar(300);
+  E = await estado();
+  ok(!!E.DB.resumenes.find(r => r.id === res.id).visto, "el Dr. Adam sabrá que lo leyó");
+  await pestaña(ana10, "proceso");
+  ok(/Tus meses/i.test(await texto(ana10)), "queda guardado en Mi proceso, en «Tus meses»");
+  await ana10.context().close();
+  // Panel: cita de mañana sin avisos activados
+  await adam.click('[data-v="panel"]'); await esperar(600);
+  const mananaMadrid = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(manana) === new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() + 864e5));
+  if (mananaMadrid) ok(/No tiene el aviso de citas activado/.test(await texto(adam)) && await adam.locator("[data-recita]").count() >= 1, "el panel avisa de quién no recibirá el aviso de mañana y ofrece recordárselo por WhatsApp");
+
+  // Página pública del programa
+  const prog = await contexto("Programa", movil("America/Bogota", 360));
+  await prog.goto(BASE + "/programa"); await esperar(600);
+  const tp = await prog.locator("body").innerText();
+  ok(/VOLVER A TI/.test(tp) && /programa/i.test(tp) && /proceso/i.test(tp), "la página del programa se abre en /programa");
+  ok(!/sesi[oó]n|sesiones|psic[oó]log|coach|emergencia|crisis/i.test(tp), "la página del programa no habla de sesiones, etiquetas profesionales ni crisis");
+  ok((await prog.locator("[data-wa]").first().getAttribute("href")).startsWith("https://wa.me/"), "el botón principal abre el WhatsApp del Dr. Adam");
+  ok(await prog.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "la página del programa cabe en un móvil de 360px");
+  await foto(prog, "21-pagina-programa");
+  await prog.context().close();
+
   console.log("Privacidad de los avisos");
   const fuente = fs.readFileSync(path.join(DIR, "..", "index.html"), "utf8");
   const cuerpos = [...fuente.matchAll(/avisarPush\(([^;]*?)\)/g)].map(m => m[1]);

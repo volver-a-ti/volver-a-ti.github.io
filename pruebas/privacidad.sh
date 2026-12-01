@@ -39,3 +39,14 @@ P -d existente -f migraciones/017_deshacer.sql >/dev/null
 P -d existente -c "select count(*) from notas" >/dev/null
 P -d existente -f migraciones/017_hoy_mensajes_y_proceso.sql >/dev/null
 echo "   ok: se deshace y se vuelve a aplicar sin errores; los datos anteriores siguen ahí"
+
+echo "5) Actualización 018 sobre la base existente (dos veces) + comprobaciones"
+P -d existente -f migraciones/018_resumen_audio_citas_plantillas.sql >/dev/null
+P -d existente -f migraciones/018_resumen_audio_citas_plantillas.sql >/dev/null
+P -d existente -o /dev/null -f pruebas/privacidad_018.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /   /'
+
+echo "6) Deshacer la 018 y volver a aplicarla"
+P -d existente -f migraciones/018_deshacer.sql >/dev/null
+P -d existente -c "select count(*) from temas" >/dev/null
+P -d existente -f migraciones/018_resumen_audio_citas_plantillas.sql >/dev/null
+echo "   ok: se deshace y se vuelve a aplicar sin errores; los datos anteriores siguen ahí"

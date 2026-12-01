@@ -20,6 +20,12 @@ App web privada entre el Dr. Adam Arévalo y cada clienta.
 3. En Supabase → Authentication → URL Configuration: Site URL `https://app.dradamarevalo.com` y añadirla en Redirect URLs (enlaces de recuperación y confirmación).
 4. Publicar la app (fusionar en `main`). Enlace directo de registro: `https://app.dradamarevalo.com/crear-mi-espacio`.
 
+## Actualización 018 (resumen del mes, audio de cada tema, aviso antes de la cita, plantillas, página del programa)
+
+1. En Supabase → SQL Editor, ejecutar `migraciones/018_resumen_audio_citas_plantillas.sql` (solo añade). Para deshacer: `migraciones/018_deshacer.sql`.
+2. Volver a desplegar la función `avisos`: añade el aviso discreto el día antes de cada cita (sin hora ni lugar en la pantalla bloqueada).
+3. Publicar la app (fusionar en `main`). La página del programa queda en `https://app.dradamarevalo.com/programa`.
+
 ## Plataforma (app para todas las mujeres) · en desarrollo
 
 - `plataforma/`: app Next.js (PWA) que comparte cuentas y base de datos con esta app 1:1. Ver `plataforma/ARQUITECTURA.md`.
