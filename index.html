@@ -332,8 +332,8 @@ const pushOK = () => "PushManager" in window && "Notification" in window && "ser
 const u8 = b64s => { const r = atob((b64s + "=".repeat((4 - b64s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
 async function suscripcionActual() { if (!pushOK()) return null; try { const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 2500))]); return reg ? await reg.pushManager.getSubscription() : null; } catch (_) { return null; } }
 async function cargarAvisos() {
-  S.sub = await suscripcionActual(); S.subHora = 9; S.subRec = true; S.subNov = true;
-  if (S.sub) { const { data } = await sb.from("push_subs").select("*").eq("endpoint", S.sub.endpoint).maybeSingle(); if (data) { S.subHora = data.hora; S.subRec = data.recordatorio !== false; S.subNov = data.novedades !== false; } else S.sub = null; }
+  S.sub = await suscripcionActual(); S.subHora = 9; S.subRec = true; S.subNov = true; S.subCita = true; S.subCitaOk = false;
+  if (S.sub) { const { data } = await sb.from("push_subs").select("*").eq("endpoint", S.sub.endpoint).maybeSingle(); if (data) { S.subHora = data.hora; S.subRec = data.recordatorio !== false; S.subNov = data.novedades !== false; S.subCita = data.citas !== false; S.subCitaOk = "citas" in data; } else S.sub = null; }
 }
 async function activarAvisos() {
   if (esIOS() && !instalada()) { toast("Primero ponla en tu pantalla de inicio"); return guiaInstalar("iphone"); }
@@ -365,6 +365,7 @@ function enlazarAvisos(m) {
   const h = $("#avHora"); if (h) h.onchange = () => upd({ hora: +h.value }, `Te lo recordaré a las ${h.value}:00`);
   const pa = $("#avPausa"); if (pa) pa.onchange = () => upd({ recordatorio: !pa.checked }, pa.checked ? "Recordatorios en pausa" : "Recordatorios activados de nuevo");
   const nv = $("#avNov"); if (nv) nv.onchange = () => upd({ novedades: nv.checked }, nv.checked ? "Te avisaré cuando haya algo nuevo" : "No te avisaré del contenido nuevo");
+  const ci = $("#avCita"); if (ci) ci.onchange = () => upd({ citas: ci.checked }, ci.checked ? "Te avisaré el día antes de cada cita" : "No te avisaré antes de las citas");
 }
 const instalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const UA = navigator.userAgent;
@@ -717,7 +718,7 @@ let CD = {};
 const opt = p => p.then(r => r.error ? [] : r.data || [], () => []);
 async function cargarClienta() {
   const id = S.como?.id || S.user.id;
-  const [temas, ses, rec, recs, prTodas, regs, an, notas, com, mot, seg, msgs, resp, recom] = await Promise.all([
+  const [temas, ses, rec, recs, prTodas, regs, an, notas, com, mot, seg, msgs, resp, recom, resum] = await Promise.all([
     q(sb.from("temas").select("*").eq("clienta_id", id).order("creado")),
     q(sb.from("sesiones").select("*").eq("clienta_id", id).order("fecha", { ascending: false })),
     q(sb.from("recursos").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
@@ -731,13 +732,14 @@ async function cargarClienta() {
     opt(sb.from("seguimientos").select("*").eq("clienta_id", id).order("publicado", { ascending: false })),
     opt(sb.from("mensajes").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
     opt(sb.from("respuestas_practica").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
-    opt(sb.from("recomendaciones").select("*").eq("clienta_id", id).order("creado", { ascending: false }))
+    opt(sb.from("recomendaciones").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
+    opt(sb.from("resumenes").select("*").eq("clienta_id", id).not("publicado", "is", null).order("mes", { ascending: false }))
   ]);
   const tms = ordenTemas(temas).map(t => t.abre && t.abre > hoy() ? { ...t, _futuro: true } : t.abre && t.estado === "esperando" ? { ...t, estado: "abriendo" } : t);
   CD_BIB = await opt(sb.from("materiales").select("*").eq("publico", true).order("orden").order("creado", { ascending: false }));
   const faltan = [...new Set(recom.map(r => r.material_id))].filter(mid => !CD_BIB.some(m => m.id === mid));
   const recMat = faltan.length ? await opt(sb.from("materiales").select("*").in("id", faltan)) : [];
-  CD = { temas: tms, ses, rec, recs, prTodas: ordenPr(prTodas), pr: ordenPr(prTodas.filter(p => p.activa)), regs, an, notas, com, seg, msgs, resp, recom, recMat,
+  CD = { temas: tms, ses, rec, recs, prTodas: ordenPr(prTodas), pr: ordenPr(prTodas.filter(p => p.activa)), regs, an, notas, com, seg, msgs, resp, recom, recMat, resum,
     mot: mot.find(x => (x.tipo || "frase") === "frase"), preg: mot.find(x => x.tipo === "pregunta") };
 }
 const materialPorId = id => CD_BIB.find(m => m.id === id) || (CD.recMat || []).find(m => m.id === id);
@@ -816,11 +818,11 @@ function conoceEspacio() {
 /* ---- tarjetas de Hoy ---- */
 function tarjetaSesion(s, principal = false) {
   if (!s) return `<div class="card"><p class="eyebrow">Próxima sesión</p><p>Todavía no hay una próxima sesión confirmada.</p><p class="small">Cuando el Dr. Adam la registre, la verás aquí en tu hora local, con el enlace para entrar.</p></div>`;
-  const esHoy = diaLocal(s.fecha) === hoy(), z = miZona();
+  const esHoy = diaLocal(s.fecha) === hoy(), esManana = diaLocal(s.fecha) === sumarDias(hoy(), 1), z = miZona();
   const otra = s.zona && z && s.zona !== z && desfase(s.zona, new Date(s.fecha).getTime()) !== desfase(z, new Date(s.fecha).getTime());
   const zoom = /zoom\.us/i.test(s.enlace || "");
-  return `<div class="card dark ${principal ? "paso1" : ""}" id="cita"><p class="eyebrow">${principal ? "Tu siguiente paso · " : ""}${esHoy ? "Tu sesión de hoy" : "Próxima sesión"}</p>
-  ${esHoy ? `<h2>Hoy, a las ${esc(fHora(s.fecha))}</h2>` : `<h3>${esc(may(fFecha(s.fecha)))}</h3><p class="voz">${esc(fHora(s.fecha))}</p>`}
+  return `<div class="card dark ${principal ? "paso1" : ""}" id="cita"><p class="eyebrow">${principal ? "Tu siguiente paso · " : ""}${esHoy ? "Tu sesión de hoy" : esManana ? "Mañana nos vemos" : "Próxima sesión"}</p>
+  ${esHoy ? `<h2>Hoy, a las ${esc(fHora(s.fecha))}</h2>` : esManana ? `<h2>Mañana, a las ${esc(fHora(s.fecha))}</h2><p class="small">${esc(may(fFecha(s.fecha)))}</p>` : `<h3>${esc(may(fFecha(s.fecha)))}</h3><p class="voz">${esc(fHora(s.fecha))}</p>`}
   <p class="small">En tu hora local · ${esc(nombreZona(z, s.fecha))}${s.lugar ? " · " + esc(s.lugar) : ""}</p>
   ${otra ? `<p class="small">Para el Dr. Adam serán las ${esc(horaEn(s.fecha, s.zona))} (${esc(ciudadZona(s.zona))}).</p>` : ""}
   ${safeUrl(s.enlace) ? `<a class="btn light" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${safeUrl(s.enlace)}">${zoom ? (esHoy ? "Entrar a Zoom" : "Abrir el enlace de Zoom") : (esHoy ? "Unirme a mi sesión" : "Abrir el enlace de la sesión")}</a>` : `<p class="small">El enlace para entrar aparecerá aquí cuando el Dr. Adam lo guarde.</p>`}
@@ -905,8 +907,51 @@ function tarjetaParaTi(compacta) {
   <div class="bibgrid">${act.map(r => { const m = materialPorId(r.material_id), pr = practicaPorId(r.practica_id);
     return `${tarjetaMat(m, true)}${r.nota && !compacta ? `<p class="small" style="margin:-4px 4px 0"><i>${esc(r.nota)}</i></p>` : ""}${pr && !compacta ? `<button class="link small" data-verpr="${pr.id}" style="align-self:flex-start;margin:-4px 4px 0">Va con tu práctica «${esc(pr.titulo)}»</button>` : ""}`; }).join("")}</div></div>`;
 }
+// Tema que se acaba de abrir con audio de bienvenida que ella aún no ha escuchado: lo primero que ve en Hoy
+const temaPorEscuchar = () => CD.temas.find(t => t.audio && !t._futuro && !t.escuchado && t.estado !== "esperando");
+function tarjetaTemaNuevo() {
+  const t = temaPorEscuchar(); if (!t) return "";
+  return `<div class="card wine paso1" id="temaNuevo"><p class="eyebrow">Se abre un tema nuevo para ti</p><h2>${esc(t.titulo)}</h2>
+  <p class="voz" style="font-size:1.12rem">Antes de empezar, escucha unas palabras mías.</p>
+  <button class="btn light" data-temaaudio="${t.id}">▶ Escuchar primero${t.audio_seg ? " · " + esc(minAudio(t.audio_seg)) : ""}</button>
+  <button class="link small" data-go="proceso" data-ancla="p-temas" style="color:#fff;align-self:flex-start">Ver el tema en Mi proceso</button></div>`;
+}
+const botonAudioTema = t => t.audio ? `<div><button class="btn sm ${t.escuchado ? "line" : ""}" data-temaaudio="${t.id}">▶ ${t.escuchado ? "Volver a escuchar al Dr. Adam" : "Escúchame primero"}${t.audio_seg ? " · " + esc(minAudio(t.audio_seg)) : ""}</button></div>` : "";
+// Resumen del mes: un texto del Dr. Adam. En Hoy, hasta que ella lo lee (y unos días más)
+const resumenReciente = () => { const r = (CD.resum || [])[0]; return r && (!r.visto || Date.now() - new Date(r.publicado) < 10 * 864e5) ? r : null; };
+function tarjetaResumen() {
+  const r = resumenReciente(); if (!r) return "";
+  const t = String(r.texto || "").trim(); const corto = t.length > 260 ? t.slice(0, 260).replace(/\s+\S*$/, "") + "…" : t;
+  return `<div class="card brown" id="cResumen"><p class="eyebrow">Tu mes · ${esc(nombreMes(r.mes))}</p><h2 style="font-family:var(--display)">Unas palabras sobre tu ${esc(nombreMes(r.mes))}</h2>
+  <p class="voz" style="font-size:1.12rem">${nl(corto)}</p><p class="firma">— Dr. Adam Arévalo</p>
+  <button class="btn light sm" data-resumen="${r.id}" style="align-self:flex-start">${r.visto ? "Volver a leerlo" : "Leerlo completo"}</button></div>`;
+}
+// Lo que ella recorrió ese mes, con sus propios datos (sin números ni conteos)
+function delMesDe(m, D) {
+  const temas = [...new Set([...(D.seg || []).filter(x => delMes(x.publicado, m)).map(x => x.tema), ...(D.temas || []).filter(t => delMes(t.creado, m)).map(t => t.titulo)].filter(Boolean))];
+  const pract = [...new Set((D.regs || []).filter(r => delMes(r.dia, m)).map(r => ((D.prTodas || D.pr || []).find(p => p.id === r.practica_id) || {}).titulo).filter(Boolean))];
+  const palabras = [...new Set((D.an || []).filter(a => delMes(a.dia, m) && a.palabra).map(a => a.palabra.trim()))];
+  return { temas, pract, palabras };
+}
+function abrirResumen(id) {
+  const r = (CD.resum || []).find(x => x.id === id); if (!r) return;
+  const dm = delMesDe(r.mes, CD); const lista = l => l.map(x => `«${esc(x)}»`).join(" · ");
+  abrir(`<div class="card lector"><p class="eyebrow">Tu mes · ${esc(mesConAnio(r.mes))}</p><h2>Lo que recorriste en ${esc(nombreMes(r.mes))}</h2>
+  <div class="texto voz" style="font-size:1.18rem">${nl(r.texto)}</div><p class="firma" style="color:var(--wine)">— Dr. Adam Arévalo</p>
+  ${dm.temas.length || dm.palabras.length ? `<div class="quien" style="flex-direction:column;gap:4px">${dm.temas.length ? `<span><b>Lo que trabajamos:</b> ${lista(dm.temas)}</span>` : ""}${dm.palabras.length ? `<span><b>Tus palabras:</b> ${lista(dm.palabras.slice(0, 8))}</span>` : ""}</div>` : ""}
+  <button class="btn line" data-hablar="1">Escribirle al Dr. Adam</button><button class="link" onclick="cerrar()" style="align-self:center">Cerrar</button></div>`);
+  $("#dlgBody").querySelector("[data-hablar]").onclick = escribirleAdam;
+  if (!S.como && !r.visto) { sb.rpc("resumen_visto", { rid: r.id }).then(() => {}, () => {}); r.visto = new Date().toISOString(); }
+}
+async function escucharTema(id) {
+  const t = CD.temas.find(x => x.id === id); if (!t?.audio) return;
+  const { data } = await sb.storage.from("recursos").createSignedUrl(t.audio, 3600);
+  if (!data?.signedUrl) return toast("No se pudo abrir el audio. Inténtalo de nuevo.");
+  reproducir(`${t.titulo} · Dr. Adam Arévalo`, data.signedUrl);
+  if (!S.como && !t.escuchado) { sb.rpc("tema_escuchado", { tid: t.id }).then(() => {}, () => {}); t.escuchado = new Date().toISOString(); }
+}
 function tarjetaHito() {
-  if (S.como || !S.perfil.creado) return "";
+  if (S.como || !S.perfil.creado || resumenReciente()) return "";
   const d0 = new Date(S.perfil.creado), ah = new Date(); let m = (ah.getFullYear() - d0.getFullYear()) * 12 + ah.getMonth() - d0.getMonth(); if (ah.getDate() < d0.getDate()) m--;
   if (m < 1) return ""; const an = new Date(d0); an.setMonth(d0.getMonth() + m); if ((ah - an) / 864e5 > 7) return "";
   if (lsGet("vat_hito_" + S.user.id) === String(m)) return "";
@@ -923,7 +968,8 @@ function cHoy() {
   const conoce = conoceEspacio();
   const pendienteBienvenida = !S.como && !S.perfil.bienvenida && "bienvenida" in S.perfil;
   const segundo = sp.tipo === "sesion" ? (CD.seg[0] ? tarjetaAcuerdo(CD.seg[0], practicaVigente(), recursoPorId(CD.seg[0].recurso_id), false) : "") : tarjetaSesion(p);
-  return `<div class="hoy-top ancho">${sp.html}${segundo}</div>
+  return `${tarjetaTemaNuevo()}<div class="hoy-top ancho">${sp.html}${segundo}</div>
+  ${tarjetaResumen()}
   ${vuelta ? `<p class="small" style="text-align:center">Qué bueno verte de nuevo. Tu proceso sigue aquí, justo donde lo dejaste.</p>` : ""}
   ${sp.tipo === "empezar" ? tarjetaNotaPersonal() + tarjetaPreguntaInicial() : ""}
   ${tarjetaParaTi(true)}
@@ -1014,7 +1060,7 @@ function cProceso() {
   const pv = practicaVigente(); const sg = CD.seg;
   const otras = CD.pr.filter(p => p !== pv && (!p.desde || p.desde <= hoy()));
   const luego = prLuego();
-  const temas = ["abriendo", "abierto", "esperando"].map(g => { const ts = CD.temas.filter(t => t.estado === g && !t._futuro); if (!ts.length) return ""; return `<p class="small" style="font-weight:600;margin-top:6px">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${paraTi(t)}${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div>`; }).join("");
+  const temas = ["abriendo", "abierto", "esperando"].map(g => { const ts = CD.temas.filter(t => t.estado === g && !t._futuro); if (!ts.length) return ""; return `<p class="small" style="font-weight:600;margin-top:6px">${TEMA_ESTADO[g]}</p><div class="path">${ts.map(t => `<div class="node ${g}"><h3>${esc(t.titulo)}</h3>${botonAudioTema(t)}${paraTi(t)}${t.descripcion ? `<p class="small">${nl(t.descripcion)}</p>` : ""}</div>`).join("")}</div>`; }).join("");
   const futuros = CD.temas.filter(t => t._futuro).sort((a, b) => a.abre.localeCompare(b.abre)).map(t => `<p class="small">✦ Un tema nuevo se abre el ${esc(fDia(t.abre))}.</p>`).join("");
   const p = proxima(); const pasadas = CD.ses.filter(s => s !== p);
   const alimentacion = `<details class="card" id="p-alimentacion" ${S.comAbierta ? "open" : ""}><summary class="eyebrow" style="cursor:pointer;list-style:none">Alimentación · opcional ▾</summary>
@@ -1022,7 +1068,7 @@ function cProceso() {
     ${CD.rec.filter(r => r.tipo === "alimento").slice(0, 3).map(r => `<div class="item"><div class="ic brown">❦</div><div class="grow"><p style="font-weight:600">${esc(r.titulo)}</p><p class="small">${nl(r.texto)}</p></div></div>`).join("")}
     <form id="fCom" class="stack"><input name="t" placeholder="¿Qué comiste hoy?" required aria-label="Qué comiste hoy"><select name="s" aria-label="Cómo te sentó"><option value="">¿Cómo te sentó?</option>${SENTIR.map(s => `<option>${s}</option>`).join("")}</select><p class="destino adam">Lo verá el Dr. Adam.</p><button class="btn line sm">Guardar</button></form>
     ${CD.com.slice(0, 5).map(c => `<p class="small">${esc(fCorta(c.dia + "T12:00"))} · ${esc(c.texto)}${c.sentir ? " · " + esc(c.sentir) : ""}</p>`).join("")}</details>`;
-  return `<div class="chips saltos" aria-label="Ir a"><button class="tab" data-salto="p-practica">Mi práctica</button><button class="tab" data-salto="p-temas">Lo trabajado</button><button class="tab" data-salto="p-animo">Mi ánimo</button><button class="tab" data-salto="p-citas">Citas</button></div>
+  return `<div class="chips saltos" aria-label="Ir a"><button class="tab" data-salto="p-practica">Mi práctica</button><button class="tab" data-salto="p-temas">Lo trabajado</button><button class="tab" data-salto="p-animo">Mi ánimo</button><button class="tab" data-salto="p-citas">Citas</button>${(CD.resum || []).length ? `<button class="tab" data-salto="p-meses">Mis meses</button>` : ""}</div>
   <div class="card destacado" id="p-practica"><p class="eyebrow">Tu práctica de ahora</p>${pv ? `<h2>${esc(pv.titulo)}</h2>${pv.para_que ? `<p>${nl(pv.para_que)}</p>` : ""}
     <div class="meta">${duracionPr(pv) ? `<span class="pill">◷ ${esc(duracionPr(pv))}</span>` : ""}${hechaHoy(pv) ? `<span class="pill">✓ Hecha hoy</span>` : ""}${(CD.resp || []).find(r => r.practica_id === pv.id) ? `<span class="pill">Le dijiste: ${esc(RESP_TXT[(CD.resp || []).find(r => r.practica_id === pv.id).tipo])}</span>` : ""}</div>
     ${botonPrincipal(pv, null, false)}`
@@ -1033,6 +1079,7 @@ function cProceso() {
     ${temas || futuros ? `<p class="eyebrow mt">Temas de tu ruta</p>${temas}${futuros}` : ""}
     <p class="small">Tu camino no se mide en sesiones. Aquí queda lo que vamos trabajando.</p></div>
   ${tarjetaAnimoHist()}
+  ${(CD.resum || []).length ? `<div class="card" id="p-meses"><p class="eyebrow">Tus meses</p><p class="small">Al final de cada mes te escribo unas palabras sobre lo que recorriste.</p>${CD.resum.map((r, i) => `<details class="acuerdo" ${i === 0 ? "open" : ""}><summary><span class="small">${esc(may(mesConAnio(r.mes)))}</span><b>Lo que recorriste en ${esc(nombreMes(r.mes))}</b></summary><div class="stack" style="gap:8px;padding:6px 0 4px"><p class="voz" style="font-size:1.08rem">${nl(r.texto)}</p><p class="firma">— Dr. Adam Arévalo</p></div></details>`).join("")}</div>` : ""}
   <div id="p-citas" class="stack" style="gap:14px">${tarjetaSesion(p)}${pasadas.length ? `<div class="card"><p class="eyebrow">Citas anteriores</p>${pasadas.map(s => { const x = CD.seg.find(y => y.sesion_id === s.id);
     return `<div class="item"><div class="ic brown">◷</div><div class="grow stack" style="gap:4px"><div class="row"><p style="font-weight:600">${esc(may(fFecha(s.fecha)))}</p><span class="pill ${s.estado === "realizada" ? "black" : ""}">${s.estado === "realizada" ? "Realizada" : s.estado === "cancelada" ? "Cancelada" : "Programada"}</span></div>
     ${x ? `<p class="small" style="color:var(--ink)"><b>${esc(x.tema || "Lo que acordamos")}:</b> ${nl(x.acuerdo)}</p>` : ""}${s.comentario ? `<p class="small" style="color:var(--ink)"><b>Comentario del Dr. Adam:</b> ${nl(s.comentario)}</p>` : ""}${s.tarea ? `<p class="small" style="color:var(--ink)"><b>Para llevar contigo:</b> ${nl(s.tarea)}</p>` : ""}</div></div>`; }).join("")}</div>` : ""}</div>
@@ -1087,6 +1134,14 @@ function enlazarBiblioteca(m) {
 
 /* ---- Mensajes ---- */
 const durTxt = s => s == null ? "" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const minAudio = s => !s ? "" : s < 60 ? `${s} s` : `${Math.round(s / 60)} min`;
+// Meses del resumen mensual: siempre «AAAA-MM-01»
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const nombreMes = m => MESES[+String(m).slice(5, 7) - 1] || "";
+const mesConAnio = m => `${nombreMes(m)} de ${String(m).slice(0, 4)}`;
+const primeroDeMes = (d = hoy()) => String(d).slice(0, 7) + "-01";
+const mesAnterior = m => { const [y, mo] = String(m).split("-").map(Number); return mo === 1 ? `${y - 1}-12-01` : `${y}-${String(mo - 1).padStart(2, "0")}-01`; };
+const delMes = (fecha, m) => !!fecha && (String(fecha).length > 10 ? diaLocal(fecha) : String(fecha)).slice(0, 7) === String(m).slice(0, 7);
 function burbujaRecurso(r) {
   const [ic, nom] = TIPOS[r.tipo] || ["•", r.tipo];
   const prL = CD.pr?.find(p => p.recurso_id === r.id);
@@ -1236,13 +1291,15 @@ function tarjetaAvisos() {
   if (S.como) return "";
   if (esIOS() && !instalada()) return `<div class="card"><p class="small">En iPhone, los avisos solo funcionan cuando la app está en tu pantalla de inicio. Instálala y vuelve aquí para activarlos.</p><button class="btn line sm" data-guia="1" style="align-self:flex-start">Ver cómo instalarla</button></div>`;
   if (!pushOK()) return `<div class="card"><p class="small">Este navegador no permite avisos. Puedes seguir usando la app con normalidad; lo nuevo aparecerá al abrirla.</p></div>`;
-  if (!S.sub) return `<div class="card"><p class="small">Los avisos están desactivados en este dispositivo. Puedes recibir dos tipos, por separado: un recordatorio personal una vez al día y un aviso cuando el Dr. Adam te deje algo nuevo.</p><button class="btn sm" data-avon="1" style="align-self:flex-start">Activar avisos en este dispositivo</button></div>`;
+  if (!S.sub) return `<div class="card"><p class="small">Los avisos están desactivados en este dispositivo. Puedes elegir cada tipo por separado: un recordatorio personal una vez al día, un aviso el día antes de cada cita y un aviso cuando el Dr. Adam te deje algo nuevo.</p><button class="btn sm" data-avon="1" style="align-self:flex-start">Activar avisos en este dispositivo</button></div>`;
   const pausado = S.subRec === false;
   return `<div class="card"><p class="eyebrow">Recordatorio personal</p><p class="small">Un recordatorio suave, una vez al día, a la hora que elijas.</p>
   <label>Hora del recordatorio<select id="avHora" ${pausado ? "disabled" : ""}>${HORAS.map(h => `<option value="${h}" ${S.subHora === h ? "selected" : ""}>${h}:00</option>`).join("")}</select></label>
   <label class="interruptor"><input type="checkbox" id="avPausa" ${pausado ? "checked" : ""}> Pausar mis recordatorios</label></div>
   <div class="card"><p class="eyebrow">Avisos de contenido nuevo</p><p class="small">Cuando el Dr. Adam te deje algo nuevo: un mensaje, una práctica, una cita o un tema.</p>
   <label class="interruptor"><input type="checkbox" id="avNov" ${S.subNov === false ? "" : "checked"}> Recibir estos avisos</label></div>
+  ${S.subCitaOk ? `<div class="card"><p class="eyebrow">Antes de cada cita</p><p class="small">Un aviso discreto el día anterior. La hora y el enlace de Zoom te esperan en tu espacio.</p>
+  <label class="interruptor"><input type="checkbox" id="avCita" ${S.subCita === false ? "" : "checked"}> Avisarme el día antes</label></div>` : ""}
   <div class="quien"><span>🔒</span><span>En la pantalla bloqueada solo aparecerá «Volver a Ti» y un aviso general. Nunca el contenido de tu diario, tu ánimo ni tus mensajes.</span></div>
   <button class="link small" data-avoff="1" style="align-self:flex-start">Desactivar todos los avisos en este dispositivo</button>`;
 }
@@ -1305,6 +1362,8 @@ function enlazarAcciones(m) {
   });
   m.querySelectorAll("[data-sentir]").forEach(b => b.onclick = async () => { await q(sb.from("registros").update({ sentir: b.dataset.v }).eq("id", b.dataset.sentir)); await refrescar(); });
   m.querySelectorAll("[data-salto]").forEach(b => b.onclick = () => $("#" + b.dataset.salto)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  m.querySelectorAll("[data-temaaudio]").forEach(b => b.onclick = () => escucharTema(b.dataset.temaaudio));
+  m.querySelectorAll("[data-resumen]").forEach(b => b.onclick = () => abrirResumen(b.dataset.resumen));
   m.querySelectorAll("[data-guia]").forEach(b => b.onclick = () => guiaInstalar());
   enlazarCopiar(m);
 }
@@ -1400,24 +1459,41 @@ async function cargarAdam() {
     sb.from("temas").select("clienta_id").then(r => r.data || []),
     sb.from("materiales").select("*").order("creado", { ascending: false }).then(r => r.data || [])
   ]);
-  const [msgs, rps, prN] = await Promise.all([
+  const sinErr = p => p.then(r => r.error ? null : r.data || [], () => null);
+  const [msgs, rps, prN, subs, resum, plPr] = await Promise.all([
     sb.from("mensajes").select("*").eq("de", "ella").eq("leido", false).order("creado", { ascending: false }).then(r => r.error ? null : r.data || [], () => null),
     sb.from("respuestas_practica").select("*").eq("atendida", false).order("creado", { ascending: false }).then(r => r.error ? [] : r.data || [], () => []),
-    sb.from("practicas").select("id,titulo").then(r => r.data || [], () => [])
+    sb.from("practicas").select("id,titulo").then(r => r.data || [], () => []),
+    sinErr(sb.from("push_subs").select("clienta_id,citas")),
+    sinErr(sb.from("resumenes").select("clienta_id,mes,publicado")),
+    sinErr(sb.from("plantillas_practica").select("*"))
   ]);
   // Sin la actualización 017, lo pendiente de «Necesito hablar» sigue viéndose como antes
   const pend = msgs || emer.map(e => ({ id: "e:" + e.id, clienta_id: e.clienta_id, texto: e.mensaje, creado: e.creado, _emer: e.id }));
-  AD = { clientas, emer, msgs: pend, sin017: !msgs, rps, prN, regs, an, ses, mot, bib, notasN, resp, temasN, mat };
+  AD = { clientas, emer, msgs: pend, sin017: !msgs, rps, prN, regs, an, ses, mot, bib: porUso(bib), notasN, resp, temasN, mat, subs: subs || [], resum: resum || [], resumOk: !!resum, plPr: porUso(plPr || []), plOk: !!plPr };
 }
 const nombreDe = id => AD.clientas.find(c => c.id === id)?.nombre || "Sin nombre";
+// Plantillas: las que más usa el Dr. Adam, primero (este orden solo lo ve él)
+const porUso = l => [...(l || [])].sort((a, b) => (b.usos || 0) - (a.usos || 0) || String(b.usado || "").localeCompare(String(a.usado || "")) || String(a.titulo || "").localeCompare(String(b.titulo || ""), "es"));
+const usarPlantilla = (tabla, id) => { const x = (tabla === "biblioteca" ? AD.bib : AD.plPr).find(y => y.id === id); if (!x || !("usos" in x)) return;
+  x.usos = (x.usos || 0) + 1; x.usado = new Date().toISOString(); sb.from(tabla).update({ usos: x.usos, usado: x.usado }).eq("id", id).then(() => {}, () => {}); };
+const conNombre = (t, c) => String(t || "").replace(/\{nombre\}/g, primerNombre(c) || "");
+async function guardarPlantillaPractica(p, c) {
+  const nom = c ? primerNombre(c) : ""; const gen = t => nom ? String(t || "").split(nom).join("{nombre}") : String(t || "");
+  const { error } = await sb.from("plantillas_practica").insert({ tipo: p.tipo || "tarea", titulo: String(p.titulo || "").trim(), para_que: gen(p.para_que).trim(), descripcion: gen(p.descripcion).trim(), duracion: String(p.duracion || "").trim(), cuando: String(p.cuando || "").trim(), url: String(p.url || "").trim() });
+  if (error) { console.error(error); toast(/plantillas_practica|relation/.test(error.message || "") ? "Falta ejecutar la actualización 018" : "No se pudo guardar la plantilla"); return false; }
+  toast("Guardada en tus plantillas de práctica"); return true;
+}
+// Mes del que toca escribir el resumen: el anterior durante los primeros días, y si no el actual
+const mesResumen = () => +hoy().slice(8, 10) <= 10 ? mesAnterior(primeroDeMes()) : primeroDeMes();
 async function vistaAdam() {
   await cargarAdam();
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.msgs.length || AD.rps.length || AD.clientas.some(x => x.estado === "pendiente") ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca</button><button class="tab" data-v="varias" aria-selected="${S.vista === "varias"}">Enviar a varias</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
+  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.msgs.length || AD.rps.length || AD.clientas.some(x => x.estado === "pendiente") ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="plantillas" aria-selected="${S.vista === "plantillas"}">Plantillas</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca</button><button class="tab" data-v="varias" aria-selected="${S.vista === "varias"}">Enviar a varias</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
-  S.vista === "ajustes" ? aAjustes() : S.vista === "biblioteca" ? aBiblioteca() : S.vista === "varias" ? aVarias() : aPanel();
+  S.vista === "ajustes" ? aAjustes() : S.vista === "plantillas" ? aPlantillas() : S.vista === "biblioteca" ? aBiblioteca() : S.vista === "varias" ? aVarias() : aPanel();
 }
 function tarjetaHoy() {
   const act = AD.clientas.filter(c => c.estado === "activa"); const L = [];
@@ -1429,6 +1505,10 @@ function tarjetaHoy() {
   AD.an.filter(a => a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -1)).forEach(a => L.push([a.clienta_id, `${a.dia === hoy() ? "hoy" : "ayer"} marcó que se siente ${MOODS[a.nivel - 1]}`, "resumen", true]));
   act.filter(c => c.bienvenida && !AD.temasN.some(t => t.clienta_id === c.id)).forEach(c => L.push([c.id, "contestó su bienvenida y espera su ruta", "ruta"]));
   act.forEach(c => { const d = c.ultima_visita ? Math.floor((Date.now() - new Date(c.ultima_visita)) / 864e5) : null; if (d !== null && d >= 7) L.push([c.id, `lleva ${d} días sin entrar`, "resumen", true]); });
+  // Al cerrar el mes (del 26 al 7): a quién le falta su resumen
+  const dd = +hoy().slice(8, 10), mr = mesResumen();
+  if (AD.resumOk && (dd >= 26 || dd <= 7)) act.filter(c => c.creado && diaLocal(c.creado) < sumarDias(mr, 27) && !AD.resum.some(r => r.clienta_id === c.id && r.mes === mr && r.publicado))
+    .forEach(c => L.push([c.id, `puedes escribirle unas palabras sobre su ${nombreMes(mr)}`, "resumen"]));
   return `<div class="card dark"><p class="eyebrow">Hoy</p>${L.length ? L.map(([id, t, tab, carino]) => `<div class="row" style="border-top:1px solid rgba(255,255,255,.12);padding-top:8px;flex-wrap:nowrap;align-items:flex-start"><span class="grow"><b>${esc(nombreDe(id))}</b> <span class="small">${t}</span></span><span class="stack" style="gap:4px">${carino ? `<button class="btn light sm" data-cari="${id}">Escribirle</button>` : ""}<button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" data-c="${id}" data-ir="${tab}">Abrir</button></span></div>`).join("")
     : `<p class="small">Todo tranquilo por ahora. Aquí verás quién respondió a su práctica, quién compartió algo contigo y a quién le vendría bien saber de ti.</p>`}</div>`;
 }
@@ -1443,13 +1523,14 @@ function aPanel() {
   ${pen.length ? `<div class="card alert"><p class="eyebrow">${pen.length === 1 ? "Una persona nueva te espera" : pen.length + " personas nuevas te esperan"}</p><p class="small">Ya crearon su cuenta y ven «Tu espacio está pendiente de activación». Pulsa «Activar su espacio» para que puedan entrar.</p>${pen.map(c => `<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}${c.telefono ? " · WhatsApp " + esc(c.telefono) : " · sin WhatsApp"}</span></span><button class="btn" data-activar="${c.id}">Activar su espacio</button><button class="link small" data-elim="${c.id}">Eliminar</button></div>`).join("")}</div>` : ""}
   <div class="cols"><div class="stack">
     ${tarjetaHoy()}
-    ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Sesiones de hoy y próximas</p>${AD.ses.slice(0, 6).map(s => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start;border-top:1px solid rgba(255,255,255,.12);padding-top:8px"><p class="grow"><span>${esc(may(fFecha(s.fecha)))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span></p>${new Date(s.fecha) < Date.now() + 15 * 6e4 ? `<button class="btn light sm" data-c="${s.clienta_id}" data-ir="seguimiento" data-ses="${s.id}">Tras la sesión</button>` : ""}</div>`).join("")}</div>` : ""}
+    ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Sesiones de hoy y próximas</p>${AD.ses.slice(0, 6).map(s => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start;border-top:1px solid rgba(255,255,255,.12);padding-top:8px"><p class="grow"><span>${esc(may(fFecha(s.fecha)))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span>${diaLocal(s.fecha) === sumarDias(hoy(), 1) ? `<br><span class="small">${AD.subs.some(x => x.clienta_id === s.clienta_id && x.citas !== false) ? "Mañana le llegará un aviso discreto a su teléfono." : "No tiene el aviso de citas activado en su teléfono."}</span>${!AD.subs.some(x => x.clienta_id === s.clienta_id && x.citas !== false) ? `<br><button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5);margin-top:6px" data-recita="${s.id}">Recordárselo por WhatsApp</button>` : ""}` : ""}</p>${new Date(s.fecha) < Date.now() + 15 * 6e4 ? `<button class="btn light sm" data-c="${s.clienta_id}" data-ir="seguimiento" data-ses="${s.id}">Tras la sesión</button>` : ""}</div>`).join("")}</div>` : ""}
     <div class="card"><p class="eyebrow">Tus acompañamientos</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una persona cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
     ${pau.length ? `<p class="small mt">En pausa</p>${pau.map(fila).join("")}` : ""}</div>
     <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale este enlace después de la contratación: se abre directo en «Crear mi espacio». Ella crea su cuenta con su correo y su contraseña (WhatsApp opcional) y tú activas su espacio desde aquí.</p><p style="word-break:break-all"><b>${esc(URL_REGISTRO)}</b></p><button class="btn light sm" id="copiar">Copiar enlace de registro</button></div>
   </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige un acompañamiento para ver y cuidar su espacio.</p></div>`}</div></div>`;
   am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; DC._ok = false; S.atab = b.dataset.ir || "resumen"; S.segSes = b.dataset.ses || null; aPanel(); if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); });
   am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => { const c = AD.clientas.find(x => x.id === b.dataset.cari); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Pensaba en tu proceso y quería saber cómo estás. Tu espacio sigue disponible para ti:\n${APP_URL}`); });
+  am.querySelectorAll("[data-recita]").forEach(b => b.onclick = () => { const s = AD.ses.find(x => x.id === b.dataset.recita), c = AD.clientas.find(x => x.id === s?.clienta_id); if (c) ofrecerAviso(c, avisoSesion(c, s)); });
   am.querySelectorAll("[data-atender]").forEach(b => b.onclick = async () => { const id = b.dataset.atender;
     if (AD.sin017) await q(sb.from("emergencias").update({ atendida: true }).eq("clienta_id", id).eq("atendida", false));
     else { await q(sb.from("mensajes").update({ leido: true }).eq("clienta_id", id).eq("de", "ella").eq("leido", false)); await sb.from("emergencias").update({ atendida: true }).eq("clienta_id", id).eq("atendida", false); }
@@ -1479,13 +1560,14 @@ async function cargarDetalle(id) {
     q(sb.from("notas_privadas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
     q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(20))
   ]);
-  const [seg, msgs, rps, recom] = await Promise.all([
+  const [seg, msgs, rps, recom, resum] = await Promise.all([
     sb.from("seguimientos").select("*").eq("clienta_id", id).order("publicado", { ascending: false }).then(r => r.error ? null : r.data || [], () => null),
     sb.from("mensajes").select("*").eq("clienta_id", id).order("creado", { ascending: false }).then(r => r.error ? null : r.data || [], () => null),
     sb.from("respuestas_practica").select("*").eq("clienta_id", id).order("creado", { ascending: false }).then(r => r.error ? [] : r.data || [], () => []),
-    sb.from("recomendaciones").select("*").eq("clienta_id", id).order("creado", { ascending: false }).then(r => r.error ? null : r.data || [], () => null)
+    sb.from("recomendaciones").select("*").eq("clienta_id", id).order("creado", { ascending: false }).then(r => r.error ? null : r.data || [], () => null),
+    sb.from("resumenes").select("*").eq("clienta_id", id).order("mes", { ascending: false }).then(r => r.error ? null : r.data || [], () => null)
   ]);
-  DC = { id, temas: ordenTemas(temas), ses, rec, recs, pr, regs, an, notas, priv, com, seg: seg || [], segOk: !!seg, msgs: msgs || [], msgOk: !!msgs, rps, recom: recom || [], recomOk: !!recom };
+  DC = { id, temas: ordenTemas(temas), ses, rec, recs, pr, regs, an, notas, priv, com, seg: seg || [], segOk: !!seg, msgs: msgs || [], msgOk: !!msgs, rps, recom: recom || [], recomOk: !!recom, resum: resum || [], resumOk: !!resum };
 }
 async function aDetalle() {
   const det = $("#det"); const c = AD.clientas.find(x => x.id === S.sel); if (!c) return;
@@ -1512,7 +1594,7 @@ async function aDetalle() {
   det.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { S.atab = b.dataset.at; aDetalle(); });
   const dt = $("#dt");
   dt.innerHTML = ({ resumen: dResumen, seguimiento: dSeguimiento, mensajes: dMensajes, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dNotas }[S.atab] || dResumen)(c);
-  enlazarDetalle(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c);
+  enlazarDetalle(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c); if ((S.atab || "resumen") === "resumen") enlazarResumenAdm(dt, c);
 }
 function eliminarPersona(c) {
   const nom = primerNombre(c) || (c.email || "").split("@")[0];
@@ -1537,7 +1619,7 @@ function tarjetaBienvenida(c) {
 function dResumen(c) {
   const dias = [...Array(14)].map((_, i) => sumarDias(hoy(), i - 13));
   const cnt = dias.map(d => DC.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
-  return `${tarjetaRespuestas(c)}<div class="card"><p class="eyebrow">Nota personal de bienvenida</p><p class="small">La verá en Hoy y en Mi proceso como «Una nota personal del Dr. Adam, para ti», separada de la bienvenida general del Método.</p>
+  return `${tarjetaResumenAdm(c)}${tarjetaRespuestas(c)}<div class="card"><p class="eyebrow">Nota personal de bienvenida</p><p class="small">La verá en Hoy y en Mi proceso como «Una nota personal del Dr. Adam, para ti», separada de la bienvenida general del Método.</p>
   <form id="fNotaBien" class="stack"><textarea name="t" placeholder="Ej.: ${esc(primerNombre(c) || "María")}, me alegra que hayas dado este paso. Aquí iremos a tu ritmo.">${esc(c.nota_bienvenida || "")}</textarea><button class="btn sm black" style="align-self:flex-start">Guardar nota personal</button></form></div>
   ${tarjetaBienvenida(c)}<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
   <div class="card"><p class="eyebrow">Ánimo reciente</p>${DC.an.slice(0, 7).map(a => `<p class="small">${esc(fCorta(a.dia + "T12:00"))} · ${a.nivel ? MOODS[a.nivel - 1] + " " + MOOD_TXT[a.nivel - 1] : "sin carita"}${a.palabra ? ` · «${esc(a.palabra)}»` : ""}</p>`).join("") || `<p class="small">Sin registros</p>`}</div></div>
@@ -1547,6 +1629,93 @@ function dResumen(c) {
     ${n.respuesta ? `<div class="resp"><b>Le respondiste:</b> ${nl(n.respuesta)}</div>` : ""}${"respuesta" in n ? `<div><button class="btn sm line" data-respnota="${n.id}">${n.respuesta ? "Cambiar respuesta" : "Responderle"}</button></div>` : ""}</div></div>`).join("") || `<p class="small">Aún nada.</p>`}</div>
   ${DC.com.length ? `<div class="card"><p class="eyebrow">Alimentación (opcional)</p>${DC.com.slice(0, 6).map(x => `<p class="small">${esc(fCorta(x.dia))} · ${esc(x.texto)}${x.sentir ? " · " + esc(x.sentir) : ""}</p>`).join("")}</div>` : ""}`;
 }
+/* ---- Resumen del mes (lo escribe el Dr. Adam) ---- */
+const claveRes = (cid, m) => `vat_res_${cid}_${m}`;
+function borradorResumen(c, m) {
+  const dm = delMesDe(m, { seg: DC.seg, temas: DC.temas, regs: DC.regs, pr: DC.pr, an: DC.an }); const nom = primerNombre(c);
+  const lista = l => l.length === 1 ? `«${l[0]}»` : l.slice(0, -1).map(x => `«${x}»`).join(", ") + ` y «${l[l.length - 1]}»`;
+  const L = [`${nom ? nom + ", " : ""}quiero dejarte unas palabras sobre tu ${nombreMes(m)}.`];
+  if (dm.temas.length) L.push(`Este mes trabajamos ${lista(dm.temas.slice(0, 4))}.`);
+  if (dm.pract.length) L.push(`Te acompañó ${dm.pract.length === 1 ? "la práctica" : "lo que practicaste"}: ${lista(dm.pract.slice(0, 3))}.`);
+  if (dm.palabras.length) L.push(`Para describir tus días elegiste palabras como ${lista(dm.palabras.slice(0, 4))}.`);
+  L.push("[Lo que he visto en ti este mes: un cambio, un gesto, algo que quiero que reconozcas.]", "[Lo que te propongo llevar contigo al mes que empieza.]");
+  return L.join("\n\n");
+}
+function tarjetaResumenAdm(c) {
+  if (!DC.resumOk) return `<div class="card"><p class="eyebrow">Su mes</p><p class="small">Para escribirle el resumen de cada mes, falta ejecutar la actualización 018 de la base de datos.</p></div>`;
+  const m = S.resMes && S.resMes.c === c.id ? S.resMes.m : mesResumen(); const r = DC.resum.find(x => x.mes === m);
+  const meses = [...new Set([primeroDeMes(), mesAnterior(primeroDeMes()), mesAnterior(mesAnterior(primeroDeMes())), ...DC.resum.map(x => x.mes)])].sort().reverse();
+  const dm = delMesDe(m, { seg: DC.seg, temas: DC.temas, regs: DC.regs, pr: DC.pr, an: DC.an });
+  const txt = lsGet(claveRes(c.id, m)) ?? r?.texto ?? "";
+  const lista = l => l.length ? l.map(x => `«${esc(x)}»`).join(" · ") : "<i>nada registrado</i>";
+  return `<div class="card wine" id="cResAdm"><p class="eyebrow">Su mes · unas palabras tuyas</p>
+  <p class="small" style="color:#fff">Al publicarlo, ${esc(primerNombre(c) || "ella")} lo verá en Hoy como «Tu mes» y quedará en Mi proceso, en «Tus meses». Sin números ni conteos: solo tu mirada sobre su camino.</p>
+  <label style="color:#fff">Mes<select id="resMes">${meses.map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${esc(may(mesConAnio(x)))}${DC.resum.find(y => y.mes === x)?.publicado ? " · publicado" : DC.resum.find(y => y.mes === x) ? " · borrador" : ""}</option>`).join("")}</select></label>
+  <div class="stack" style="gap:2px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px"><p class="small" style="color:#fff;font-weight:600">Lo que recorrió en ${esc(nombreMes(m))} (para inspirarte; ella no ve esta lista)</p>
+  <p class="small">Temas: ${lista(dm.temas)}</p><p class="small">Prácticas que hizo: ${lista(dm.pract)}</p><p class="small">Sus palabras: ${lista(dm.palabras)}</p></div>
+  <form id="fRes" class="stack"><textarea name="t" style="min-height:190px;background:rgba(255,255,255,.95)" placeholder="${esc(primerNombre(c) || "María")}, este mes…">${esc(txt)}</textarea>
+  <div class="row" style="justify-content:flex-start"><button type="button" class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" id="resProp">Proponerme un borrador</button><button type="button" class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" id="resPrev">Vista previa</button></div>
+  <p class="small" id="resEstado">${r?.publicado ? `Publicado el ${esc(fCorta(r.publicado))}${r.editado ? ` · editado el ${esc(fCorta(r.editado))}` : ""} · ${r.visto ? `lo leyó el ${esc(fCorta(r.visto))}` : "aún no lo ha leído"}` : r ? "Borrador guardado. Ella todavía no lo ve." : "Mientras escribes se guarda en este dispositivo."}</p>
+  <div class="row" style="justify-content:flex-start"><button class="btn light">${r?.publicado ? "Guardar cambios" : "Publicar para ella"}</button><button type="button" class="link small" id="resBorr" style="color:#fff">Guardar como borrador</button>${r?.publicado ? `<button type="button" class="link small" id="resRetirar" style="color:#fff">Dejar de mostrárselo</button>` : ""}</div></form></div>`;
+}
+function enlazarResumenAdm(dt, c) {
+  const f = $("#fRes", dt); if (!f) return;
+  const m = $("#resMes", dt).value, r = DC.resum.find(x => x.mes === m), k = claveRes(c.id, m);
+  $("#resMes", dt).onchange = e => { S.resMes = { c: c.id, m: e.target.value }; aDetalle(); };
+  f.t.oninput = () => lsSet(k, f.t.value);
+  $("#resProp", dt).onclick = () => { if (f.t.value.trim() && !confirm("¿Cambiar lo que llevas escrito por un borrador nuevo?")) return; f.t.value = borradorResumen(c, m); lsSet(k, f.t.value); f.t.focus(); toast("Borrador propuesto: complétalo con tu mirada y quita lo que está entre corchetes"); };
+  $("#resPrev", dt).onclick = () => abrir(`<div class="card" style="background:var(--soft)"><p class="eyebrow">Vista previa</p><p class="small">Así lo verá ${esc(primerNombre(c) || "ella")} en Hoy. Todavía no se ha publicado.</p>
+    <div class="card brown"><p class="eyebrow">Tu mes · ${esc(nombreMes(m))}</p><h2 style="font-family:var(--display)">Unas palabras sobre tu ${esc(nombreMes(m))}</h2><p class="voz" style="font-size:1.12rem">${nl(f.t.value.trim())}</p><p class="firma">— Dr. Adam Arévalo</p></div><button class="btn line" onclick="cerrar()">Seguir editando</button></div>`);
+  const guardar = async publicar => { const t = f.t.value.trim(); if (!t) return toast("Escribe primero unas palabras");
+    if (publicar && /\[[^\]]*\]/.test(t)) return toast("Completa o borra las partes entre corchetes antes de publicarlo");
+    const ahora = new Date().toISOString(), nuevo = publicar && !r?.publicado;
+    const fila = { id: r?.id || uuid(), clienta_id: c.id, mes: m, texto: t, ...(publicar ? { publicado: r?.publicado || ahora } : {}), ...(r?.publicado ? { editado: ahora } : {}) };
+    const { error } = await sb.from("resumenes").upsert(fila, { onConflict: "clienta_id,mes" });
+    if (error) { console.error(error); return toast("No se pudo guardar. Tu texto sigue aquí: inténtalo de nuevo."); }
+    lsSet(k, null); toast(nuevo ? "Publicado. Lo verá en Hoy como «Tu mes»." : publicar ? "Cambios guardados" : "Borrador guardado. Ella todavía no lo ve.");
+    await recargar(); await cargarAdam();
+    if (nuevo) { avisarPush([c.id]); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Te dejé en el Método Volver a Ti unas palabras sobre tu ${nombreMes(m)}.\n${APP_URL}`); } };
+  f.onsubmit = e => { e.preventDefault(); guardar(true); };
+  $("#resBorr", dt).onclick = () => guardar(false);
+  if ($("#resRetirar", dt)) $("#resRetirar", dt).onclick = async () => { if (!confirm("Dejará de verlo en su espacio. Se queda como borrador para ti.")) return; await q(sb.from("resumenes").update({ publicado: null, visto: null }).eq("id", r.id)); toast("Retirado. Queda como borrador."); await recargar(); };
+}
+
+/* ---- Audio del Dr. Adam para un tema o una plantilla: grabarlo aquí o subir un archivo ---- */
+const extAudio = t => /mp4|m4a|aac/.test(t) ? "m4a" : /mpeg|mp3/.test(t) ? "mp3" : /ogg/.test(t) ? "ogg" : /wav/.test(t) ? "wav" : "webm";
+const segAudio = file => new Promise(res => { try { const el = document.createElement("audio"), u = URL.createObjectURL(file); const fin = v => { URL.revokeObjectURL(u); res(v); };
+  el.preload = "metadata"; el.onloadedmetadata = () => fin(isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration) : null); el.onerror = () => fin(null); setTimeout(() => fin(null), 4000); el.src = u; } catch (_) { res(null); } });
+function dialogoAudio({ titulo, base, alGuardar }) {
+  abrir(`<div class="card"><p class="eyebrow">Audio de bienvenida</p><h3>${esc(titulo)}</h3>
+  <p class="small">Lo escuchará primero, al abrirse el tema: unas palabras tuyas para recibirla. Mejor corto, de uno a tres minutos.</p>
+  <div id="daUI" class="stack">${puedeGrabar() ? `<button class="btn" id="daGrab">🎙 Grabarlo aquí</button>` : ""}
+  <label>O sube un archivo de audio (máx. 50 MB)<input type="file" id="daFile" accept="audio/*"></label></div>
+  <button class="link" onclick="cerrar()">Cancelar</button></div>`);
+  const subir = async (blob, seg) => { const ruta = `${base}-${Date.now()}.${extAudio(blob.type || "")}`;
+    toast("Guardando el audio…"); const up = await sb.storage.from("recursos").upload(ruta, blob, { contentType: blob.type || "audio/mp4" });
+    if (up.error) { console.error(up.error); return toast("No se pudo subir el audio. Inténtalo de nuevo."); }
+    cerrar(); await alGuardar(ruta, seg); };
+  $("#daFile").onchange = async e => { const file = e.target.files[0]; if (!file) return; if (file.size > 50 * 1024 * 1024) return toast("El archivo pasa de 50 MB"); await subir(file, await segAudio(file)); };
+  const g = $("#daGrab"); if (!g) return;
+  g.onclick = async () => { let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { return toast("Necesito permiso para usar el micrófono"); }
+    const tipo = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(t => MediaRecorder.isTypeSupported?.(t)) || "";
+    const rec = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined), trozos = [], t0 = Date.now(); let tick;
+    rec.ondataavailable = e => e.data.size && trozos.push(e.data);
+    const parar = () => { if (rec.state === "recording") rec.stop(); clearInterval(tick); stream.getTracks().forEach(t => t.stop()); };
+    rec.onstop = () => { const seg = Math.round((Date.now() - t0) / 1000), blob = new Blob(trozos, { type: rec.mimeType || "audio/mp4" }), url = URL.createObjectURL(blob);
+      $("#daUI").innerHTML = `<p class="small">Escúchalo antes de guardarlo (${durTxt(seg)}):</p><audio controls src="${url}" style="width:100%"></audio><div class="chips"><button class="btn" id="daOk">Guardar este audio</button><button class="btn line sm" id="daOtra">Grabar de nuevo</button></div>`;
+      $("#daOtra").onclick = () => { URL.revokeObjectURL(url); dialogoAudio({ titulo, base, alGuardar }); };
+      $("#daOk").onclick = e => { e.target.disabled = true; subir(blob, seg); }; };
+    rec.start(); $("#daUI").innerHTML = `<div class="grab" style="background:var(--wine);color:#fff;border-radius:12px;padding:10px 12px"><span class="rec"></span><span id="daT">0:00</span><span class="small" style="color:#fff">de 5:00</span><button class="btn light sm" id="daStop" style="margin-left:auto">Parar</button></div>`;
+    $("#daStop").onclick = parar; $("#dlg").addEventListener("close", parar, { once: true });
+    tick = setInterval(() => { const s2 = Math.floor((Date.now() - t0) / 1000); const el = $("#daT"); if (el) el.textContent = durTxt(s2); if (s2 >= 300 || !el) parar(); }, 500); };
+}
+// Copia el audio de una plantilla (o de otro tema) a la carpeta de una persona; devuelve la ruta nueva o ""
+async function copiarAudioTema(origen, cid, tid) {
+  if (!origen) return ""; const dest = `${cid}/temas/${tid}-${origen.split("/").pop()}`;
+  const cp = await sb.storage.from("recursos").copy(origen, dest); return cp.error && !/exist|duplicate/i.test(cp.error.message || "") ? "" : dest;
+}
+async function escucharAdm(ruta, cont) { const { data } = await sb.storage.from("recursos").createSignedUrl(ruta, 3600); if (!data?.signedUrl) return toast("No se pudo abrir el audio"); cont.innerHTML = `<audio controls autoplay src="${esc(data.signedUrl)}" style="width:100%;margin-top:6px"></audio>`; }
+
 const RESP_ADAM = { hecha: "La hizo", adaptar: "Pide adaptarla", hablar: "Quiere hablar de esto" };
 function tarjetaRespuestas(c) {
   if (!DC.rps.length) return "";
@@ -1602,11 +1771,13 @@ function dRuta() {
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="p" checked style="width:auto"> <span id="bibPrN">Asignarle también sus prácticas</span></label>
   <div id="bibRitmo" class="stack"><select name="r"><option value="dia">Abrir una práctica cada día</option><option value="todas">Todas a la vez</option></select><label style="color:#fff">Empezando el<input name="f0" type="date" value="${hoy()}"></label></div>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500" id="bibEnl"><input type="checkbox" name="l" checked style="width:auto"> Enviarle también el audio o enlace del tema</label>
-  <button class="btn light">Añadir a su ruta</button></div></form>` : `<p class="small">Crea temas en «Biblioteca de temas» (arriba) y aquí podrás asignarlos con un toque.</p>`}</div>
+  <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500" id="bibAud" class="hidden"><input type="checkbox" name="au" checked style="width:auto"> Con tu audio de bienvenida: lo escuchará primero, al abrirse el tema</label>
+  <button class="btn light">Añadir a su ruta</button></div></form>` : `<p class="small">Crea temas en la pestaña «Plantillas» de tu panel y aquí podrás asignarlos con un toque.</p>`}</div>
   <div class="card"><p class="eyebrow">O escribir un tema solo para ella</p><form id="fTema" class="stack"><input name="t" placeholder="Título del tema, p. ej. «Poner límites con amor»" required><textarea name="pt" placeholder="Por qué este tema para ti (opcional)" style="min-height:56px"></textarea><textarea name="d" placeholder="Unas palabras para ella (opcional)"></textarea>
-  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><label>Se abre el (opcional; hasta ese día ella solo verá «una puerta nueva se abre pronto»)<input name="ab" type="date"></label><button class="btn">Añadir a su ruta</button></form></div>
+  <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><label>Se abre el (opcional; hasta ese día ella solo verá «una puerta nueva se abre pronto»)<input name="ab" type="date"></label><button class="btn">Añadir a su ruta</button></form>${DC.temas.some(t => "audio" in t) || !DC.temas.length ? `<p class="small">Después, en «Su ruta», puedes grabarle un audio de bienvenida para ese tema.</p>` : ""}</div>
   <div class="card"><p class="eyebrow">Su ruta</p>${DC.temas.map((t, i) => `<div class="item"><div class="stack" style="gap:4px"><button class="btn sm line" data-subir="${t.id}" ${i === 0 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm line" data-bajar="${t.id}" ${i === DC.temas.length - 1 ? "disabled" : ""} aria-label="Bajar">▼</button></div>
   <div class="grow stack" style="gap:6px"><b>${esc(t.titulo)}</b>${t.abre && t.abre > hoy() ? `<span class="pill">Se abre el ${esc(fDia(t.abre))}</span>` : ""}${paraTi(t)}${t.descripcion ? `<p class="small">${esc(t.descripcion.slice(0, 160))}${t.descripcion.length > 160 ? "…" : ""}</p>` : ""}
+  ${"audio" in t ? `<div class="row" style="justify-content:flex-start;gap:8px">${t.audio ? `<span class="pill wine">♪ Audio de bienvenida${t.audio_seg ? " · " + esc(minAudio(t.audio_seg)) : ""}</span><span class="small">${t.escuchado ? "Lo escuchó el " + esc(fCorta(t.escuchado)) : "Aún no lo ha escuchado"}</span><button class="btn sm line" data-tauplay="${t.id}">▶ Escuchar</button><button class="link small" data-tau="${t.id}">Cambiar</button><button class="link small" data-tauquitar="${t.id}">Quitar</button>` : `<button class="btn sm line" data-tau="${t.id}">🎙 Añadir audio de bienvenida</button>`}</div><div id="tau-${t.id}"></div>` : ""}
   <div class="row" style="justify-content:flex-start"><select data-tema="${t.id}" style="width:auto">${Object.entries(TEMA_ESTADO).map(([k, v]) => `<option value="${k}" ${t.estado === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="btn sm black" data-edtema="${t.id}">Editar</button><button class="link small" data-bortema="${t.id}">Quitar</button></div></div></div>`).join("") || `<p class="small">Sin temas todavía.</p>`}</div>
   ${DC.temas.length && AD.clientas.filter(x => x.id !== DC.id && x.estado !== "pendiente").length ? `<div class="card"><p class="eyebrow">Copiar esta ruta a otra persona</p><p class="small">Le copia los temas en el mismo orden como punto de partida. Luego personalizas su «por qué».</p>
   <form id="fCopiar" class="stack"><select name="p"><option value="">Elige a quién…</option>${AD.clientas.filter(x => x.id !== DC.id && x.estado !== "pendiente").map(x => `<option value="${x.id}">${esc(x.nombre || x.email)}</option>`).join("")}</select>
@@ -1654,10 +1825,11 @@ function dEnviar() {
   <button class="btn">Enviar</button></form><p class="small">Para vídeos largos es mejor un enlace de YouTube (oculto) o Drive.</p></div>
   <div class="card"><p class="eyebrow">Lo que le has enviado</p>${DC.rec.map(r => itemRecurso(r, true)).join("") || `<p class="small">Nada aún.</p>`}</div>`;
 }
-function dPracticas() {
-  return `${tarjetaRespuestas(c)}<div class="card"><p class="eyebrow">Asignar práctica</p><p class="small">Para la práctica de la semana, mejor desde «Tras la sesión»: queda unida a lo que acordasteis.</p><form id="fPr" class="stack">${formPractica()}<label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar</button></form></div>
+function dPracticas(c) {
+  const pls = AD.plPr || [];
+  return `${tarjetaRespuestas(c)}${AD.plOk ? `<div class="card brown"><p class="eyebrow">Asignar con un toque</p>${pls.length ? `<p class="small">Tus plantillas de práctica, las que más usas primero. Toca una, revisa y asígnala.</p><div class="chips">${pls.slice(0, 8).map(p => `<button class="btn light sm" data-plasig="${p.id}">${esc(p.titulo)}</button>`).join("")}</div>${pls.length > 8 ? `<button class="link small" data-plmas="1" style="color:#fff;align-self:flex-start">Ver todas (${pls.length})</button>` : ""}` : `<p class="small">Aún no tienes plantillas de práctica. Guarda cualquiera de sus prácticas con «Guardar como plantilla» o créalas en la pestaña «Plantillas».</p>`}</div>` : ""}<div class="card"><p class="eyebrow">Asignar práctica</p><p class="small">Para la práctica de la semana, mejor desde «Tras la sesión»: queda unida a lo que acordasteis.</p><form id="fPr" class="stack">${formPractica()}<label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar</button></form></div>
   ${DC.pr.filter(p => p.activa && !p.desde).length > 1 ? `<div class="card brown"><p class="eyebrow">Una cada día</p><p class="small">Tiene ${DC.pr.filter(p => p.activa && !p.desde).length} prácticas sin fecha, así que le salen todas a la vez. Puedo repartirlas para que se abra una cada día, en orden (Día 1, Día 2…).</p><button class="btn light sm" id="repartir" style="align-self:flex-start">Repartir una por día desde hoy</button></div>` : ""}
-  <div class="card"><p class="eyebrow">Sus prácticas</p>${ordenPr(DC.pr).map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b>${p.duracion ? ` <span class="pill">◷ ${esc(p.duracion)}</span>` : ""}<br><span class="small">${p.desde ? (p.desde > hoy() ? "Se abre el " : "Abierta el ") + esc(fDia(p.desde)) : "Todos los días"} · ${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}${p.adapta_de ? ` · versión adaptada de «${esc(DC.pr.find(x => x.id === p.adapta_de)?.titulo || "")}»` : ""}</span>${DC.rps.filter(r => r.practica_id === p.id).slice(0, 2).map(r => `<br><span class="small">${esc(fCorta(r.creado))}: <b>${RESP_ADAM[r.tipo]}</b>${r.texto ? " · " + esc(r.texto.slice(0, 90)) : ""}</span>`).join("")}</div><div class="stack" style="gap:4px"><button class="btn sm black" data-predit="${p.id}">Editar</button><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button></div></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
+  <div class="card"><p class="eyebrow">Sus prácticas</p>${ordenPr(DC.pr).map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b>${p.duracion ? ` <span class="pill">◷ ${esc(p.duracion)}</span>` : ""}<br><span class="small">${p.desde ? (p.desde > hoy() ? "Se abre el " : "Abierta el ") + esc(fDia(p.desde)) : "Todos los días"} · ${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}${p.adapta_de ? ` · versión adaptada de «${esc(DC.pr.find(x => x.id === p.adapta_de)?.titulo || "")}»` : ""}</span>${DC.rps.filter(r => r.practica_id === p.id).slice(0, 2).map(r => `<br><span class="small">${esc(fCorta(r.creado))}: <b>${RESP_ADAM[r.tipo]}</b>${r.texto ? " · " + esc(r.texto.slice(0, 90)) : ""}</span>`).join("")}</div><div class="stack" style="gap:4px"><button class="btn sm black" data-predit="${p.id}">Editar</button><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button>${AD.plOk ? `<button class="link small" data-prplant="${p.id}">${(AD.plPr || []).some(x => x.titulo === p.titulo) ? "Ya es plantilla" : "Guardar como plantilla"}</button>` : ""}</div></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
 }
 function dRecordatorios() {
   return `<div class="card"><p class="eyebrow">Nuevo recordatorio</p><form id="fRec" class="stack"><input name="t" placeholder="Qué recordar" required><label>Cuándo (opcional)<input name="f" type="datetime-local"></label><button class="btn">Añadir</button></form><p class="small">Le aparece en su inicio hasta que lo marca como hecho.</p></div>
@@ -1688,9 +1860,11 @@ function enlazarDetalle(dt, c) {
     fb.b.onchange = () => { const b = (AD.bib || []).find(x => x.id === fb.b.value); $("#bibPrev", dt).classList.toggle("hidden", !b); if (!b) return;
       fb.t.value = b.titulo; fb.d.value = b.descripcion || ""; const n = (b.practicas || []).length;
       $("#bibPrN", dt).textContent = n ? `Asignarle también sus ${n} práctica${n > 1 ? "s" : ""}` : "Este tema no tiene prácticas"; fb.p.disabled = !n; fb.p.checked = !!n; $("#bibRitmo", dt).classList.toggle("hidden", n < 2);
-      $("#bibEnl", dt).classList.toggle("hidden", !b.enlace); fb.l.checked = !!b.enlace; };
-    form("fBibAsig", async f => { const b = AD.bib.find(x => x.id === f.b.value);
-      await q(sb.from("temas").insert({ clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, ...(f.ab.value ? { abre: f.ab.value } : {}), orden: DC.temas.length }));
+      $("#bibEnl", dt).classList.toggle("hidden", !b.enlace); fb.l.checked = !!b.enlace; $("#bibAud", dt).classList.toggle("hidden", !b.audio); fb.au.checked = !!b.audio; };
+    form("fBibAsig", async f => { const b = AD.bib.find(x => x.id === f.b.value); const tid = uuid();
+      const audio = f.au.checked && b.audio ? await copiarAudioTema(b.audio, c.id, tid) : "";
+      await q(sb.from("temas").insert({ id: tid, clienta_id: c.id, titulo: f.t.value.trim(), descripcion: f.d.value.trim(), para_ti: f.pt.value.trim(), estado: f.e.value, ...(f.ab.value ? { abre: f.ab.value } : {}), orden: DC.temas.length, ...(audio ? { audio, audio_seg: b.audio_seg || null } : {}) }));
+      usarPlantilla("biblioteca", b.id);
       const f0 = f.f0.value || hoy();
       if (f.p.checked && b.practicas?.length) await q(sb.from("practicas").insert(b.practicas.map((p, i) => ({ clienta_id: c.id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: f.r.value === "dia" ? sumarDias(f0, i) : (f0 > hoy() ? f0 : null) }))));
       if (f.l.checked && b.enlace) await q(sb.from("recursos").insert({ clienta_id: c.id, tipo: /youtu|vimeo/i.test(b.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(b.enlace) ? "audio" : "link", titulo: f.t.value.trim(), url: b.enlace }));
@@ -1707,12 +1881,34 @@ function enlazarDetalle(dt, c) {
   });
   form("fCopiar", async f => { const destino = f.p.value; if (!destino) { toast("Elige a quién copiar"); throw new Error("sin destino"); }
     const base = (AD.clientas.find(x => x.id === destino) && (await q(sb.from("temas").select("id").eq("clienta_id", destino))).length) || 0;
-    await q(sb.from("temas").insert(DC.temas.map((t, i) => ({ clienta_id: destino, titulo: t.titulo, descripcion: t.descripcion, para_ti: "", estado: t.estado, orden: base + i }))));
+    const filasT = []; for (const [i, t] of DC.temas.entries()) { const tid = uuid(); const audio = t.audio ? await copiarAudioTema(t.audio, destino, tid) : "";
+      filasT.push({ id: tid, clienta_id: destino, titulo: t.titulo, descripcion: t.descripcion, para_ti: "", estado: t.estado, orden: base + i, ...(audio ? { audio, audio_seg: t.audio_seg || null } : {}) }); }
+    await q(sb.from("temas").insert(filasT));
     if (f.pr.checked && DC.pr.filter(p => p.activa).length) { const act = DC.pr.filter(p => p.activa).sort((a, b) => (a.desde || "").localeCompare(b.desde || "")); const d0 = act.find(p => p.desde)?.desde;
       await q(sb.from("practicas").insert(act.map(p => ({ clienta_id: destino, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion, url: p.url, desde: p.desde && d0 ? sumarDias(hoy(), Math.round((new Date(p.desde) - new Date(d0)) / 864e5)) : null })))); }
     toast("Ruta copiada. Revisa el «por qué» de cada tema para ella.");
   });
   on("[data-tema]", el => q(sb.from("temas").update({ estado: el.value }).eq("id", el.dataset.tema)).then(() => toast("Actualizado")));
+  on("[data-tau]", el => { const t = DC.temas.find(x => x.id === el.dataset.tau);
+    dialogoAudio({ titulo: t.titulo, base: `${c.id}/temas/${t.id}`, alGuardar: async (ruta, seg) => { const ant = t.audio;
+      const { error } = await sb.from("temas").update({ audio: ruta, audio_seg: seg, escuchado: null }).eq("id", t.id);
+      if (error) { console.error(error); sb.storage.from("recursos").remove([ruta]).catch(() => {}); return toast(/audio/.test(error.message || "") ? "Falta ejecutar la actualización 018" : "No se pudo guardar el audio"); }
+      if (ant && ant !== ruta) sb.storage.from("recursos").remove([ant]).catch(() => {});
+      toast("Audio guardado. Lo escuchará primero al abrir el tema."); if (!(t.abre && t.abre > hoy())) avisarPush([c.id]); await recargar(); } }); });
+  on("[data-tauplay]", el => { const t = DC.temas.find(x => x.id === el.dataset.tauplay); escucharAdm(t.audio, $("#tau-" + t.id, dt)); });
+  on("[data-tauquitar]", async el => { const t = DC.temas.find(x => x.id === el.dataset.tauquitar); if (!confirm("¿Quitar el audio de bienvenida de este tema?")) return;
+    await q(sb.from("temas").update({ audio: "", audio_seg: null, escuchado: null }).eq("id", t.id)); sb.storage.from("recursos").remove([t.audio]).catch(() => {}); toast("Audio quitado"); await recargar(); });
+  // Plantillas de práctica: asignar con un toque, ver todas, guardar una práctica como plantilla
+  const asignarPlantilla = pl => { abrir(`<div class="card"><p class="eyebrow">Plantilla</p><h3>Asignar a ${esc(primerNombre(c) || "ella")}</h3><p class="small">Revisa y personaliza lo que quieras: tu plantilla no cambia.</p>
+    <form id="fPlA" class="stack">${formPractica({ ...pl, para_que: conNombre(pl.para_que, c), descripcion: conNombre(pl.descripcion, c) })}<label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar ahora</button></form><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#fPlA").onsubmit = async e => { e.preventDefault(); const f = e.target, b = f.querySelector(".btn"); if (b.disabled) return; b.disabled = true;
+      const { error } = await sb.from("practicas").insert({ clienta_id: c.id, ...datosPractica(f), desde: f.f.value || null }); if (error) { b.disabled = false; return toast("No se pudo asignar. Inténtalo de nuevo."); }
+      usarPlantilla("plantillas_practica", pl.id); avisarPush([c.id]); cerrar(); toast("Práctica asignada"); await recargar(); }; };
+  on("[data-plasig]", el => asignarPlantilla(AD.plPr.find(x => x.id === el.dataset.plasig)));
+  on("[data-plmas]", () => { abrir(`<div class="card"><p class="eyebrow">Tus plantillas de práctica</p><div class="stack" style="gap:6px">${AD.plPr.map(p => `<button class="btn line sm" data-plasig2="${p.id}" style="text-align:left">${esc(p.titulo)}${p.duracion ? " · " + esc(p.duracion) : ""}</button>`).join("")}</div><button class="link" onclick="cerrar()">Cerrar</button></div>`);
+    $("#dlgBody").querySelectorAll("[data-plasig2]").forEach(b => b.onclick = () => asignarPlantilla(AD.plPr.find(x => x.id === b.dataset.plasig2))); });
+  on("[data-prplant]", async el => { const p = DC.pr.find(x => x.id === el.dataset.prplant); if (AD.plPr.some(x => x.titulo === p.titulo)) return toast("Ya está en tus plantillas");
+    await guardarPlantillaPractica(p, c); await cargarAdam(); await recargar(); });
   on("[data-bortema]", el => del("temas", el.dataset.bortema));
   form("fSes", async f => { const rep = f.rep.value, n = rep === "0" ? 1 : Math.min(12, Math.max(2, +f.n.value || 4)), z = f.z.value;
     // Se repite a la misma hora de reloj en la zona elegida (respeta los cambios de horario)
@@ -1804,6 +2000,7 @@ function dSeguimiento(c) {
     ${d.editando ? `<p class="small" style="color:var(--wine);font-weight:600">Editando el acuerdo que publicaste el ${esc(fCorta(d.editando))}. Al guardar se actualiza, no se duplica; los anteriores siguen en su historial.</p>` : ""}
     <div class="grid2"><label>Sesión<select name="ses"><option value="">Sin una sesión concreta</option>${sesionesElegibles().map(s => opt(s.id, `${fFecha(s.fecha)} · ${fHora(s.fecha)}${DC.seg.some(x => x.sesion_id === s.id && x.id !== d.id) ? " · ya tiene seguimiento" : ""}`, d.sesion_id)).join("")}</select></label>
     <label>Usar una plantilla (opcional)<select name="pl"><option value="">Empezar en blanco</option>${(AD.bib || []).map(b => opt(b.id, b.titulo, "")).join("")}</select></label></div>
+    ${(AD.bib || []).length && !d.tema && !d.acuerdo ? `<div class="stack" style="gap:6px"><p class="small" style="font-weight:600">Tus plantillas más usadas, con un toque:</p><div class="chips">${AD.bib.slice(0, 4).map(b => `<button type="button" class="btn line sm" data-plrap="${b.id}">${esc(b.titulo)}</button>`).join("")}</div></div>` : ""}
     <label>Qué publicas<select name="tipo">${opt("seguimiento", "Lo que acordamos (seguimiento de la sesión)", d.tipo)}${opt("cierre", "Lo que te llevas (resumen al terminar el proceso)", d.tipo)}</select></label>
     ${sec(1, "Qué trabajamos")}
     <label>Título del tema, con sus palabras<input name="tema" required value="${esc(d.tema)}" placeholder="Ej.: La conversación que estoy evitando"></label>
@@ -1811,14 +2008,15 @@ function dSeguimiento(c) {
     ${sec(2, "Qué puede hacer esta semana", "Esto es lo que verá en Hoy, con un solo botón.")}
     <label>${d.tipo === "cierre" ? "Lo que te llevas" : "Qué acordamos probar"}<textarea name="acuerdo" required placeholder="Ej.: Esta semana vas a decir un «no» pequeño, sin justificarte.">${esc(d.acuerdo)}</textarea></label>
     <label>Explicación breve para ella (la verá firmada por ti)<textarea name="nota" placeholder="Ej.: Te lo propongo porque en la sesión vimos cuánto te cuesta elegirte.">${esc(d.nota)}</textarea></label>
-    <label>Práctica<select name="pr">${opt("", "Sin práctica", d.pr)}${opt("nueva", "+ Nueva práctica", d.pr)}${DC.pr.filter(p => p.activa).map(p => opt(p.id, `Ya asignada · ${p.titulo}`, d.pr)).join("")}</select></label>
+    <label>Práctica<select name="pr">${opt("", "Sin práctica", d.pr)}${opt("nueva", "+ Nueva práctica", d.pr)}${DC.pr.filter(p => p.activa).map(p => opt(p.id, `Ya asignada · ${p.titulo}`, d.pr)).join("")}${(AD.plPr || []).length ? `<optgroup label="De tus plantillas de práctica">${AD.plPr.map(p => opt("pl:" + p.id, p.titulo, "")).join("")}</optgroup>` : ""}</select></label>
     <div id="segPrN" class="stack ${d.pr === "nueva" ? "" : "hidden"}" style="border-left:3px solid var(--wine-light);padding-left:10px">
       <div class="row" style="flex-wrap:nowrap"><select name="prTipo" style="width:auto" aria-label="Tipo de práctica">${Object.entries(PRACT).map(([k, v]) => opt(k, v, d.prN.tipo)).join("")}</select><input name="prDur" placeholder="Cuánto dura, p. ej. 5 min" value="${esc(d.prN.duracion)}" aria-label="Cuánto dura"></div>
       <input name="prTit" placeholder="Nombre de la práctica" value="${esc(d.prN.titulo)}" aria-label="Nombre de la práctica">
       <textarea name="prPq" placeholder="Para qué la elegimos" style="min-height:56px" aria-label="Para qué la elegimos">${esc(d.prN.para_que || "")}</textarea>
       <textarea name="prDes" placeholder="Cómo hacerla, paso a paso" aria-label="Cómo hacerla">${esc(d.prN.descripcion)}</textarea>
       <input name="prCu" placeholder="Cuándo probarla, p. ej. antes de una conversación difícil" value="${esc(d.prN.cuando || "")}" aria-label="Cuándo probarla">
-      <input name="prUrl" type="url" placeholder="Enlace a una guía (opcional)" value="${esc(d.prN.url)}" aria-label="Enlace a una guía"></div>
+      <input name="prUrl" type="url" placeholder="Enlace a una guía (opcional)" value="${esc(d.prN.url)}" aria-label="Enlace a una guía">
+      ${AD.plOk ? `<button type="button" class="link small" id="segPrPlant" style="align-self:flex-start">Guardar esta práctica en mis plantillas</button>` : ""}</div>
     <label>Audio, PDF, vídeo o enlace para la práctica (opcional)<select name="rec">${opt("", "Sin recurso", d.rec)}
       ${DC.rec.length ? `<optgroup label="Ya enviado a ella">${DC.rec.map(r => opt("r:" + r.id, `${nombreTipo(r.tipo)} · ${r.titulo}`, d.rec)).join("")}</optgroup>` : ""}
       ${(AD.mat || []).length ? `<optgroup label="De tu biblioteca (se le enviará al publicar)">${AD.mat.map(m => opt("m:" + m.id, `${nombreTipo(m.tipo)} · ${m.titulo}`, d.rec)).join("")}</optgroup>` : ""}</select></label>
@@ -1831,7 +2029,7 @@ function dSeguimiento(c) {
     <p class="small">Ella la verá convertida a su hora local.</p>
     <input name="pxL" placeholder="Dónde (Zoom, Meet, presencial…)" value="${esc(d.prox.lugar)}" aria-label="Dónde"><input name="pxU" type="url" placeholder="Enlace de Zoom (https://…)" value="${esc(d.prox.enlace)}" aria-label="Enlace de Zoom"></div>
     <div class="row mt"><button type="button" class="btn line" id="segPrev">Vista previa</button><button class="btn" id="segPub">${d.editando ? "Guardar cambios" : "Publicar"}</button></div>
-    <div class="row" style="justify-content:flex-start;gap:16px"><button type="button" class="link small" id="segPlant">Guardar como plantilla</button><button type="button" class="link small" id="segNuevo">Empezar de nuevo</button></div>
+    <div class="row" style="justify-content:flex-start;gap:16px"><button type="button" class="link small" id="segPlant">Guardar como plantilla de tema</button><button type="button" class="link small" id="segNuevo">Empezar de nuevo</button></div>
   </form>
   <div class="card"><p class="eyebrow">Lo publicado</p>${DC.seg.length ? DC.seg.map(x => { const ses = x.sesion_id && DC.ses.find(s => s.id === x.sesion_id);
     return `<div class="item"><div class="grow stack" style="gap:4px"><span class="small">${esc(fCorta(ses ? ses.fecha : x.publicado))}${x.tipo === "cierre" ? " · Lo que te llevas" : ""}${x.id === DC.seg[0].id ? " · <b>lo que ve ahora</b>" : ""}</span><b>${esc(x.tema || "Sin tema")}</b><p class="small">${esc((x.acuerdo || "").slice(0, 160))}</p>
@@ -1885,18 +2083,27 @@ async function publicarSeguimiento(c, d) {
 function enlazarSeguimiento(dt, c) {
   const f = $("#fSeg", dt); if (!f) return;
   const d = S.segBorr;
-  const leer = () => { Object.assign(d, { sesion_id: f.ses.value, tipo: f.tipo.value, tema: f.tema.value, trabajamos: f.trabajamos.value, acuerdo: f.acuerdo.value, retomar: f.retomar.value, nota: f.nota.value, pr: f.pr.value, rec: f.rec.value, recom: f.recom ? f.recom.value : "" });
+  // Práctica elegida de una plantilla: se copia a «Nueva práctica» para personalizarla
+  const usarPrPlantilla = id => { const p = (AD.plPr || []).find(x => x.id === id); f.pr.value = "nueva"; if (!p) return;
+    f.prTipo.value = p.tipo || "tarea"; f.prTit.value = p.titulo; f.prPq.value = conNombre(p.para_que, c); f.prDes.value = conNombre(p.descripcion, c); f.prDur.value = p.duracion || ""; f.prCu.value = p.cuando || ""; f.prUrl.value = p.url || "";
+    d.plPr = p.id; toast("Práctica de tu plantilla: personaliza lo que quieras"); };
+  const leer = () => { if (f.pr.value.startsWith("pl:")) usarPrPlantilla(f.pr.value.slice(3));
+    Object.assign(d, { sesion_id: f.ses.value, tipo: f.tipo.value, tema: f.tema.value, trabajamos: f.trabajamos.value, acuerdo: f.acuerdo.value, retomar: f.retomar.value, nota: f.nota.value, pr: f.pr.value, rec: f.rec.value, recom: f.recom ? f.recom.value : "" });
     Object.assign(d.prN, { tipo: f.prTipo.value, titulo: f.prTit.value, para_que: f.prPq.value, descripcion: f.prDes.value, duracion: f.prDur.value, cuando: f.prCu.value, url: f.prUrl.value });
     Object.assign(d.prox, { on: f.pon.checked, fecha: f.pxF.value, zona: f.pxZ.value, lugar: f.pxL.value, enlace: f.pxU.value });
     $("#segPrN", dt).classList.toggle("hidden", d.pr !== "nueva"); $("#segProx", dt).classList.toggle("hidden", !d.prox.on); guardarBorrador(c, d); };
+  const prPl = $("#segPrPlant", dt); if (prPl) prPl.onclick = async () => { leer(); if (!d.prN.titulo.trim()) return toast("Escribe primero el nombre de la práctica");
+    if ((AD.plPr || []).some(x => x.titulo === d.prN.titulo.trim())) return toast("Ya está en tus plantillas"); if (await guardarPlantillaPractica(d.prN, c)) await cargarAdam(); };
+  const aplicarPlantilla = id => { const b = (AD.bib || []).find(x => x.id === id); if (!b) return; const nom = primerNombre(c);
+    d.tema = d.tema || b.titulo; d.acuerdo = b.acuerdo || d.acuerdo; d.nota = (b.nota || d.nota).replace(/\{nombre\}/g, nom); d.plTema = b.id;
+    const p0 = (b.practicas || [])[0]; if (p0) { d.pr = "nueva"; Object.assign(d.prN, { tipo: p0.tipo || "tarea", titulo: p0.titulo || "", para_que: p0.para_que || "", descripcion: p0.descripcion || "", duracion: p0.duracion || "", cuando: p0.cuando || "", url: p0.url || "" }); }
+    guardarBorrador(c, d); toast("Plantilla aplicada: personaliza lo que quieras"); aDetalle(); };
+  dt.querySelectorAll("[data-plrap]").forEach(b => b.onclick = () => { leer(); aplicarPlantilla(b.dataset.plrap); });
   f.addEventListener("input", leer); f.addEventListener("change", leer);
   f.tipo.addEventListener("change", () => { leer(); aDetalle(); });
   f.ses.addEventListener("change", () => { leer(); const ex = DC.seg.find(x => x.sesion_id === f.ses.value && x.id !== d.id);
     if (ex) { S.segBorr = { ...borradorDesde(ex), _c: c.id }; guardarBorrador(c, S.segBorr); toast("Esa sesión ya tenía seguimiento: lo abro para editarlo"); aDetalle(); } });
-  f.pl.onchange = () => { leer(); const b = (AD.bib || []).find(x => x.id === f.pl.value); if (!b) return; const nom = primerNombre(c);
-    d.tema = d.tema || b.titulo; d.acuerdo = b.acuerdo || d.acuerdo; d.nota = (b.nota || d.nota).replace(/\{nombre\}/g, nom);
-    const p0 = (b.practicas || [])[0]; if (p0) { d.pr = "nueva"; Object.assign(d.prN, { tipo: p0.tipo || "tarea", titulo: p0.titulo || "", para_que: p0.para_que || "", descripcion: p0.descripcion || "", duracion: p0.duracion || "", cuando: p0.cuando || "", url: p0.url || "" }); }
-    guardarBorrador(c, d); toast("Plantilla aplicada: personaliza lo que quieras"); aDetalle(); };
+  f.pl.onchange = () => { leer(); aplicarPlantilla(f.pl.value); };
   $("#segPrev", dt).onclick = () => { leer(); vistaPreviaSeg(c, d); };
   $("#segNuevo", dt).onclick = () => { if ((d.tema || d.acuerdo) && !confirm("¿Borrar lo que llevas escrito y empezar de nuevo?")) return; lsSet(claveBorr(c.id), null); S.segBorr = null; aDetalle(); };
   $("#segPlant", dt).onclick = async () => { leer(); if (!d.tema.trim()) return toast("Escribe primero el tema");
@@ -1910,6 +2117,7 @@ function enlazarSeguimiento(dt, c) {
     try {
       const nuevo = !d.editando;
       const { proxima_id } = await publicarSeguimiento(c, d);
+      if (d.plTema) usarPlantilla("biblioteca", d.plTema); if (d.plPr) usarPlantilla("plantillas_practica", d.plPr);
       lsSet(claveBorr(c.id), null); S.segBorr = null;
       toast(nuevo ? "Publicado. Ya lo ve en su Inicio y en su Ruta." : "Cambios guardados");
       if (nuevo) { avisarPush([c.id]); }
@@ -1928,34 +2136,14 @@ function filaPractica(p = {}) {
   <input name="pn" class="grow" placeholder="Práctica, p. ej. «Respiración 4-7-8, 5 min»" value="${esc(p.titulo || "")}" style="width:auto;flex:1"><input name="pdu" placeholder="Duración" value="${esc(p.duracion || "")}" style="width:110px"><input name="pd" placeholder="Cómo hacerla (opcional)" value="${esc(p.descripcion || "")}" style="flex-basis:100%"><button type="button" class="link small" data-quitarp>Quitar</button></div>`;
 }
 function aBiblioteca() {
-  const am = $("#am"); const e = bibEdit ? AD.bib.find(b => b.id === bibEdit) : null;
-  am.innerHTML = `<div class="cols"><div class="stack"><div class="card"><p class="eyebrow">${e ? "Editar tema o plantilla" : "Nuevo tema o plantilla"}</p>
-  <p class="small">Créalo una vez y úsalo desde «Tras la sesión» o desde su «Ruta», personalizando lo que quieras para cada persona.</p>
-  <form id="fBib" class="stack"><input name="t" placeholder="Título, p. ej. «La culpa que no es tuya»" required value="${esc(e?.titulo || "")}">
-  <textarea name="d" placeholder="Lo que ella leerá al abrir este tema">${esc(e?.descripcion || "")}</textarea>
-  <input name="u" type="url" placeholder="Audio o vídeo del tema (enlace https://, opcional)" value="${esc(e?.enlace || "")}">
-  <label>Acuerdo modelo (para «Tras la sesión»)<textarea name="ac" style="min-height:60px" placeholder="Ej.: Esta semana vas a decir un «no» pequeño.">${esc(e?.acuerdo || "")}</textarea></label>
-  <label>Nota modelo: por qué le propones el ejercicio (luego la personalizas; {nombre} se cambia por su nombre)<textarea name="no" style="min-height:60px">${esc(e?.nota || "")}</textarea></label>
-  <p class="eyebrow mt">Prácticas del tema</p><div id="prs" class="stack">${(e?.practicas || []).map(filaPractica).join("")}</div>
-  <button type="button" class="btn line sm" id="addP">+ Añadir práctica</button>
-  <div class="row"><button class="btn">${e ? "Guardar cambios" : "Guardar en la biblioteca"}</button>${e ? `<button type="button" class="link" id="cancelE">Cancelar</button>` : ""}</div></form></div></div>
-  <div class="stack"><div class="card"><p class="eyebrow">Tu biblioteca</p>${AD.bib.length ? AD.bib.map(b => `<div class="item"><div class="ic wine">❖</div><div class="grow stack" style="gap:4px"><b>${esc(b.titulo)}</b>
-  ${b.descripcion ? `<p class="small">${esc(b.descripcion.slice(0, 140))}${b.descripcion.length > 140 ? "…" : ""}</p>` : ""}<span class="small">${(b.practicas || []).length} prácticas${b.enlace ? " · con audio/enlace" : ""}${b.acuerdo ? " · con acuerdo modelo" : ""}</span>
-  <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edb="${b.id}">Editar</button><button class="link small" data-borb="${b.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay temas. Crea el primero a la izquierda.</p>`}</div></div></div>
-  <div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su «Enviar» o desde «Enviar a varias». Si marcas uno como <b>bienvenida</b>, le llegará solo a cada persona nueva cuando abras su espacio.</p>
+  const am = $("#am");
+  am.innerHTML = `<div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su «Enviar» o desde «Enviar a varias». Si marcas uno como <b>bienvenida</b>, le llegará solo a cada persona nueva cuando abras su espacio.</p>
   <form id="fMat" class="stack"><select name="tipo"><option value="lectura">Lectura (texto para leer)</option><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
   <input name="t" placeholder="Título" required><input name="dur" placeholder="Duración (opcional), p. ej. 8 min. En lecturas se calcula sola"><input name="cat" list="cats" placeholder="Categoría, p. ej. «Amor propio», «Calma», «Límites»"><datalist id="cats">${[...new Set((AD.mat || []).map(m => m.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
   <textarea name="x" placeholder="Si es una lectura, escribe aquí el texto completo. Si no, un mensaje que lo acompañe (opcional)" style="background:rgba(255,255,255,.95);min-height:140px"></textarea><input name="u" type="url" placeholder="Enlace https://... (YouTube, Spotify, Drive… opcional)">
   <label style="color:#fff">O sube un archivo (máx. 50 MB)<input name="a" type="file" accept="audio/*,video/*,application/pdf,image/*" style="background:#fff"></label>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500"><input type="checkbox" name="pub" checked style="width:auto"> Que todas lo vean en su Biblioteca</label><button class="btn light">Guardar material</button></form></div></div>
   <div class="stack"><div class="card"><p class="eyebrow">Tus materiales</p><p class="small">Los marcados «En su Biblioteca» los ven todas desde que crean su cuenta.</p>${AD.mat?.length ? AD.mat.map(m => `<div class="item"><div class="ic ${m.tipo === "audio" ? "wine" : m.tipo === "alimento" ? "brown" : ""}">${(TIPOS[m.tipo] || ["•"])[0]}</div><div class="grow stack" style="gap:4px"><b>${esc(m.titulo)}</b><span class="small">${esc((TIPOS[m.tipo] || ["", m.tipo])[1])}${m.categoria ? " · " + esc(m.categoria) : ""}${m.archivo ? " · archivo" : m.url ? " · enlace" : ""}</span>${m.publico ? `<div><span class="pill wine">En su Biblioteca</span></div>` : ""}${m.texto ? `<p class="small">${esc(m.texto.slice(0, 140))}</p>` : ""}<div class="row" style="justify-content:flex-start">${S.ajustes.bienvenida_material === m.id ? `<span class="pill wine">Bienvenida automática</span><button class="link small" data-bienv="">Quitar</button>` : "bienvenida_material" in S.ajustes ? `<button class="btn sm line" data-bienv="${m.id}">Usar como bienvenida</button>` : ""}<button class="btn sm black" data-edmat="${m.id}">Editar</button><button class="link small" data-bormat="${m.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay materiales.</p>`}</div></div></div>`;
-  const prs = $("#prs");
-  const bindQuitar = () => prs.querySelectorAll("[data-quitarp]").forEach(b => b.onclick = () => b.closest(".prow").remove());
-  $("#addP").onclick = () => { prs.insertAdjacentHTML("beforeend", filaPractica()); bindQuitar(); };
-  bindQuitar();
-  if ($("#cancelE")) $("#cancelE").onclick = () => { bibEdit = null; aBiblioteca(); };
-  am.querySelectorAll("[data-edb]").forEach(b => b.onclick = () => { bibEdit = b.dataset.edb; aBiblioteca(); window.scrollTo({ top: 0 }); });
-  am.querySelectorAll("[data-borb]").forEach(b => b.onclick = async () => { if (!confirm("¿Eliminar este tema de tu biblioteca? (No se quita de las rutas donde ya lo asignaste)")) return; await q(sb.from("biblioteca").delete().eq("id", b.dataset.borb)); await cargarAdam(); aBiblioteca(); });
   $("#fMat").onsubmit = async ev => { ev.preventDefault(); const f = ev.target, b = f.querySelector("button"); b.disabled = true;
     try { const file = f.a.files[0]; let archivo = "";
       if (!file && !f.u.value.trim() && !f.x.value.trim()) return toast(f.tipo.value === "lectura" ? "Escribe el texto de la lectura" : "Añade un enlace, un archivo o un mensaje");
@@ -1973,11 +2161,57 @@ function aBiblioteca() {
     $("#fEm").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("materiales").update({ titulo: f.t.value.trim(), texto: f.x.value.trim(), url: f.u.value.trim(), ...(tienePub ? { categoria: f.cat.value.trim(), publico: f.pub.checked } : {}), ...("duracion" in m ? { duracion: f.dur.value.trim() } : {}) }).eq("id", m.id)); cerrar(); toast("Guardado"); await cargarAdam(); aBiblioteca(); }; });
   am.querySelectorAll("[data-bormat]").forEach(b => b.onclick = async () => { const m = AD.mat.find(x => x.id === b.dataset.bormat); if (!confirm("¿Eliminar este material de tu biblioteca? (A quienes ya se lo enviaste lo siguen teniendo)")) return;
     if (m.archivo) await sb.storage.from("recursos").remove([m.archivo]); await q(sb.from("materiales").delete().eq("id", m.id)); await cargarAdam(); aBiblioteca(); });
+}
+let plEdit = null;
+function aPlantillas() {
+  const am = $("#am"); const e = bibEdit ? AD.bib.find(b => b.id === bibEdit) : null; const pe = plEdit ? AD.plPr.find(p => p.id === plEdit) : null;
+  const prHtml = AD.plOk ? `<div class="cols"><div class="stack"><div class="card brown"><p class="eyebrow">${pe ? "Editar plantilla de práctica" : "Nueva plantilla de práctica"}</p>
+  <p class="small">Tus prácticas de siempre, listas para asignarlas con un toque desde «Prácticas» o «Tras la sesión» de cada persona. Escribe {nombre} donde quieras su nombre.</p>
+  <form id="fPlPr" class="stack" style="color:var(--ink)">${formPractica(pe || {})}<div class="row"><button class="btn light">${pe ? "Guardar cambios" : "Guardar plantilla"}</button>${pe ? `<button type="button" class="link" id="cancelPl" style="color:#fff">Cancelar</button>` : ""}</div></form></div></div>
+  <div class="stack"><div class="card"><p class="eyebrow">Tus plantillas de práctica</p><p class="small">Las que más usas, primero.</p>${AD.plPr.length ? AD.plPr.map(p => `<div class="item"><div class="ic brown">✦</div><div class="grow stack" style="gap:4px"><b>${esc(p.titulo)}</b><span class="small">${esc(PRACT[p.tipo] || p.tipo)}${p.duracion ? " · " + esc(p.duracion) : ""}${p.usado ? " · usada el " + esc(fCorta(p.usado)) : ""}</span>${p.para_que ? `<p class="small">${esc(p.para_que.slice(0, 120))}</p>` : ""}
+  <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edpl="${p.id}">Editar</button><button class="link small" data-borpl="${p.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay plantillas de práctica. Crea la primera a la izquierda, o guarda una desde las prácticas de cualquier persona.</p>`}</div></div></div>`
+  : `<div class="card alert"><p class="eyebrow">Falta un paso</p><p>Para usar las plantillas de práctica hay que ejecutar una vez la actualización 018 de la base de datos.</p></div>`;
+  am.innerHTML = `${prHtml}<div class="cols"><div class="stack"><div class="card"><p class="eyebrow">${e ? "Editar plantilla de tema" : "Nueva plantilla de tema"}</p>
+  <p class="small">Un tema con su acuerdo modelo, sus prácticas y, si quieres, tu audio de bienvenida. Créalo una vez y úsalo desde «Tras la sesión» o desde su «Ruta», personalizando lo que quieras para cada persona.</p>
+  <form id="fBib" class="stack"><input name="t" placeholder="Título, p. ej. «La culpa que no es tuya»" required value="${esc(e?.titulo || "")}">
+  <textarea name="d" placeholder="Lo que ella leerá al abrir este tema">${esc(e?.descripcion || "")}</textarea>
+  <input name="u" type="url" placeholder="Audio o vídeo del tema (enlace https://, opcional)" value="${esc(e?.enlace || "")}">
+  <label>Acuerdo modelo (para «Tras la sesión»)<textarea name="ac" style="min-height:60px" placeholder="Ej.: Esta semana vas a decir un «no» pequeño.">${esc(e?.acuerdo || "")}</textarea></label>
+  <label>Nota modelo: por qué le propones el ejercicio (luego la personalizas; {nombre} se cambia por su nombre)<textarea name="no" style="min-height:60px">${esc(e?.nota || "")}</textarea></label>
+  <p class="eyebrow mt">Prácticas del tema</p><div id="prs" class="stack">${(e?.practicas || []).map(filaPractica).join("")}</div>
+  <button type="button" class="btn line sm" id="addP">+ Añadir práctica</button>
+  <div class="row"><button class="btn">${e ? "Guardar cambios" : "Guardar en la biblioteca"}</button>${e ? `<button type="button" class="link" id="cancelE">Cancelar</button>` : ""}</div></form></div></div>
+  <div class="stack"><div class="card"><p class="eyebrow">Tus plantillas de tema</p><p class="small">Las que más usas, primero.</p>${AD.bib.length ? AD.bib.map(b => `<div class="item"><div class="ic wine">❖</div><div class="grow stack" style="gap:4px"><b>${esc(b.titulo)}</b>
+  ${b.descripcion ? `<p class="small">${esc(b.descripcion.slice(0, 140))}${b.descripcion.length > 140 ? "…" : ""}</p>` : ""}<span class="small">${(b.practicas || []).length} prácticas${b.enlace ? " · con audio/enlace" : ""}${b.acuerdo ? " · con acuerdo modelo" : ""}${b.audio ? " · con tu audio de bienvenida" : ""}${b.usado ? " · usada el " + esc(fCorta(b.usado)) : ""}</span>
+  <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edb="${b.id}">Editar</button>${"audio" in b ? (b.audio ? `<button class="btn sm line" data-bauplay="${b.id}">▶ Audio</button><button class="link small" data-bau="${b.id}">Cambiar audio</button><button class="link small" data-bauquitar="${b.id}">Quitar audio</button>` : `<button class="btn sm line" data-bau="${b.id}">🎙 Audio de bienvenida</button>`) : ""}<button class="link small" data-borb="${b.id}">Eliminar</button></div><div id="bau-${b.id}"></div></div></div>`).join("") : `<p class="small">Aún no hay plantillas de tema. Crea la primera a la izquierda.</p>`}</div></div></div>`;
+  const prs = $("#prs");
+  const bindQuitar = () => prs.querySelectorAll("[data-quitarp]").forEach(b => b.onclick = () => b.closest(".prow").remove());
+  $("#addP").onclick = () => { prs.insertAdjacentHTML("beforeend", filaPractica()); bindQuitar(); };
+  bindQuitar();
+  if ($("#cancelE")) $("#cancelE").onclick = () => { bibEdit = null; aPlantillas(); };
+  am.querySelectorAll("[data-edb]").forEach(b => b.onclick = () => { bibEdit = b.dataset.edb; aPlantillas(); window.scrollTo({ top: 0 }); });
+  am.querySelectorAll("[data-borb]").forEach(b => b.onclick = async () => { if (!confirm("¿Eliminar esta plantilla? (No se quita de las rutas donde ya la asignaste)")) return; await q(sb.from("biblioteca").delete().eq("id", b.dataset.borb)); await cargarAdam(); aPlantillas(); });
+  if ($("#fPlPr")) { const pf = $("#fPlPr"); pf.querySelectorAll("label").forEach(l => l.style.color = "#fff");
+    pf.onsubmit = async ev => { ev.preventDefault(); const b = pf.querySelector(".btn"); b.disabled = true; const row = datosPractica(pf);
+      const { error } = plEdit ? await sb.from("plantillas_practica").update(row).eq("id", plEdit) : await sb.from("plantillas_practica").insert(row);
+      if (error) { b.disabled = false; return toast("No se pudo guardar. Inténtalo de nuevo."); }
+      toast("Plantilla de práctica guardada"); plEdit = null; await cargarAdam(); aPlantillas(); }; }
+  if ($("#cancelPl")) $("#cancelPl").onclick = () => { plEdit = null; aPlantillas(); };
+  am.querySelectorAll("[data-edpl]").forEach(b => b.onclick = () => { plEdit = b.dataset.edpl; aPlantillas(); window.scrollTo({ top: 0 }); });
+  am.querySelectorAll("[data-borpl]").forEach(b => b.onclick = async () => { if (!confirm("¿Eliminar esta plantilla? (Quienes ya tienen la práctica la conservan)")) return; await q(sb.from("plantillas_practica").delete().eq("id", b.dataset.borpl)); await cargarAdam(); aPlantillas(); });
+  am.querySelectorAll("[data-bau]").forEach(b => b.onclick = () => { const t = AD.bib.find(x => x.id === b.dataset.bau);
+    dialogoAudio({ titulo: t.titulo, base: `plantillas/${t.id}`, alGuardar: async (ruta, seg) => { const ant = t.audio;
+      const { error } = await sb.from("biblioteca").update({ audio: ruta, audio_seg: seg }).eq("id", t.id); if (error) { sb.storage.from("recursos").remove([ruta]).catch(() => {}); return toast("No se pudo guardar el audio"); }
+      if (ant && ant !== ruta) sb.storage.from("recursos").remove([ant]).catch(() => {});
+      toast("Audio guardado. Irá con este tema cada vez que lo asignes."); await cargarAdam(); aPlantillas(); } }); });
+  am.querySelectorAll("[data-bauplay]").forEach(b => b.onclick = () => escucharAdm(AD.bib.find(x => x.id === b.dataset.bauplay).audio, $("#bau-" + b.dataset.bauplay)));
+  am.querySelectorAll("[data-bauquitar]").forEach(b => b.onclick = async () => { const t = AD.bib.find(x => x.id === b.dataset.bauquitar); if (!confirm("¿Quitar el audio de esta plantilla? (Quienes ya tienen el tema lo conservan)")) return;
+    await q(sb.from("biblioteca").update({ audio: "", audio_seg: null }).eq("id", t.id)); sb.storage.from("recursos").remove([t.audio]).catch(() => {}); await cargarAdam(); aPlantillas(); });
   $("#fBib").onsubmit = async ev => { ev.preventDefault(); const f = ev.target;
     const practicas = [...prs.querySelectorAll(".prow")].map(r => ({ tipo: r.querySelector("[name=pt]").value, titulo: r.querySelector("[name=pn]").value.trim(), descripcion: r.querySelector("[name=pd]").value.trim(), duracion: r.querySelector("[name=pdu]").value.trim() })).filter(p => p.titulo);
     const row = { titulo: f.t.value.trim(), descripcion: f.d.value.trim(), enlace: f.u.value.trim(), practicas, ...("acuerdo" in (e || AD.bib[0] || {}) ? { acuerdo: f.ac.value.trim(), nota: f.no.value.trim() } : {}) };
     if (bibEdit) await q(sb.from("biblioteca").update(row).eq("id", bibEdit)); else await q(sb.from("biblioteca").insert(row));
-    toast("Guardado en tu biblioteca"); bibEdit = null; await cargarAdam(); aBiblioteca(); };
+    toast("Plantilla guardada"); bibEdit = null; await cargarAdam(); aPlantillas(); };
 }
 function aVarias() {
   const am = $("#am"); const act = AD.clientas.filter(c => c.estado === "activa");
@@ -2013,11 +2247,12 @@ function aVarias() {
     const bb = AD.bib.find(x => x.id === f.b.value); f.querySelector("button").disabled = true;
     for (const id of ids) {
       const n = (await q(sb.from("temas").select("id").eq("clienta_id", id))).length;
-      await q(sb.from("temas").insert({ clienta_id: id, titulo: bb.titulo, descripcion: bb.descripcion || "", estado: "abriendo", orden: n }));
+      const tid = uuid(), audio = bb.audio ? await copiarAudioTema(bb.audio, id, tid) : "";
+      await q(sb.from("temas").insert({ id: tid, clienta_id: id, titulo: bb.titulo, descripcion: bb.descripcion || "", estado: "abriendo", orden: n, ...(audio ? { audio, audio_seg: bb.audio_seg || null } : {}) }));
       if (f.p.checked && bb.practicas?.length) await q(sb.from("practicas").insert(bb.practicas.map((p, i) => ({ clienta_id: id, tipo: p.tipo, titulo: p.titulo, descripcion: p.descripcion || "", url: p.url || "", desde: sumarDias(hoy(), i) }))));
       if (bb.enlace) await q(sb.from("recursos").insert({ clienta_id: id, tipo: /youtu|vimeo/i.test(bb.enlace) ? "video" : /spotify|soundcloud|\.mp3|\.m4a/i.test(bb.enlace) ? "audio" : "link", titulo: bb.titulo, url: bb.enlace }));
     }
-    avisarPush(ids); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
+    usarPlantilla("biblioteca", bb.id); avisarPush(ids); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
 }
 function aAjustes() {
   const am = $("#am"); const a = S.ajustes;

@@ -1,5 +1,5 @@
 // Motor de la base de datos simulada (Supabase en memoria) para pruebas y para la vista previa.
-// Las reglas de quién ve qué imitan las de esquema.sql + migraciones 001–010 y 017.
+// Las reglas de quién ve qué imitan las de esquema.sql + migraciones 001–010, 017 y 018.
 // Funciona igual en Node (pruebas/servidor_simulado.mjs) y en el navegador (vista previa sin servidor).
 (function (raiz) {
 function crearMotor(EXTRA) {
@@ -10,7 +10,7 @@ const hoyUTC = () => new Date().toISOString().slice(0, 10);
 const DEF = {
   perfiles: () => ({ nombre: "", email: null, telefono: null, estado: "pendiente", ultima_visita: null, creado: ahora(), bienvenida: null, nota_bienvenida: "" }),
   ajustes: () => ({}),
-  temas: () => ({ descripcion: "", estado: "abriendo", orden: null, para_ti: "", abre: null, creado: ahora() }),
+  temas: () => ({ descripcion: "", estado: "abriendo", orden: null, para_ti: "", abre: null, audio: "", audio_seg: null, escuchado: null, creado: ahora() }),
   sesiones: () => ({ lugar: "", enlace: "", estado: "programada", comentario: "", tarea: "", nota_clienta: "", zona: "", creado: ahora() }),
   recursos: () => ({ texto: "", url: "", archivo: "", duracion: "", visto: false, respuesta: null, respuesta_fecha: null, favorito: false, creado: ahora() }),
   recordatorios: () => ({ fecha: null, hecho: false, creado: ahora() }),
@@ -22,17 +22,19 @@ const DEF = {
   emergencias: () => ({ mensaje: "", atendida: false, creado: ahora() }),
   notas_privadas: () => ({ creado: ahora() }),
   motivacion: () => ({ clienta_id: null, dia: hoyUTC(), tipo: "frase", creado: ahora() }),
-  biblioteca: () => ({ descripcion: "", enlace: "", practicas: [], acuerdo: "", nota: "", creado: ahora() }),
+  biblioteca: () => ({ descripcion: "", enlace: "", practicas: [], acuerdo: "", nota: "", audio: "", audio_seg: null, usos: 0, usado: null, creado: ahora() }),
   materiales: () => ({ tipo: "audio", texto: "", url: "", archivo: "", publico: false, categoria: "", orden: 0, duracion: "", creado: ahora() }),
   admins: () => ({}),
-  push_subs: () => ({ tz_offset: 0, hora: 9, recordatorio: true, novedades: true, creado: ahora() }),
+  push_subs: () => ({ tz_offset: 0, hora: 9, recordatorio: true, novedades: true, citas: true, creado: ahora() }),
   seguimientos: () => ({ tipo: "seguimiento", sesion_id: null, proxima_id: null, tema: "", trabajamos: "", acuerdo: "", retomar: "", editado: null, nota: "", practica_id: null, recurso_id: null, publicado: ahora(), creado: ahora() }),
   mensajes: () => ({ texto: "", audio: "", audio_seg: null, leido: false, origen: "", creado: ahora() }),
   respuestas_practica: () => ({ texto: "", atendida: false, creado: ahora() }),
   recomendaciones: () => ({ practica_id: null, seguimiento_id: null, nota: "", activa: true, creado: ahora() }),
   llaves: () => ({ creado: ahora() }),
+  resumenes: () => ({ texto: "", publicado: null, visto: null, editado: null, creado: ahora() }),
+  plantillas_practica: () => ({ tipo: "tarea", para_que: "", descripcion: "", duracion: "", cuando: "", url: "", usos: 0, usado: null, creado: ahora() }),
 };
-const UNICOS = { registros: [["practica_id", "dia"]], animo: [["clienta_id", "dia"]], push_subs: [["endpoint"]], seguimientos: [["sesion_id"]] };
+const UNICOS = { registros: [["practica_id", "dia"]], animo: [["clienta_id", "dia"]], push_subs: [["endpoint"]], seguimientos: [["sesion_id"]], resumenes: [["clienta_id", "mes"]] };
 const PK = { admins: "user_id", llaves: "clienta_id" };
 
 let DB, USERS, FILES, OPCIONES;
@@ -54,7 +56,11 @@ function sembrarBase() {
   pl("Culpa", "Cada vez que aparezca la culpa, te preguntas de quién es esa voz.", "Te propongo este ejercicio porque apareció una culpa que no te corresponde.", { tipo: "tarea", titulo: "¿De quién es esta voz?", duracion: "3 min" });
   pl("Autoestima", "Cada día vas a anotar una cosa que hiciste bien y que nadie vio.", "Te propongo este ejercicio porque tiendes a pasar por alto lo que ya logras.", { tipo: "tarea", titulo: "Lo que nadie vio", duracion: "3 min al día" });
 }
-function sembrar() { sembrarBase(); if (EXTRA) EXTRA({ DB, USERS, FILES, DEF, uid, ahora }); }
+function sembrarPlantillas() { // como la 018: las prácticas de las plantillas de tema pasan a plantillas de práctica
+  for (const b of DB.biblioteca) for (const p of b.practicas || []) if (p.titulo && !DB.plantillas_practica.some(x => x.titulo === p.titulo))
+    DB.plantillas_practica.push({ ...DEF.plantillas_practica(), id: uid(), tipo: p.tipo || "tarea", titulo: p.titulo, descripcion: p.descripcion || "", duracion: p.duracion || "" });
+}
+function sembrar() { sembrarBase(); sembrarPlantillas(); if (EXTRA) EXTRA({ DB, USERS, FILES, DEF, uid, ahora }); }
 
 // ---------- reglas de acceso (como esquema.sql) ----------
 const esAdmin = u => !!u && DB.admins.some(a => a.user_id === u);
@@ -66,7 +72,8 @@ function puedeVer(t, r, u) {
   if (t === "admins") return r.user_id === u;
   if (t === "ajustes") return true;
   if (t === "notas") return r.clienta_id === u || (esAdmin(u) && r.compartida);
-  if (t === "notas_privadas" || t === "biblioteca") return esAdmin(u);
+  if (t === "notas_privadas" || t === "biblioteca" || t === "plantillas_practica") return esAdmin(u);
+  if (t === "resumenes") return (r.clienta_id === u && !!r.publicado) || esAdmin(u);
   if (t === "materiales") return esAdmin(u) || r.publico || DB.recomendaciones.some(x => x.material_id === r.id && x.clienta_id === u);
   if (t === "llaves") return r.clienta_id === u;
   if (t === "motivacion") return r.clienta_id == null || r.clienta_id === u || esAdmin(u);
@@ -78,7 +85,7 @@ function puedeEscribir(t, r, u, op) {
   if (t === "notas") return r.clienta_id === u;
   if (t === "mensajes") return op === "insert" ? (r.clienta_id === u && r.de === "ella" && !r.leido && !r.origen && (!r.audio || r.audio.startsWith(u + "/voz/"))) || (esAdmin(u) && r.de === "adam") : esAdmin(u);
   if (t === "respuestas_practica") return op === "insert" ? (r.clienta_id === u && !r.atendida && DB.practicas.some(p => p.id === r.practica_id && p.clienta_id === u)) || esAdmin(u) : esAdmin(u);
-  if (t === "recomendaciones") return esAdmin(u);
+  if (t === "recomendaciones" || t === "resumenes" || t === "plantillas_practica") return esAdmin(u);
   if (t === "llaves") return false;
   if (SOLO_ADAM_ESCRIBE.includes(t) || ["notas_privadas", "biblioteca", "materiales", "motivacion", "ajustes"].includes(t)) return esAdmin(u);
   if (ELLA_ESCRIBE.includes(t)) return r.clienta_id === u || esAdmin(u);
@@ -180,6 +187,8 @@ function rpc(n, a, u) {
     case "admin_eliminar_persona": { if (!esAdmin(u)) return { error: { message: "no permitido" } }; if (a.uid === u || esAdmin(a.uid)) return { error: { message: "no se puede eliminar una cuenta de administración" } };
       USERS = USERS.filter(x => x.id !== a.uid); for (const t of Object.keys(DB)) DB[t] = DB[t].filter(r => r.id !== a.uid && r.clienta_id !== a.uid); return {}; }
     case "mi_llave": { if (!u) return { error: { message: "sin sesión" } }; let k = DB.llaves.find(x => x.clienta_id === u); if (!k) DB.llaves.push(k = { ...DEF.llaves(), clienta_id: u, llave: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))) }); return { data: k.llave }; }
+    case "resumen_visto": { const r = DB.resumenes.find(x => x.id === a.rid && x.clienta_id === u && x.publicado && !x.visto); if (r) r.visto = ahora(); return {}; }
+    case "tema_escuchado": { const r = mia("temas", a.tid); if (r && !r.escuchado) r.escuchado = ahora(); return {}; }
     case "marcar_mensajes_leidos": { DB.mensajes.filter(x => x.clienta_id === u && x.de === "adam").forEach(x => x.leido = true); return {}; }
     case "admin_cambiar_pass": { if (!esAdmin(u)) return { error: { message: "no permitido" } }; const us = USERS.find(x => x.id === a.uid); if (us) us.password = a.nueva; return {}; }
   }

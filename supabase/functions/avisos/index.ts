@@ -6,7 +6,7 @@ const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 // - GET o {tipo:"clave"}        → comprobar que funciona y devolver la clave pública
 // - {tipo:"prueba"}             → aviso de prueba a quien la llama (sesión iniciada)
 // - {tipo:"nuevo", ids, cuerpo} → solo el Dr. Adam: avisa a esas personas
-// - {tipo:"diario"}             → solo el reloj de la base de datos (cabecera x-clave)
+// - {tipo:"diario"}             → solo el reloj de la base de datos (cabecera x-clave): recordatorio diario y aviso el día antes de cada cita
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-clave", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const resp = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -138,7 +138,20 @@ Deno.serve(async req => {
           total += await enviar(subs, cuerpo, "/hoy");
           continue;
         }
-        // Acompañamiento 1:1 (sin cambios): aviso a la hora elegida, solo clientas activas
+        // Acompañamiento 1:1: aviso discreto el día antes de cada cita (desde las 10:00 hasta las 21:00 de su hora, una sola vez).
+        // No dice la hora ni el lugar: solo que mañana hay encuentro. La hora y el enlace de Zoom están en su espacio.
+        const subsCita = subs.filter(s => s.citas !== false);
+        if (subsCita.length && p?.estado === "activa" && hora >= 10 && hora <= 21) {
+          const off = subsCita[0].tz_offset || 0;
+          const manana = new Date(Date.parse(dia + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+          const desde = new Date(Date.parse(manana + "T00:00:00Z") + off * 60000).toISOString(), hasta = new Date(Date.parse(desde) + 864e5).toISOString();
+          const citas = (await rest(`sesiones?clienta_id=eq.${id}&estado=eq.programada&fecha=gte.${encodeURIComponent(desde)}&fecha=lt.${encodeURIComponent(hasta)}&select=id&limit=1`)) || [];
+          if (citas.length) {
+            let nueva = true;
+            try { await rest("push_log", { method: "POST", body: { clienta_id: id, dia: manana, tipo: "cita" }, prefer: "return=minimal" }); } catch (_) { nueva = false; } // ya avisada
+            if (nueva) total += await enviar(subsCita, "Mañana nos vemos. La hora y el enlace para entrar te esperan en tu espacio.");
+          }
+        }
         // Recordatorio personal: solo a su hora elegida y si no lo pausó
         const suyas = subs.filter(s => s.recordatorio !== false && hora === (s.hora ?? 9)); if (!suyas.length) continue;
         if (p?.estado !== "activa") continue;
