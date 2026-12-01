@@ -50,10 +50,10 @@ export function EditorReto({ reto, ediciones }: { reto: R; ediciones: Ed[] }) {
       </div>
       <div className="fila">
         <label className="crece">Nivel de acceso<select value={r.acceso as string} onChange={(e) => pon("acceso", e.target.value)}>
-          <option value="gratis">Gratis</option><option value="plus">Plus</option><option value="premium">Premium</option><option value="pago">Pago individual</option><option value="programa">Exclusivo de un programa</option></select></label>
+          <option value="gratis">Gratis</option><option value="plus">Plus</option><option value="premium">Plus (antes Premium)</option><option value="pago">Pago individual</option><option value="programa">Exclusivo de un programa</option></select></label>
         {r.acceso === "pago" && <>
           <label className="crece">Precio (USD)<input type="number" min={0} step="0.01" value={((r.precio_cents as number) ?? 0) / 100} onChange={(e) => pon("precio_cents", Math.round(Number(e.target.value) * 100))} /></label>
-          <label className="crece">Incluido también en<select value={(r.incluido_en as string) ?? ""} onChange={(e) => pon("incluido_en", e.target.value || null)}><option value="">Ningún plan</option><option value="plus">Plus</option><option value="premium">Premium</option></select></label>
+          <label className="crece">Incluido también en<select value={(r.incluido_en as string) ?? ""} onChange={(e) => pon("incluido_en", e.target.value || null)}><option value="">Ningún plan</option><option value="plus">Plus</option><option value="premium">Plus (antes Premium)</option></select></label>
           <label className="crece">Precio de Stripe (opcional)<input type="text" placeholder="price_..." value={(r.stripe_price as string) ?? ""} onChange={(e) => pon("stripe_price", e.target.value || null)} /></label>
         </>}
         {r.acceso === "programa" && <label className="crece">Código del programa<input type="text" value={(r.programa as string) ?? ""} onChange={(e) => pon("programa", e.target.value || null)} /></label>}

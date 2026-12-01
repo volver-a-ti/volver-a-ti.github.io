@@ -77,7 +77,7 @@ export function EditorContenido({ c, d }: { c?: C; d?: { media: string | null; c
       <label>Resumen<textarea style={{ minHeight: 70 }} value={k.resumen as string} onChange={(e) => pon("resumen", e.target.value)} /></label>
       <div className="fila">
         <label className="crece">Duración (min)<input type="number" min={0} value={(k.duracion_min as number) ?? ""} onChange={(e) => pon("duracion_min", e.target.value ? Number(e.target.value) : null)} /></label>
-        <label className="crece">Acceso<select value={k.acceso as string} onChange={(e) => pon("acceso", e.target.value)}><option value="gratis">Gratis</option><option value="plus">Plus</option><option value="premium">Premium</option></select></label>
+        <label className="crece">Acceso<select value={k.acceso as string} onChange={(e) => pon("acceso", e.target.value)}><option value="gratis">Gratis</option><option value="plus">Plus</option><option value="premium">Plus (antes Premium)</option></select></label>
         <label className="crece">Publicar a partir de<input type="datetime-local" value={String(k.publicar_en ?? "").slice(0, 16)} onChange={(e) => pon("publicar_en", new Date(e.target.value).toISOString())} /></label>
         <label style={{ width: 90 }}>Orden<input type="number" value={k.orden as number} onChange={(e) => pon("orden", Number(e.target.value))} /></label>
       </div>
