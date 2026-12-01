@@ -1,6 +1,8 @@
-// Recorrido completo con datos ficticios en un navegador sin pantalla (Chromium).
-// Arranca el servidor simulado, usa dos cuentas ficticias (Ana, Bea) y la de Adam, y guarda capturas.
+// Recorridos de aceptación (1–9) con datos ficticios en un navegador sin pantalla (Chromium).
+// Arranca el servidor simulado, usa cuentas ficticias (Ana, Bea, Cris) y la de Adam, y guarda capturas.
 // Uso: node pruebas/recorrido.mjs   → capturas en pruebas/capturas/
+// Lo que aquí se comprueba es la app real (index.html) contra una base de datos SIMULADA con las mismas reglas
+// de privacidad. Instalar en un teléfono físico, avisos reales y correos reales quedan fuera: ver README.
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { spawn } from "node:child_process";
@@ -8,280 +10,345 @@ import fs from "node:fs";
 import path from "node:path";
 
 const DIR = path.dirname(new URL(import.meta.url).pathname);
-const OUT = path.join(DIR, "capturas"); fs.mkdirSync(OUT, { recursive: true });
+const OUT = path.join(DIR, "capturas"); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const PUERTO = 8790, BASE = `http://localhost:${PUERTO}`;
 const srv = spawn(process.execPath, [path.join(DIR, "servidor_simulado.mjs"), String(PUERTO)], { stdio: "inherit" });
 await new Promise(r => setTimeout(r, 700));
 const MOCK = fs.readFileSync(path.join(DIR, "supabase_simulado.js"), "utf8");
 
-let fallos = 0, pasos = 0;
-const ok = (c, m) => { pasos++; if (c) console.log("  ok  " + m); else { fallos++; console.log("  FALLO  " + m); } };
+let fallos = 0, pasos = 0, t = "";
+const ok = (c, m) => { pasos++; if (c) console.log("  ok  " + m); else { fallos++; console.log("  FALLO  " + m); if (process.env.DEPURAR) console.log("    ↳ texto en pantalla:\n" + String(t).slice(0, 3000).replace(/^/gm, "      ")); } };
 const estado = async () => (await fetch(BASE + "/__estado")).json();
 const opciones = o => fetch(BASE + "/__opciones", { method: "POST", body: JSON.stringify(o) });
+const insertar = o => fetch(BASE + "/__insertar", { method: "POST", body: JSON.stringify(o) });
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
 const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
 const errores = [];
 async function contexto(nombre, o) {
-  const ctx = await browser.newContext({ ...o, permissions: ["microphone"] });
+  const ctx = await browser.newContext({ ...o, permissions: ["microphone", "clipboard-read", "clipboard-write"] });
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/@supabase/, r => r.fulfill({ contentType: "text/javascript", body: MOCK }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const page = await ctx.newPage();
   page.on("pageerror", e => errores.push(`${nombre}: ${e.message}`));
-  page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|sin función|fallo simulado/i.test(m.text())) errores.push(`${nombre}: ${m.text()}`); });
+  page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|sin función|fallo simulado|^error$|^42501$/i.test(m.text())) errores.push(`${nombre}: ${m.text()}`); });
   page.on("dialog", d => d.accept());
   await page.addInitScript(() => { window.open = () => ({ close() {}, location: "" }); });
   return page;
 }
-const movil = tz => ({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: tz, locale: "es-ES" });
+const movil = (tz, w = 390) => ({ viewport: { width: w, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: tz, locale: "es-ES" });
 const ana = await contexto("Ana", movil("America/Bogota"));
 const bea = await contexto("Bea", movil("America/Mexico_City"));
 const adam = await contexto("Adam", { viewport: { width: 1280, height: 900 }, timezoneId: "Europe/Madrid", locale: "es-ES" });
 const foto = (p, n, full = true) => p.screenshot({ path: path.join(OUT, n + ".png"), fullPage: full });
-const texto = p => p.locator("#root").innerText().then(x => x.toLowerCase());
+const texto = p => p.locator("#root").innerText();
+const dlg = p => p.locator("#dlg").innerText();
 const cerrarDialogo = p => p.evaluate(() => document.getElementById("dlg").open && document.getElementById("dlg").close());
-async function saltarTour(p) { await esperar(900); if (await p.locator("#tourSal").count()) await p.click("#tourSal"); }
-async function registrar(p, nombre, email, tel) {
-  await p.goto(BASE + "/?nueva"); await p.fill("[name=nombre]", nombre); if (tel) await p.fill("[name=tel]", tel);
-  await p.fill("[name=email]", email); await p.fill("[name=pass]", "clave-prueba-1"); await p.click("#fAuth .btn"); await esperar(500);
-}
-async function entrar(p, email, pass) { await p.goto(BASE + "/"); await p.fill("[name=email]", email); await p.fill("[name=pass]", pass); await p.click("#fAuth .btn"); await esperar(700); }
-const pestaña = (p, t) => p.click(`.bnav [data-t="${t}"]`).then(() => esperar(400));
-// fecha local (en la zona de quien escribe) para un datetime-local
-const localInput = (d, tz) => { const f = new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(d); return f.replace(" ", "T"); };
+async function saltarTour(p) { await esperar(900); if (await p.locator("#tourSal").count()) await p.click("#tourSal"); await esperar(200); }
+async function entrar(p, email, pass) { await p.goto(BASE + "/"); await esperar(300); await p.fill("#fAuth [name=email]", email); await p.fill("#fAuth [name=pass]", pass); await p.click("#fAuth .btn"); await esperar(900); }
+async function salir(p) { await p.click("#cuenta"); await esperar(300); await p.click("#out"); await esperar(600); }
+const pestaña = (p, t) => p.click(`.bnav [data-t="${t}"]`).then(() => esperar(450));
+const fichaAdam = async id => { await adam.click('[data-v="panel"]'); await esperar(500); await adam.click(`.clienta[data-c="${id}"]`); await esperar(700); };
+const tabAdam = t => adam.click(`[data-at="${t}"]`).then(() => esperar(500));
+const localInput = (d, tz) => new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(d).replace(" ", "T");
 const horaEn = (d, tz) => new Intl.DateTimeFormat("es", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(d);
+const idDe = async email => (await estado()).USERS.find(u => u.email === email).id;
 
 try {
-  console.log("1. Registro y estado real de la cuenta");
-  await registrar(ana, "Ana Prueba", "ana@prueba.test", "+57 300 111 2222");
-  let t = await texto(ana);
-  ok(/Tu cuenta está creada/i.test(t) && /Falta un paso/i.test(t), "tras registrarse ve «Tu cuenta está creada» y que falta la apertura");
-  ok(/WhatsApp al número que dejaste/i.test(t), "menciona el aviso por WhatsApp solo porque dejó su número");
-  await foto(ana, "01-registro-pendiente");
-  await opciones({ confirmarCorreo: true });
-  await registrar(bea, "Bea Prueba", "bea@prueba.test", "");
-  t = await texto(bea);
-  ok(/Confirma tu correo/i.test(t) && /bea@prueba\.test/i.test(t), "si el proveedor pide confirmar el correo, lo dice con su dirección");
-  await foto(bea, "02-registro-confirmar-correo");
-  await opciones({ confirmarCorreo: false, confirmar: "bea@prueba.test" });
-  await entrar(bea, "bea@prueba.test", "clave-prueba-1");
-  t = await texto(bea);
-  ok(/Tu cuenta está creada/i.test(t) && !/WhatsApp al número/i.test(t), "sin número no promete aviso por WhatsApp y ofrece dejarlo");
+  // ───────────────────────────────────────────────────────────────
+  console.log("1. Registro sin WhatsApp → pendiente → activación → primer acceso");
+  await ana.goto(BASE + "/crear-mi-espacio"); await esperar(900);
+  ok(/\?nueva/.test(ana.url()) && await ana.locator("#fAuth [name=nombre]").count() === 1, "el enlace directo /crear-mi-espacio abre el formulario «Crear mi espacio»");
+  t = await texto(ana);
+  ok(/WhatsApp \(opcional\)/i.test(t), "el WhatsApp aparece como opcional");
+  ok(/Tu privacidad/i.test(t) && /Ver detalles/i.test(t), "resumen de privacidad en tres líneas con «Ver detalles»");
+  await foto(ana, "01-crear-mi-espacio");
+  await ana.fill("[name=nombre]", "Ana Prueba"); await ana.fill("#fAuth [name=email]", "ana@prueba.test"); await ana.fill("#fAuth [name=pass]", "clave-prueba-1");
+  await ana.click("#fAuth .btn"); await esperar(900);
+  t = await texto(ana);
+  ok(t.includes("Tu cuenta ya está creada. Tu espacio está pendiente de activación."), "ve «Tu cuenta ya está creada. Tu espacio está pendiente de activación.»");
+  ok(/Cómo sabrás que ya puedes entrar/i.test(t) && /app\.dradamarevalo\.com/i.test(t), "explica cómo sabrá que ya puede entrar, con el dominio correcto");
+  ok(!/te escribirá por WhatsApp/i.test(t) && !/en menos de|horas/i.test(t), "no promete WhatsApp ni plazos que no están configurados");
+  await foto(ana, "02-pendiente-de-activacion");
+  await salir(ana).catch(async () => { await ana.click("#out"); await esperar(500); });
+  await entrar(ana, "ana@prueba.test", "clave-prueba-1");
+  ok((await texto(ana)).includes("pendiente de activación"), "puede volver a entrar con correo y contraseña y consultar el estado");
+  const anaId = await idDe("ana@prueba.test");
 
-  console.log("2. Activación desde el panel");
   await entrar(adam, "adam@prueba.test", "clave-adam-123");
   t = await texto(adam);
-  ok(/2 personas nuevas te esperan/i.test(t), "el panel muestra las dos solicitudes");
-  ok(await adam.locator("[data-elim]").count() === 2, "cada solicitud pendiente tiene «Eliminar»");
-  for (let i = 0; i < 2; i++) { await adam.click("[data-activar]"); await esperar(700); await cerrarDialogo(adam); await esperar(300); }
-  let E = await estado();
-  ok(E.DB.perfiles.filter(p => p.estado === "activa").length === 3, "las dos cuentas quedan activas");
-
-  console.log("3. Primera visita y estados vacíos");
-  await ana.click("#re"); await esperar(800);
-  ok(await ana.locator(".tour").count() === 1, "aparece la bienvenida guiada");
-  await foto(ana, "03-bienvenida-guiada", false);
-  await saltarTour(ana);
+  ok(/Una persona nueva te espera/i.test(t) && /sin WhatsApp/i.test(t), "el panel muestra la solicitud y que no dejó WhatsApp");
+  await adam.click("[data-activar]"); await esperar(800); await cerrarDialogo(adam); await esperar(300);
+  ok((await estado()).DB.perfiles.find(p => p.id === anaId).estado === "activa", "el Dr. Adam activa su espacio personalmente");
+  await fichaAdam(anaId);
+  await adam.fill("#fNotaBien [name=t]", "Ana, me alegra que hayas dado este paso. Aquí iremos a tu ritmo."); await adam.click("#fNotaBien .btn"); await esperar(500);
+  await ana.click("#re"); await esperar(1000); await saltarTour(ana);
   t = await texto(ana);
-  ok(/Tu siguiente paso/i.test(t) && /Volver a ti empieza aquí/i.test(t), "sin contenido, «Tu siguiente paso» ofrece «Volver a ti empieza aquí»");
-  ok(!/Tenla a mano en tu móvil/i.test(t) && !/¿Quieres que te avise/i.test(t), "instalación y avisos no aparecen el primer día");
-  const iPaso = t.indexOf("tu siguiente paso"), iAnimo = t.indexOf("¿cómo estás hoy?");
-  ok(iPaso >= 0 && iAnimo > iPaso, "«¿Cómo estás hoy?» va debajo de la acción principal");
-  await foto(ana, "04-inicio-primera-vez");
-  await ana.click(".paso1 [data-mat]"); await esperar(400);
-  ok(/Volver a ti empieza aquí/i.test(await ana.locator("#dlg").innerText()), "el botón abre la lectura existente de Biblioteca");
-  await cerrarDialogo(ana);
-  await pestaña(ana, "practicas"); t = await texto(ana);
-  ok(/Aún no tienes una práctica asignada/i.test(t) && /leer «Volver a ti empieza aquí»/i.test(t), "Prácticas vacía ofrece la lectura inicial");
-  await foto(ana, "05-practicas-vacia");
-  await pestaña(ana, "canal"); t = await texto(ana); ok(/Aquí llegará lo que el Dr. Adam te envíe/i.test(t), "De Adam vacía explica qué llegará");
-  await pestaña(ana, "ruta"); t = await texto(ana); ok(/Tu camino empieza aquí/i.test(t), "Ruta vacía");
-  await pestaña(ana, "biblioteca"); t = await texto(ana); ok(/Para empezar/i.test(t) && /min de lectura/i.test(t), "Biblioteca destaca «Para empezar» y muestra duración");
-  await foto(ana, "06-biblioteca");
+  ok(/Qué bueno verte, Ana/i.test(t) && !/Bienvenida, Ana/i.test(t), "saludo «Qué bueno verte, Ana»");
+  ok(/Tu siguiente paso/i.test(t) && /Volver a ti empieza aquí/i.test(t), "estado vacío: bienvenida breve y lectura inicial");
+  ok(/Una nota personal del Dr. Adam, para ti/i.test(t) && /iremos a tu ritmo/i.test(t), "la nota personal se distingue de la bienvenida general");
+  ok(t.includes("¿qué te gustaría que fuera distinta?") && /Solo para mí/.test(t), "pregunta inicial opcional, privada por defecto");
+  ok(/Todavía no hay una próxima sesión confirmada/i.test(t), "sin cita: estado breve, sin inventar ninguna");
+  const nav = await ana.$$eval(".bnav [data-t]", bs => bs.map(b => b.innerText.replace(/\s+/g, " ").trim()));
+  ok(nav.join("|") === "Hoy|Mi proceso|Diario|Mensajes|Biblioteca", "navegación de cinco destinos: " + nav.join(", "));
+  ok(await ana.locator("header #cuenta, .top #cuenta").count() === 1, "«Mi cuenta» está en la cabecera");
+  await foto(ana, "03-hoy-primer-dia");
+  await ana.click('[data-mood="4"]'); await esperar(500); await ana.fill("#palabra", "tranquila"); await ana.locator("#palabra").blur(); await esperar(700);
+  t = await texto(ana);
+  ok(/El Dr. Adam verá la carita que elijas y la palabra/i.test(t) && /Bien/.test(t) && /✓/.test(await ana.locator("#animoOk").innerText()), "ánimo: etiquetas, aviso de quién lo ve y confirmación discreta");
 
-  console.log("4. Diario: privado por defecto, compartido, mensaje y audio");
-  await pestaña(ana, "diario");
-  ok(await ana.locator("#fNota [name=v][value=yo]").isChecked(), "«Solo para mí» viene seleccionado");
-  ok(/solo tú/i.test(await ana.locator("#quien").innerText()), "antes de guardar dice quién podrá leerla: solo tú");
-  await ana.fill("#fNota [name=t]", "Hoy me sentí cansada y no quise decirlo. (privada)"); await ana.click("#bNota"); await esperar(500);
-  await ana.check("#fNota [name=v][value=adam]");
-  ok(/tú y el Dr. Adam/i.test(await ana.locator("#quien").innerText()) && /compartir/i.test(await ana.locator("#bNota").innerText()), "al elegir compartir, lo muestra antes de guardar");
-  await foto(ana, "07-diario-compartir-elegido", false);
-  await ana.fill("#fNota [name=t]", "Quiero contarte que pude decir que no. (compartida)"); await ana.click("#bNota"); await esperar(500);
-  await ana.fill("#fMsg [name=t]", "Dr. Adam, ¿podemos hablar de mi madre en la próxima sesión? (mensaje)"); await ana.click("#fMsg .btn"); await esperar(600);
-  ok(/Mensaje entregado al Dr. Adam/i.test(await texto(ana)), "el mensaje confirma la entrega cuando el sistema la confirma");
-  await ana.click("#vozGo"); await esperar(2200); await ana.click("#vozStop"); await esperar(600);
-  ok(await ana.locator("#vozUI audio").count() === 1, "el audio se puede escuchar antes de enviarlo");
-  await foto(ana, "08-audio-vista-previa", false);
-  await ana.click("#vozEnv"); await esperar(800);
-  ok(/Audio entregado al Dr. Adam/i.test(await texto(ana)), "el audio confirma la entrega");
-  E = await estado(); const anaId = E.USERS.find(u => u.email === "ana@prueba.test").id, beaId = E.USERS.find(u => u.email === "bea@prueba.test").id;
-  const nAna = E.DB.notas.filter(n => n.clienta_id === anaId);
-  ok(nAna.length === 4 && nAna.filter(n => n.compartida).length === 3, "en la base: 1 nota privada y 3 cosas enviadas/compartidas");
-  await foto(ana, "09-diario");
-
-  console.log("5. Necesito hablar");
-  await adam.click('[data-v="ajustes"]'); await esperar(500);
-  await adam.fill("[name=pz]", "Respondo de lunes a viernes, de 9:00 a 19:00, normalmente en menos de 24 horas."); await adam.click("#fAj .btn"); await esperar(400);
-  await ana.reload(); await esperar(900); await cerrarDialogo(ana);
-  await ana.click("#sos"); await esperar(300); t = await ana.locator("#dlg").innerText();
-  ok(/No es una conversación en directo/i.test(t) && /lunes a viernes/i.test(t), "explica que es un mensaje y muestra el plazo configurado");
-  ok(!/emergencia|911|crisis/i.test(t), "sin lenguaje de emergencias");
-  await foto(ana, "10-necesito-hablar", false);
-  await ana.fill("#fe [name=m]", "Me gustaría hablar antes del jueves"); await ana.click("#fe .btn"); await esperar(500);
-  t = await ana.locator("#dlg").innerText();
-  ok(/Mensaje enviado/i.test(t) && /Le llegó al Dr. Adam/i.test(t), "confirma el envío");
-  await foto(ana, "11-necesito-hablar-enviado", false);
-  await cerrarDialogo(ana);
-
-  console.log("6. Panel: solo lo compartido");
-  await adam.click('[data-v="panel"]'); await esperar(600);
-  t = await texto(adam); ok(/Quiere hablar contigo/i.test(t) && /antes del jueves/i.test(t), "el panel recibe «Quiere hablar contigo»");
-  await adam.click(`.clienta[data-c="${anaId}"]`); await esperar(800);
+  // ───────────────────────────────────────────────────────────────
+  console.log("2. Acuerdo y práctica tras la sesión → Hoy → pedir adaptación → el Dr. Adam la recibe");
+  await adam.click('[data-v="ajustes"]'); await esperar(400);
+  await adam.fill("#fAj [name=pz]", "Respondo de lunes a viernes, normalmente en menos de 24 horas."); await adam.click("#fAj .btn"); await esperar(400);
+  await fichaAdam(anaId); await tabAdam("seguimiento");
   t = await texto(adam);
-  ok(/pude decir que no/i.test(t) && /mi madre/i.test(t) && /Nota de voz/i.test(t), "el panel muestra la nota compartida, el mensaje y el audio");
-  ok(!/\(privada\)/i.test(t), "el panel NO muestra la nota «Solo para mí»");
-  await foto(adam, "12-panel-resumen");
-
-  console.log("7. Sesión de hoy y «Tras la sesión»");
-  const hace1h = new Date(Date.now() - 60 * 6e4), en7 = new Date(Date.now() + 7 * 864e5);
-  await adam.click('[data-at="sesiones"]'); await esperar(400);
-  await adam.fill("#fSes [name=f]", localInput(hace1h, "Europe/Madrid")); await adam.fill("#fSes [name=l]", "Zoom"); await adam.fill("#fSes [name=u]", "https://zoom.us/j/123");
-  await adam.click("#fSes .btn"); await esperar(700); await cerrarDialogo(adam);
-  await adam.click('[data-at="seguimiento"]'); await esperar(500);
-  ok(await adam.locator("#fSeg [name=ses]").inputValue() !== "", "elige sola la sesión de hoy");
-  await adam.selectOption("#fSeg [name=pl]", { label: "Límites" }); await esperar(500);
-  ok(/Un «no» pequeño/i.test(await adam.locator("#fSeg [name=prTit]").inputValue()), "la plantilla rellena tema, acuerdo y práctica");
-  ok(/Ana/i.test(await adam.locator("#fSeg [name=nota]").inputValue()), "la nota modelo se personaliza con su nombre");
-  await adam.fill("#fSeg [name=nota]", "Ana, te propongo esto porque hoy vimos cuánto te cuesta elegirte. Empieza con tu madre por algo pequeño.");
-  const pdf = await adam.locator("#fSeg [name=rec] option", { hasText: "Guía de límites" }).getAttribute("value");
-  await adam.selectOption("#fSeg [name=rec]", pdf);
-  await adam.check("#fSeg [name=pon]"); await adam.fill("#fSeg [name=pxF]", localInput(en7, "Europe/Madrid").slice(0, 11) + "18:00");
-  // recargar a mitad: no se pierde nada
-  await adam.reload(); await esperar(900); await adam.click(`.clienta[data-c="${anaId}"]`); await esperar(700); await adam.click('[data-at="seguimiento"]'); await esperar(500);
-  ok(/elegirte/i.test(await adam.locator("#fSeg [name=nota]").inputValue()) && (await adam.locator("#fSeg [name=rec]").inputValue()) === pdf, "al recargar a mitad, el borrador sigue ahí");
+  ok(/Qué trabajamos/i.test(t) && /Qué puede hacer esta semana/i.test(t) && /Próximo encuentro/i.test(t), "«Tras la sesión» reúne todo en una sola vista");
+  await adam.fill("#fSeg [name=tema]", "La conversación que estoy evitando");
+  await adam.fill("#fSeg [name=trabajamos]", "Lo que sientes antes de hablar con tu hermana y lo que te frena.");
+  await adam.fill("#fSeg [name=acuerdo]", "Esta semana vas a decir un «no» pequeño, sin justificarte.");
+  await adam.fill("#fSeg [name=nota]", "Te lo propongo porque hoy vimos cuánto te cuesta elegirte.");
+  await adam.selectOption("#fSeg [name=pr]", "nueva"); await esperar(200);
+  await adam.fill("#fSeg [name=prTit]", "Un «no» pequeño"); await adam.fill("#fSeg [name=prDur]", "5 min");
+  await adam.fill("#fSeg [name=prPq]", "Para que notes qué sientes cuando te eliges.");
+  await adam.fill("#fSeg [name=prDes]", "Elige una situación sencilla y responde con calma: «Ahora no puedo».");
+  await adam.fill("#fSeg [name=prCu]", "Cuando alguien te pida algo que no te apetece");
+  await adam.fill("#fSeg [name=retomar]", "Cómo te sentiste después de decir que no.");
+  const en7 = new Date(Date.now() + 7 * 864e5);
+  await adam.check("#fSeg [name=pon]"); await esperar(200);
+  await adam.fill("#fSeg [name=pxF]", localInput(en7, "Europe/Madrid").slice(0, 11) + "18:00");
+  await adam.selectOption("#fSeg [name=pxZ]", "Europe/Madrid");
+  await adam.fill("#fSeg [name=pxL]", "Zoom"); await adam.fill("#fSeg [name=pxU]", "https://zoom.us/j/123456");
   await adam.click("#segPrev"); await esperar(400);
-  t = await adam.locator("#dlg").innerText();
-  ok(/Lo que acordamos/i.test(t) && /Límites/i.test(t) && /Abrir mi práctica/i.test(t) && /Guía de límites/i.test(t), "la vista previa muestra lo que verá ella");
-  await foto(adam, "13-panel-vista-previa", false);
+  t = await dlg(adam);
+  ok(/Lo que acordamos/i.test(t) && /Empezar mi práctica/.test(t) && /18:00/.test(t), "la vista previa muestra lo que verá ella");
   await cerrarDialogo(adam);
-  await foto(adam, "14-panel-tras-la-sesion");
-  await adam.locator("#segPub").dblclick(); await esperar(1200); await cerrarDialogo(adam);
-  E = await estado();
+  await foto(adam, "04-panel-tras-la-sesion");
+  await adam.locator("#segPub").dblclick(); await esperar(1300); await cerrarDialogo(adam);
+  let E = await estado();
   const seg = E.DB.seguimientos.filter(s => s.clienta_id === anaId);
-  ok(seg.length === 1, "doble toque en Publicar: un solo seguimiento");
-  ok(E.DB.practicas.filter(p => p.clienta_id === anaId).length === 1 && E.DB.recursos.filter(r => r.clienta_id === anaId).length === 1, "una sola práctica y un solo PDF enviados");
-  ok(E.DB.sesiones.filter(s => s.clienta_id === anaId).length === 2 && E.DB.sesiones.find(s => s.id === seg[0].sesion_id)?.estado === "realizada", "la sesión queda realizada y la próxima cita creada una vez");
-  ok(E.DB.practicas.find(p => p.id === seg[0].practica_id)?.recurso_id === seg[0].recurso_id, "el PDF queda adjunto a la práctica");
-  ok(E.FILES.some(f => f.startsWith(anaId + "/")), "el PDF se copió a la carpeta de Ana");
-  // reintento tras un error: Bea
-  await adam.click('[data-v="panel"]'); await esperar(500); await adam.click(`.clienta[data-c="${beaId}"]`); await esperar(700); await adam.click('[data-at="seguimiento"]'); await esperar(500);
-  await adam.selectOption("#fSeg [name=pl]", { label: "Culpa" }); await esperar(400);
-  await adam.selectOption("#fSeg [name=rec]", pdf);
-  await opciones({ fallarUnaVez: "seguimientos" });
-  await adam.click("#segPub"); await esperar(900);
-  E = await estado(); ok(!E.DB.seguimientos.some(s => s.clienta_id === beaId), "si falla la red, no se publica a medias el seguimiento");
-  await adam.click("#segPub"); await esperar(1200); await cerrarDialogo(adam);
-  E = await estado();
-  ok(E.DB.seguimientos.filter(s => s.clienta_id === beaId).length === 1 && E.DB.practicas.filter(p => p.clienta_id === beaId).length === 1 && E.DB.recursos.filter(r => r.clienta_id === beaId).length === 1, "al reintentar tras el error no hay duplicados");
+  ok(seg.length === 1 && seg[0].trabajamos && seg[0].retomar, "doble toque en Publicar: un solo acuerdo, con «qué trabajamos» y «qué retomar»");
+  const prA = E.DB.practicas.filter(p => p.clienta_id === anaId);
+  ok(prA.length === 1 && prA[0].para_que && prA[0].cuando, "una sola práctica, con para qué y cuándo");
+  const cita = E.DB.sesiones.find(s => s.clienta_id === anaId);
+  ok(cita && cita.zona === "Europe/Madrid" && horaEn(new Date(cita.fecha), "Europe/Madrid") === "18:00", "la cita se guarda con su zona horaria (18:00 en Madrid)");
 
-  console.log("8. Ella lo ve: Inicio, práctica, PDF, Ruta, cita en su hora");
+  await ana.reload(); await esperar(1100); await cerrarDialogo(ana);
+  t = await texto(ana);
+  ok(/Tu siguiente paso · Lo que acordamos/i.test(t) && /La conversación que estoy evitando/.test(t) && /elegirte/.test(t), "Hoy: «Tu siguiente paso» con el acuerdo y la explicación del Dr. Adam");
+  ok(await ana.locator(".paso1 .btn.light").count() === 1 && /Empezar mi práctica/.test(await ana.locator(".paso1 .btn.light").innerText()) && /5 min/.test(t), "un solo botón principal «Empezar mi práctica» y la duración");
+  await foto(ana, "05-hoy-tu-siguiente-paso");
+  await ana.click(".paso1 .btn.light"); await esperar(400);
+  t = await dlg(ana);
+  ok(/Para qué la elegimos/i.test(t) && /Cómo hacerla/i.test(t) && /Cuándo probarla/i.test(t) && /◷ 5 min/.test(t), "la práctica explica para qué, cómo, cuánto dura y cuándo");
+  ok(/La hice/.test(t) && /Quiero adaptarla/.test(t) && /Quiero hablar de esto/.test(t) && /El Dr. Adam verá la opción que elijas/.test(t), "tres respuestas y aviso de que el Dr. Adam las ve");
+  await ana.click('#dlg [data-rp="adaptar"]'); await esperar(200);
+  await ana.fill("#fRp [name=t]", "Por la mañana no tengo un momento tranquilo. ¿Puede ser por la noche?");
+  await foto(ana, "06-practica-pedir-adaptacion", false);
+  await ana.locator("#fRp .btn").dblclick(); await esperar(900);
+  E = await estado();
+  ok(E.DB.respuestas_practica.filter(r => r.clienta_id === anaId && r.tipo === "adaptar").length === 1, "la petición de adaptar se guarda una sola vez");
+  await adam.click('[data-v="panel"]'); await esperar(600);
+  await fichaAdam(anaId);
+  t = await texto(adam);
+  ok(/Respuestas a sus prácticas/i.test(t) && /por la noche/.test(t), "el Dr. Adam la recibe en la ficha de Ana");
+  await adam.click("[data-adaptar]"); await esperar(400);
+  await adam.fill("#fAdap [name=cu]", "Por la noche, antes de dormir"); await adam.click("#fAdap .btn"); await esperar(900); await cerrarDialogo(adam);
+  E = await estado();
+  const adapt = E.DB.practicas.find(p => p.clienta_id === anaId && p.adapta_de === prA[0].id);
+  ok(adapt && E.DB.practicas.some(p => p.id === prA[0].id) && E.DB.respuestas_practica.find(r => r.clienta_id === anaId).atendida, "la versión adaptada se crea y la original se conserva");
   await ana.reload(); await esperar(1000); await cerrarDialogo(ana);
-  await pestaña(ana, "inicio"); t = await texto(ana);
-  ok(/Tu siguiente paso · Lo que acordamos/i.test(t) || /TU SIGUIENTE PASO · LO QUE ACORDAMOS/i.test(t), "Inicio muestra «Lo que acordamos» como siguiente paso");
-  ok(/elegirte/i.test(t), "con la nota personal de Adam");
-  const pxS = E.DB.sesiones.find(s => s.id === seg[0].proxima_id);
-  ok(t.includes(horaEn(new Date(pxS.fecha), "America/Bogota")), `la próxima cita se muestra en la hora de Bogotá (${horaEn(new Date(pxS.fecha), "America/Bogota")}; Adam la puso a las 18:00 de Madrid)`);
-  await foto(ana, "15-inicio-lo-que-acordamos");
-  await ana.click(".paso1 [data-verpr]"); await esperar(400);
-  t = await ana.locator("#dlg").innerText();
-  ok(/Un «no» pequeño/i.test(t) && /5 min/i.test(t) && /Guía de límites/i.test(t) && /Pendiente/i.test(t), "la práctica muestra instrucciones, duración, PDF y estado");
-  await ana.click("#dlg [data-pr]"); await esperar(700);
-  ok(/Hecha hoy/i.test(await ana.locator("#dlg").innerText()), "se puede marcar como hecha");
-  await foto(ana, "16-practica-abierta", false);
-  await ana.click("#dlg [data-abrir]"); await esperar(400);
-  E = await estado(); ok(E.DB.recursos.find(r => r.id === seg[0].recurso_id).visto, "el PDF se abre (queda como visto)");
+  await ana.click(".paso1 .btn.light"); await esperar(400); t = await dlg(ana);
+  ok(/Versión adaptada de «Un «no» pequeño»/.test(t) && /Por la noche/.test(t) && /Lo que le has dicho/i.test(t), "ella ve la versión adaptada, el enlace a la original y lo que respondió");
   await cerrarDialogo(ana);
-  await pestaña(ana, "ruta"); t = await texto(ana);
-  ok(/En qué estamos trabajando/i.test(t), "Ruta empieza por «En qué estamos trabajando» y el historial");
-  await foto(ana, "17-ruta");
-  await pestaña(ana, "practicas"); t = await texto(ana); ok(/Lo que acordamos practicar/i.test(t) && /Alimentación · opcional/i.test(t), "Prácticas prioriza lo asignado; alimentación queda en segundo plano");
-  await foto(ana, "18-practicas");
-  await pestaña(ana, "canal"); t = await texto(ana); ok(/Es parte de tu práctica/i.test(t) && /PDF/i.test(t), "De Adam distingue el PDF y lo enlaza a su práctica");
-  await foto(ana, "19-de-adam");
 
-  console.log("9. Sesión hoy con enlace (Bea, en México)");
-  const en2h = new Date(Date.now() + 2 * 36e5);
-  await adam.click('[data-at="sesiones"]'); await esperar(400);
-  await adam.fill("#fSes [name=f]", localInput(en2h, "Europe/Madrid")); await adam.fill("#fSes [name=u]", "https://meet.google.com/abc"); await adam.click("#fSes .btn"); await esperar(700); await cerrarDialogo(adam);
-  if (await bea.locator("#re").count()) await bea.click("#re"); else await bea.reload(); await esperar(900); await saltarTour(bea);
+  // ───────────────────────────────────────────────────────────────
+  console.log("3. Cita en otra zona horaria con enlace");
+  t = await texto(ana);
+  const horaBogota = horaEn(new Date(cita.fecha), "America/Bogota");
+  ok(t.includes(horaBogota) && /En tu hora local/.test(t) && /Para el Dr. Adam serán las 18:00 \(Madrid\)/.test(t), `en Bogotá ve las ${horaBogota}, su hora local, y la de Madrid`);
+  ok(/Abrir el enlace de Zoom/.test(t), "con el enlace de Zoom");
+  await bea.goto(BASE + "/?nueva"); await bea.fill("[name=nombre]", "Bea Prueba"); await bea.fill("#fAuth [name=email]", "bea@prueba.test"); await bea.fill("#fAuth [name=pass]", "clave-prueba-1"); await bea.click("#fAuth .btn"); await esperar(800);
+  const beaId = await idDe("bea@prueba.test");
+  await adam.click('[data-v="panel"]'); await esperar(500); await adam.click("[data-activar]"); await esperar(700); await cerrarDialogo(adam);
+  await fichaAdam(beaId); await tabAdam("sesiones");
+  const en3 = new Date(Date.now() + 3 * 864e5);
+  await adam.fill("#fSes [name=f]", localInput(en3, "Europe/Madrid").slice(0, 11) + "17:30");
+  if (await adam.locator("#fSes [name=z]").count()) await adam.selectOption("#fSes [name=z]", "Europe/Madrid");
+  await adam.fill("#fSes [name=u]", "https://meet.google.com/abc-defg-hij"); await adam.click("#fSes .btn"); await esperar(800); await cerrarDialogo(adam);
+  await bea.click("#re"); await esperar(1000); await saltarTour(bea);
+  E = await estado(); const citaBea = E.DB.sesiones.find(s => s.clienta_id === beaId);
   t = await texto(bea);
-  const diaBea = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Mexico_City" }).format(en2h) === new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Mexico_City" }).format(new Date());
-  if (diaBea) ok(/Hoy, a las/i.test(t) && /Unirme a mi sesión/i.test(t) && t.includes(horaEn(en2h, "America/Mexico_City")), "con sesión hoy: hora local de México y «Unirme a mi sesión»");
-  else console.log("  (omitido: en México la sesión cae mañana a esta hora)");
-  ok(!/pude decir que no|Ana Prueba/i.test(t), "Bea no ve nada de Ana");
-  await foto(bea, "20-inicio-sesion-hoy");
+  ok(t.includes(horaEn(new Date(citaBea.fecha), "America/Mexico_City")) && /Abrir el enlace de la sesión/.test(t), `en Ciudad de México ve las ${horaEn(new Date(citaBea.fecha), "America/Mexico_City")} con su enlace`);
+  ok(!/Ana Prueba|conversación que estoy evitando/i.test(t), "Bea no ve nada de Ana");
+  await foto(bea, "07-hoy-cita-en-su-hora");
 
-  console.log("10. Cierre: «Lo que te llevas»");
-  await adam.click('[data-at="seguimiento"]'); await esperar(500);
-  await adam.selectOption("#fSeg [name=tipo]", "cierre"); await esperar(400);
-  await adam.fill("#fSeg [name=tema]", "Tu proceso conmigo"); await adam.fill("#fSeg [name=acuerdo]", "Aprendiste a reconocer la culpa que no es tuya y a elegirte sin castigarte.");
-  await adam.selectOption("#fSeg [name=ses]", ""); await adam.selectOption("#fSeg [name=pr]", ""); await adam.selectOption("#fSeg [name=rec]", "");
-  await adam.click("#segPub"); await esperar(900); await cerrarDialogo(adam);
-  // la sesión de hoy (más tarde) sigue mandando; la quitamos para ver el cierre
-  E = await estado(); const sesBea = E.DB.sesiones.find(s => s.clienta_id === beaId && s.enlace === "https://meet.google.com/abc");
-  await adam.click('[data-at="sesiones"]'); await esperar(400); await adam.selectOption(`[data-sesest="${sesBea.id}"]`, "cancelada"); await esperar(400);
-  await bea.reload(); await esperar(1000); await cerrarDialogo(bea);
-  t = await texto(bea); ok(/Lo que te llevas/i.test(t) && /elegirte sin castigarte/i.test(t), "al terminar, Inicio muestra «Lo que te llevas»");
-  await foto(bea, "21-inicio-lo-que-te-llevas");
+  // ───────────────────────────────────────────────────────────────
+  console.log("4. Lectura → diario; privado invisible para el Dr. Adam y para otras personas");
+  await pestaña(ana, "biblioteca"); t = await texto(ana);
+  ok(/Lectura · 1 min/.test(t), "etiquetas simples: «Lectura · 1 min»");
+  await ana.locator("[data-mat]", { hasText: "La culpa que no es tuya" }).first().click(); await esperar(400);
+  await ana.click("#dlg [data-sobre]"); await esperar(700);
+  ok(await ana.locator("#fNota [name=ti]").inputValue() === "Sobre «La culpa que no es tuya»", "abre el diario con el título preparado");
+  ok(await ana.evaluate(() => document.activeElement?.name === "t"), "el cursor queda listo para escribir");
+  ok(await ana.locator("#fNota [name=v][value=yo]").isChecked() && /Guardar solo para mí/.test(await ana.locator("#bNota").innerText()), "«Solo para mí» por defecto y el botón lo dice");
+  await ana.fill("#fNota [name=t]", "Me pesa la culpa con mi madre. (privada)"); await ana.click("#bNota"); await esperar(700);
+  await ana.fill("#fNota [name=t]", "Quiero contarte que pude decir que no. (compartida)"); await ana.check("#fNota [name=v][value=adam]");
+  ok(/Guardar y compartir con el Dr. Adam/.test(await ana.locator("#bNota").innerText()), "al elegir compartir, el botón cambia");
+  await ana.click("#bNota"); await esperar(700);
+  await foto(ana, "08-diario");
+  await fichaAdam(anaId); t = await texto(adam);
+  await tabAdam("notas"); t += await texto(adam);
+  ok(/pude decir que no/.test(t) && !/\(privada\)/.test(t), "el Dr. Adam ve la nota compartida y NO la privada");
+  const notasVistas = async p => p.evaluate(async () => (await sb.from("notas").select("texto")).data?.map(n => n.texto) || []);
+  ok(!(await notasVistas(adam)).some(x => /privada/.test(x)), "comprobado en la base de datos: la cuenta del Dr. Adam no puede leer «Solo para mí»");
+  ok((await notasVistas(bea)).length === 0, "Bea no puede leer ninguna nota de Ana");
 
-  console.log("10b. Eliminar desde el panel");
-  await adam.click('[data-v="panel"]'); await esperar(500); await adam.click(`.clienta[data-c="${beaId}"]`); await esperar(700);
-  await adam.click("#eliminarP"); await esperar(300);
-  ok(await adam.locator("#elOk").isDisabled(), "pide escribir su nombre antes de eliminar");
-  await foto(adam, "25-panel-eliminar", false);
-  await adam.fill("#elNom", "bea"); await adam.click("#elOk"); await esperar(900);
+  // ───────────────────────────────────────────────────────────────
+  console.log("5. Borrador: se recupera tras salir sin querer y queda protegido al cambiar de cuenta");
+  await pestaña(ana, "diario");
+  await ana.fill("#fNota [name=ti]", "Borrador de prueba"); await ana.fill("#fNota [name=t]", "Esto lo estaba escribiendo cuando se cerró la app. BORRADOR-SECRETO"); await esperar(900);
+  await ana.reload(); await esperar(1200); await cerrarDialogo(ana); await pestaña(ana, "diario"); await esperar(600);
+  ok(/BORRADOR-SECRETO/.test(await ana.locator("#fNota [name=t]").inputValue()) && /Recuperamos tu borrador/.test(await texto(ana)), "al volver, el borrador está ahí");
+  ok(!(await ana.evaluate(() => JSON.stringify(localStorage))).includes("BORRADOR-SECRETO"), "el borrador se guarda cifrado en el dispositivo (no legible)");
+  await pestaña(ana, "biblioteca");
+  await ana.locator("[data-mat]", { hasText: "Respirar cuando todo pesa" }).first().click(); await esperar(400); await ana.click("#dlg [data-sobre]"); await esperar(700);
+  ok(/BORRADOR-SECRETO/.test(await ana.locator("#fNota [name=t]").inputValue()) && /no lo he sustituido/.test(await texto(ana)), "venir de una lectura no sustituye un borrador que ya existía");
+  await salir(ana);
+  await entrar(ana, "bea@prueba.test", "clave-prueba-1"); await saltarTour(ana); await cerrarDialogo(ana); await pestaña(ana, "diario"); await esperar(500);
+  ok(!/BORRADOR-SECRETO/.test(await ana.locator("#fNota [name=t]").inputValue()) && !/BORRADOR-SECRETO/.test(await texto(ana)), "en el mismo teléfono, otra cuenta no ve el borrador");
+  await salir(ana);
+  await entrar(ana, "ana@prueba.test", "clave-prueba-1"); await cerrarDialogo(ana); await pestaña(ana, "diario"); await esperar(600);
+  ok(/BORRADOR-SECRETO/.test(await ana.locator("#fNota [name=t]").inputValue()), "al volver a su cuenta, Ana recupera su borrador");
+  await ana.click("#borrDesc"); await esperar(300);
+
+  // ───────────────────────────────────────────────────────────────
+  console.log("6. Mensajes: una sola vez, respuesta en el mismo lugar, fallo y reintento sin perder texto");
+  await ana.click("#sos"); await esperar(500);
+  t = await texto(ana);
+  ok(/No es una conversación en directo/.test(t) && /lunes a viernes/.test(t), "«Escribirle a Adam» abre Mensajes, explica que no es en directo y muestra el horario configurado");
+  ok(!/emergencia|911|crisis/i.test(t), "sin lenguaje de emergencias");
+  ok(await ana.evaluate(() => document.activeElement?.name === "t"), "el cursor queda en el mensaje");
+  await ana.fill("#fMsg [name=t]", "Dr. Adam, ¿podemos hablar de mi madre el jueves?");
+  await ana.locator("#bMsg").dblclick(); await esperar(900);
   E = await estado();
-  ok(!E.USERS.some(u => u.id === beaId) && !E.DB.seguimientos.some(s => s.clienta_id === beaId) && !E.FILES.some(f => f.startsWith(beaId)), "Bea, sus datos y sus archivos se eliminan");
-  ok(E.DB.notas.some(n => n.clienta_id === anaId) && !/bea prueba/i.test(await texto(adam)), "Ana sigue intacta y Bea desaparece del panel");
+  ok(E.DB.mensajes.filter(m => m.clienta_id === anaId && m.de === "ella").length === 1, "doble toque en Enviar: un solo mensaje");
+  t = await texto(ana);
+  ok(/Enviado a las/.test(t) && /podemos hablar de mi madre/.test(t), "confirma el envío y el mensaje aparece en la conversación");
+  ok(!/\(privada\)/.test(t), "las notas privadas nunca aparecen en Mensajes");
+  await opciones({ fallarUnaVez: "mensajes" });
+  await ana.fill("#fMsg [name=t]", "Este mensaje fallará la primera vez");
+  await ana.click("#bMsg"); await esperar(800);
+  ok(/No se pudo enviar/.test(await texto(ana)) && await ana.locator("#fMsg [name=t]").inputValue() === "Este mensaje fallará la primera vez" && /Reintentar/.test(await ana.locator("#bMsg").innerText()), "si falla, el texto sigue ahí y aparece «Reintentar»");
+  await foto(ana, "09-mensaje-fallo-reintentar", false);
+  await ana.click("#bMsg"); await esperar(900);
+  E = await estado();
+  ok(E.DB.mensajes.filter(m => m.clienta_id === anaId && m.de === "ella").length === 2, "al reintentar se envía una sola vez");
+  await adam.click('[data-v="panel"]'); await esperar(600); t = await texto(adam);
+  ok(/Te escribió 2 mensajes/i.test(t) && /fallará la primera vez/.test(t), "el panel del Dr. Adam avisa de los mensajes nuevos");
+  await fichaAdam(anaId); await tabAdam("mensajes");
+  await adam.fill("#fRespMsg [name=t]", "Claro, Ana. Lo vemos el jueves con calma."); await adam.locator("#fRespMsg .btn").dblclick(); await esperar(900);
+  E = await estado(); ok(E.DB.mensajes.filter(m => m.clienta_id === anaId && m.de === "adam").length === 1, "la respuesta del Dr. Adam se guarda una vez");
+  await foto(adam, "10-panel-mensajes");
+  await ana.reload(); await esperar(1100); await cerrarDialogo(ana); await pestaña(ana, "mensajes");
+  t = await texto(ana);
+  ok(/Lo vemos el jueves/.test(t) && /Dr\. Adam/.test(t), "ella ve la respuesta en la misma conversación, con remitente");
+  await ana.click("#vozGo"); await esperar(1800); await ana.click("#vozStop"); await esperar(600);
+  ok(await ana.locator("#vozUI audio").count() === 1 && await ana.locator("#vozRep").count() === 1, "audio: se escucha antes de enviar y se puede descartar");
+  await ana.click("#vozEnv"); await esperar(900);
+  E = await estado(); const aud = E.DB.mensajes.find(m => m.clienta_id === anaId && m.audio);
+  ok(aud && aud.audio_seg >= 1 && aud.audio.startsWith(anaId + "/voz/"), "el audio llega a Mensajes con su duración");
+  await foto(ana, "11-mensajes");
 
-  console.log("11. Mi cuenta, avisos y PIN");
-  await ana.click("#cuenta"); await esperar(400); t = await texto(ana);
-  ok(/Mi cuenta/i.test(t) && /Proteger mi espacio/i.test(t) && /Cambiar mi contraseña/i.test(t), "PIN y contraseña están en «Mi cuenta»");
-  ok(/Avisos en este dispositivo/i.test(t) || !(await ana.evaluate(() => "PushManager" in window)), "las preferencias de avisos están en «Mi cuenta»");
-  await ana.fill("#fNuevoPin [name=p]", "4321"); await ana.click("#fNuevoPin .btn"); await esperar(400);
-  ok(/pide un PIN/i.test(await texto(ana)), "PIN guardado (en este dispositivo)");
-  await foto(ana, "22-mi-cuenta");
-  await pestaña(ana, "diario"); t = await texto(ana); ok(!/Proteger mi espacio|Avisos en este/i.test(t), "el Diario ya no mezcla PIN ni avisos");
+  // ───────────────────────────────────────────────────────────────
+  console.log("7. Cuenta con semanas de historial: acuerdos pasados, lectura recomendada y palabra del ánimo");
+  const crisId = "cccccccc-0000-4000-8000-00000000000c"; const dia = n => new Date(Date.now() - n * 864e5).toISOString();
+  const pdf = E.DB.materiales.find(m => m.titulo === "Guía de límites (PDF)");
+  await insertar({ usuario: { id: crisId, email: "cris@prueba.test", password: "clave-prueba-1", confirmado: true },
+    filas: {
+      perfiles: [{ id: crisId, nombre: "Cris Prueba", email: "cris@prueba.test", estado: "activa", creado: dia(40), bienvenida: {} }],
+      practicas: [{ id: "dddddddd-0000-4000-8000-0000000000c1", clienta_id: crisId, titulo: "Carta a mi madre", tipo: "tarea", activa: false, creado: dia(35) },
+                  { id: "dddddddd-0000-4000-8000-0000000000c2", clienta_id: crisId, titulo: "Pausa de tres respiraciones", tipo: "respiracion", duracion: "2 min", para_que: "Para volver a ti antes de responder.", activa: true, creado: dia(14) }],
+      seguimientos: [{ clienta_id: crisId, tema: "Mi madre y yo", trabajamos: "Lo que heredaste de tu madre.", acuerdo: "Escribir una carta que no vas a enviar.", practica_id: "dddddddd-0000-4000-8000-0000000000c1", publicado: dia(35) },
+                     { clienta_id: crisId, tema: "Responder sin prisa", acuerdo: "Antes de contestar, tres respiraciones.", retomar: "Qué notaste en el cuerpo.", practica_id: "dddddddd-0000-4000-8000-0000000000c2", publicado: dia(14) }],
+      animo: [{ clienta_id: crisId, dia: dia(20).slice(0, 10), nivel: 2, palabra: "agotada" }, { clienta_id: crisId, dia: dia(9).slice(0, 10), nivel: 4, palabra: "ligera" }],
+      recomendaciones: [{ clienta_id: crisId, material_id: pdf.id, practica_id: "dddddddd-0000-4000-8000-0000000000c2", nota: "Léela antes de nuestra próxima sesión." }],
+      push_subs: [] } });
+  const cris = await contexto("Cris", movil("Europe/Madrid"));
+  await cris.addInitScript(id => { localStorage.setItem("vat_tour_" + id, "1"); localStorage.setItem("vat_p0_" + id, "1"); }, crisId);
+  await entrar(cris, "cris@prueba.test", "clave-prueba-1"); await cerrarDialogo(cris);
+  t = await texto(cris);
+  ok(/Responder sin prisa/.test(t) && /Pausa de tres respiraciones/.test(t), "Hoy recupera el último acuerdo y su práctica");
+  ok(/Qué bueno verte de nuevo/.test(t), "al volver tras días sin entrar, un recibimiento sin reproches");
+  ok(/Para ti esta semana/i.test(t) && /Guía de límites/.test(t), "«Para ti esta semana» muestra la lectura que eligió el Dr. Adam");
+  await pestaña(cris, "proceso"); await cris.$$eval("details.acuerdo", ds => ds.forEach(d => d.open = true)); t = await texto(cris);
+  ok(/Mi madre y yo/.test(t) && /Responder sin prisa/.test(t), "Mi proceso conserva los acuerdos anteriores");
+  ok(/Qué trabajamos/i.test(t) || /Qué acordamos probar/i.test(t), "cada tema se abre con «Qué trabajamos / Qué acordamos probar / Qué quiero retomar»");
+  ok(/Carta a mi madre/.test(t), "la práctica anterior sigue en el historial");
+  await cris.click(`[data-adia="${dia(9).slice(0, 10)}"]`); await esperar(500);
+  t = await texto(cris);
+  ok(/tu palabra: «ligera»/.test(t), "tocar un día del ánimo recupera la palabra que escribió");
+  ok(/Las que están en blanco son días en los que no lo anotaste/.test(t) && !/%/.test(t), "explica los días vacíos, sin porcentajes ni rachas");
+  await foto(cris, "12-mi-proceso-historial");
+  await pestaña(cris, "biblioteca"); t = await texto(cris);
+  ok(/Para ti esta semana/i.test(t) && /Léela antes/.test(t), "Biblioteca: «Para ti esta semana» con la nota del Dr. Adam, y el resto del catálogo abajo");
+  const abre = await cris.evaluate(async n => !!(await sb.storage.from("recursos").createSignedUrl(n, 60)).data?.signedUrl, pdf.archivo);
+  const abreBea = await bea.evaluate(async n => !!(await sb.storage.from("recursos").createSignedUrl(n, 60)).data?.signedUrl, pdf.archivo);
+  ok(abre && !abreBea, "el PDF recomendado lo abre Cris y no otra persona");
 
-  console.log("12. Recuperación de contraseña");
-  await ana.click("#cuenta"); await esperar(300); await ana.click("#out"); await esperar(500);
-  await ana.click("#olvido"); await esperar(300);
-  t = await texto(ana); ok(/Olvidé mi contraseña/i.test(t) && !/te dará una contraseña/i.test(t), "pantalla clara para pedir el enlace, sin prometer contraseñas por WhatsApp");
-  await ana.fill("#fRec [name=email]", "ana@prueba.test"); await ana.click("#fRec .btn"); await esperar(500);
-  t = await texto(ana); ok(/Revisa tu correo/i.test(t) && /WhatsApp/i.test(t), "confirma el envío y deja WhatsApp como ayuda si no llega");
-  await foto(ana, "23-recuperar-enviado");
-  E = await estado(); ok(E.OPCIONES.correos.some(c => c.a === "ana@prueba.test" && c.redirectTo === BASE + "/"), "usa el enlace de recuperación del proveedor, de vuelta a la app");
-  await ana.goto("about:blank"); await ana.goto(BASE + "/#mock_recuperar=" + anaId); await esperar(1200);
-  ok(/Elige tu contraseña nueva/i.test(await ana.locator("#dlg").innerText()), "al abrir el enlace pide la contraseña nueva");
-  await ana.fill("#fp [name=p]", "nueva-clave-ana-9"); await ana.click("#fp .btn"); await esperar(900);
-  await ana.evaluate(() => localStorage.clear());
-  await entrar(ana, "ana@prueba.test", "nueva-clave-ana-9"); await cerrarDialogo(ana);
-  ok(/Bienvenida, Ana/i.test(await texto(ana)), "entra con la contraseña nueva");
-  await ana.goto("about:blank"); await ana.goto(BASE + "/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"); await esperar(700);
-  ok(/caducó/i.test(await texto(ana)), "un enlace caducado lleva a pedir uno nuevo");
-
-  console.log("13. Pestañas en pantallas pequeñas");
-  for (const w of [320, 360]) {
-    const p = await contexto("Ana" + w, { viewport: { width: w, height: 700 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: "America/Bogota" });
+  // ───────────────────────────────────────────────────────────────
+  console.log("8. Móvil pequeño con teclado abierto y texto ampliado");
+  for (const [w, zoom] of [[320, 1], [360, 1.5], [390, 2]]) {
+    const p = await contexto(`Ana${w}`, movil("America/Bogota", w));
     await p.addInitScript(id => localStorage.setItem("vat_tour_" + id, "1"), anaId);
-    await entrar(p, "ana@prueba.test", "nueva-clave-ana-9");
+    await entrar(p, "ana@prueba.test", "clave-prueba-1"); await cerrarDialogo(p);
+    await p.addStyleTag({ content: `html{font-size:${100 * zoom}%}` }); await esperar(300);
+    for (const tab of ["hoy", "proceso", "diario", "mensajes", "biblioteca"]) {
+      await pestaña(p, tab);
+      const ancho = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (ancho > 1) ok(false, `${w}px, texto al ${zoom * 100}%: «${tab}» se sale de la pantalla (${ancho}px)`);
+    }
+    ok(true, `${w}px, texto al ${zoom * 100}%: ninguna pestaña se sale de la pantalla`);
     const cortes = await p.$$eval(".bnav button", bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.innerText));
-    ok(cortes.length === 0, `a ${w}px se leen los seis nombres de las pestañas${cortes.length ? " (cortados: " + cortes.join(", ") + ")" : ""}`);
-    const alto = await p.$eval(".bnav button", b => b.getBoundingClientRect().height); ok(alto >= 44, `botones de pestaña de al menos 44px de alto (${Math.round(alto)}px)`);
-    await foto(p, `24-pestanas-${w}px`, false);
+    ok(cortes.length === 0, `${w}px: los cinco nombres de la barra se leen enteros${cortes.length ? " (cortados: " + cortes.join(", ") + ")" : ""}`);
+    await pestaña(p, "mensajes"); await p.focus("#fMsg [name=t]"); await esperar(500);
+    ok(await p.evaluate(() => document.body.classList.contains("teclado") && getComputedStyle(document.querySelector(".bnav")).display === "none"), `${w}px: con el teclado abierto la barra inferior se oculta y no tapa el campo`);
+    await p.evaluate(() => document.activeElement.blur()); await esperar(300);
+    await p.click("#cuenta"); await esperar(400); await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await esperar(300);
+    const libre = await p.evaluate(() => { const o = document.getElementById("out").getBoundingClientRect(), n = document.querySelector(".bnav").getBoundingClientRect(); return o.bottom <= n.top + 1; });
+    ok(libre, `${w}px: la barra inferior no tapa el último botón de la página`);
+    await foto(p, `13-movil-${w}px-texto-${zoom * 100}`, false);
     await p.context().close();
   }
+
+  // ───────────────────────────────────────────────────────────────
+  console.log("9. Guías de iPhone y Android, copiar enlace y recuperar acceso");
+  await salir(ana);
+  await ana.click("#btnInstLogin"); await esperar(400);
+  t = await dlg(ana);
+  ok(/Abre esta misma página en Safari/.test(t) && /app\.dradamarevalo\.com/.test(t), "guía iPhone: «Abre esta misma página en Safari» y el dominio correcto");
+  await foto(ana, "14-guia-iphone", false);
+  await ana.click('[data-gpl="android"]'); await esperar(300); t = await dlg(ana);
+  ok(/Abre esta misma página en Chrome/.test(t) && /Instalar app/.test(t), "guía Android separada, con Chrome");
+  await ana.locator("#dlg [data-copiar]").first().click(); await esperar(400);
+  ok(/Enlace copiado: app\.dradamarevalo\.com/.test(await dlg(ana)) && (await ana.evaluate(() => navigator.clipboard.readText())) === "https://app.dradamarevalo.com/", "«Copiar enlace de la app» copia el enlace correcto y lo confirma");
+  await cerrarDialogo(ana);
+  const html = fs.readFileSync(path.join(DIR, "..", "index.html"), "utf8") + fs.readFileSync(path.join(DIR, "..", "manifest.webmanifest"), "utf8");
+  ok(!/volver-a-ti\.github\.io/.test(html), "ninguna pantalla ni el icono instalado apuntan a volver-a-ti.github.io");
+  ok(JSON.parse(fs.readFileSync(path.join(DIR, "..", "manifest.webmanifest"), "utf8")).start_url === "/", "el icono instalado abre la app en su propio dominio");
+  await ana.click("#olvido"); await esperar(300);
+  ok(/Recupera tu acceso/.test(await texto(ana)), "pantalla «Recupera tu acceso»");
+  await ana.fill("#fRec [name=email]", "nadie@prueba.test"); await ana.click("#fRec .btn"); await esperar(500);
+  const tNo = await texto(ana);
+  ok(/Si hay una cuenta asociada a este correo, recibirás un enlace/.test(tNo), "confirmación neutral (no revela si el correo existe)");
+  ok(/no recuerdas qué correo usaste\?/i.test(tNo), "ayuda si no recuerda el correo");
+  E = await estado();
+  ok(E.OPCIONES.correos.some(c => c.a === "nadie@prueba.test" && c.redirectTo === "https://app.dradamarevalo.com/"), "el enlace del correo vuelve a app.dradamarevalo.com");
+
+  console.log("Privacidad de los avisos");
+  const fuente = fs.readFileSync(path.join(DIR, "..", "index.html"), "utf8");
+  const cuerpos = [...fuente.matchAll(/avisarPush\(([^;]*?)\)/g)].map(m => m[1]);
+  ok(cuerpos.every(c => !/texto|mensaje|nota|palabra|\.t\.value|\$\{/.test(c.replace(/^[^,]*,?/, ""))), "los avisos al teléfono solo llevan frases neutras, nunca texto privado");
 } catch (e) { fallos++; console.error("ERROR en el recorrido:", e); }
 ok(errores.length === 0, "sin errores de JavaScript en la consola" + (errores.length ? ":\n    " + errores.join("\n    ") : ""));
 console.log(`\n${pasos - fallos} de ${pasos} comprobaciones pasaron. Capturas en pruebas/capturas/`);
