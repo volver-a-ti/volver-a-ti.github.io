@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const cliente = previa?.cliente_ext ? { customer: previa.cliente_ext } : { customer_email: user.email };
 
   if (c.tipo === "plan") {
-    if (c.plan !== "plus" && c.plan !== "premium") return NextResponse.json({ error: "Plan no válido" }, { status: 400 });
+    if (c.plan !== "plus") return NextResponse.json({ error: "Plan no válido" }, { status: 400 });
     const { data: p } = await sb.from("planes").select("stripe_price_mensual,stripe_price_anual,activo").eq("id", c.plan).maybeSingle();
     const precio = c.intervalo === "anio" ? p?.stripe_price_anual : p?.stripe_price_mensual;
     if (!p?.activo || !precio) return NextResponse.json({ error: "Este plan aún no tiene precio configurado en Stripe." }, { status: 503 });

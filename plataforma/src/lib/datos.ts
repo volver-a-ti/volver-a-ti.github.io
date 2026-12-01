@@ -10,7 +10,8 @@ export type Reto = {
   duracion_dias: number; semanas: { n: number; titulo: string; descripcion: string }[]; modalidad: string; acceso: string;
   precio_cents: number | null; incluido_en: string | null; programa: string | null; destacado: boolean; certificado: boolean; comunidad: boolean; provisional: boolean; orden: number;
 };
-export const rango = (n: string) => (n === "premium" ? 2 : n === "plus" ? 1 : 0);
+// Un solo plan de pago: «plus» y «premium» (clientas 1:1, equipo) dan el mismo acceso
+export const rango = (n: string) => (n === "premium" || n === "plus" ? 1 : 0);
 export const CAMPOS_CONTENIDO = "id,tipo,seccion,categoria,titulo,resumen,portada,duracion_min,etiquetas,acceso,provisional,orden";
 
 /** Elige de forma estable un elemento por día (el mismo durante todo el día) */

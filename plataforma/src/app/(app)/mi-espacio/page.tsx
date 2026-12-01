@@ -28,7 +28,7 @@ export default async function MiEspacio() {
       ["/comunidad", "comunidad", "Círculo Volver a Ti", "La comunidad, muy pronto"],
     ]],
     ["Mi cuenta", [
-      ["/mi-espacio/membresia", "trofeo", "Membresía", nivel === "gratis" ? "Volver a Ti Gratis" : `Volver a Ti ${nivel === "plus" ? "Plus" : "Premium"}`],
+      ["/mi-espacio/membresia", "trofeo", "Membresía", nivel === "gratis" ? "Volver a Ti Gratis" : `Volver a Ti ${nivel === "plus" || nivel === "premium" ? "Plus" : "Premium"}`],
       ["/mi-espacio/perfil", "persona", "Mi información", "Tus respuestas de bienvenida"],
       ["/mi-espacio/cuenta", "sol", "Cuenta y apariencia", "Contraseña, modo claro u oscuro"],
       ["/mi-espacio/privacidad", "candado", "Privacidad y datos", "Descargar o eliminar tus datos"],

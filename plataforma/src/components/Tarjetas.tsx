@@ -8,8 +8,8 @@ const TIPO: Record<string, string> = { meditacion: "Meditación", audio: "Audio"
 
 export function EtiquetaAcceso({ acceso, bloqueado }: { acceso: string; bloqueado?: boolean }) {
   if (acceso === "gratis") return null;
-  const t = acceso === "plus" ? "Plus" : acceso === "premium" ? "Premium" : acceso === "pago" ? "Programa" : "Exclusivo";
-  return <span className={`etiqueta ${acceso === "plus" ? "plus" : "premium"}`}>{bloqueado && <Icono n="candado" t={11} />}{t}</span>;
+  const t = acceso === "plus" || acceso === "premium" ? "Plus" : acceso === "pago" ? "Programa" : "Exclusivo";
+  return <span className={`etiqueta ${acceso === "plus" || acceso === "premium" ? "plus" : "premium"}`}>{bloqueado && <Icono n="candado" t={11} />}{t}</span>;
 }
 /** La marca «provisional» solo se muestra al equipo en el panel; las usuarias no la ven. */
 export function Provisional(_: { si: boolean }) {
@@ -18,7 +18,7 @@ export function Provisional(_: { si: boolean }) {
 
 export function FilaContenido({ c, nivel, contexto, imagen }: { c: Contenido; nivel: number; contexto?: string; imagen?: boolean }) {
   const foto = c.portada || FOTO_CONTENIDO[c.id] || FOTO_SECCION[c.seccion];
-  const bloq = (c.acceso === "plus" ? 1 : c.acceso === "premium" ? 2 : 0) > nivel;
+  const bloq = (c.acceso === "plus" || c.acceso === "premium" ? 1 : 0) > nivel;
   return (
     <Link href={`/contenido/${c.id}`} className="item">
       {imagen ? (
@@ -42,7 +42,7 @@ export function TarjetaReto({ r, extra, grande }: { r: Reto; extra?: React.React
     <Link href={`/retos/${r.slug}`} className={`cubierta ${grande ? "grande" : "media"}`}>
       {(r.portada || FOTO_RETO[r.slug]) ? <img className="fondo" src={r.portada || FOTO_RETO[r.slug]} alt="" /> : <Ilustracion clave={r.slug} />}
       <span className="fila" style={{ gap: 6, position: "absolute", top: 12, right: 12, left: 12, justifyContent: "flex-end" }}>
-        {r.acceso !== "gratis" && <span className="etiqueta sobre-imagen">{r.acceso === "plus" ? "Plus" : r.acceso === "premium" ? "Premium" : "Programa"}</span>}
+        {r.acceso !== "gratis" && <span className="etiqueta sobre-imagen">{r.acceso === "plus" || r.acceso === "premium" ? "Plus" : "Programa"}</span>}
       </span>
       <span className="mini" style={{ letterSpacing: ".2em", textTransform: "uppercase", fontSize: ".62rem" }}>{r.subtitulo || `${r.duracion_dias} días`}</span>
       <span className="t">{r.titulo}</span>

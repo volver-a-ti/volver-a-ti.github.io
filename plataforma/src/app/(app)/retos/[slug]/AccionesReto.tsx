@@ -45,12 +45,12 @@ export function AccionesReto({ reto, puede, completado, inscripcion, ediciones, 
             <button className="boton ancho" disabled={ocupado} onClick={async () => { setOcupado(true); setError(await pagar({ tipo: "reto", retoId: reto.id }) ?? ""); setOcupado(false); }}>
               Acceder al programa{reto.precio_cents ? ` · ${dinero(reto.precio_cents)}` : ""}
             </button>
-            {reto.incluido_en && <p className="mini">También incluido en <Link href="/mi-espacio/membresia">Volver a Ti {reto.incluido_en === "plus" ? "Plus" : "Premium"}</Link>.</p>}
+            {reto.incluido_en && <p className="mini">También incluido en <Link href="/mi-espacio/membresia">Volver a Ti Plus</Link>.</p>}
           </>
         ) : reto.acceso === "programa" ? (
           <p className="tenue">Este reto es exclusivo para participantes de un programa especial.</p>
         ) : (
-          <Link className="boton ancho" href="/mi-espacio/membresia">Desbloquear con Volver a Ti {reto.acceso === "plus" ? "Plus" : "Premium"}</Link>
+          <Link className="boton ancho" href="/mi-espacio/membresia">Desbloquear con Volver a Ti Plus</Link>
         )}
         {error && <p className="error">{error}</p>}
       </section>
