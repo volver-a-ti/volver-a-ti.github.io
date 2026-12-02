@@ -12,7 +12,7 @@ export default async function Pagina() {
   return (
     <>
       <h1>Encuentros en vivo</h1>
-      <p className="tenue">Tu encuentro mensual para Premium. Todas ven el título y la fecha (como invitación a Premium); el enlace para entrar solo lo ve quien tiene Premium.</p>
+      <p className="tenue">Tu encuentro mensual para Plus. Todas las personas ven el título y la fecha (como invitación a Plus); el enlace para entrar solo lo ve quien tiene Plus.</p>
       <Encuentros lista={lista} />
     </>
   );
