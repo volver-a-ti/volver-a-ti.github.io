@@ -20,7 +20,7 @@ export default async function Inicio() {
   return (
     <main className="app" style={{ paddingBottom: 48 }}>
       <header className="portada-hoy con-foto" style={{ paddingBottom: 64 }}>
-        <Fondo foto="/fotos/reconectar-montana.jpg" clave="bienvenida" posicion="50% 60%" />
+        <Fondo foto="/fotos/autoestima-mar.jpg" clave="bienvenida" posicion="62% 50%" />
         <div className="cabecera" style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + 12px)", left: 18, right: 18 }}>
           <span className="marca" style={{ color: "#fff" }}><Loto t={24} />VOLVER A TI</span>
           <Link className="boton claro s" href="/entrar">Entrar</Link>
