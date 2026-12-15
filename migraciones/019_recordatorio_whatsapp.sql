@@ -16,7 +16,7 @@ select cron.schedule('volver-avisos', '*/5 * * * *', $c$ select net.http_post(ur
 -- ===== 3. Citas desde Google Calendar =====
 -- El Dr. Adam pega una sola vez la «dirección secreta en formato iCal» de su Google Calendar.
 -- Solo él puede verla (es como una llave de su calendario). Cada 10 minutos se traen sus citas:
--- una cita es de una persona si la invitó con su correo o si el título lleva su nombre completo.
+-- una cita es de una persona si la invitó con su correo o si el título lleva su nombre (y apellido si hay dos iguales).
 create table if not exists calendario (
   id int primary key default 1 check (id = 1),
   ical text not null default '',
