@@ -10,7 +10,8 @@ const { planCalendario, icalUrl } = new Function(trozo + "; return { planCalenda
 let fallos = 0, pasos = 0;
 const ok = (c, m) => { pasos++; if (c) console.log("  ok  " + m); else { fallos++; console.log("  FALLO  " + m); } };
 const ahora = Date.UTC(2026, 11, 15, 12, 0, 0); // 15 dic 2026, 12:00 UTC
-const personas = [{ id: "ana", nombre: "Ana Prueba", email: "ana@prueba.test" }, { id: "bea", nombre: "Beatriz Gómez", email: "bea@prueba.test" }, { id: "cris", nombre: "Cris", email: "cris@prueba.test" }];
+const personas = [{ id: "ana", nombre: "Ana Prueba", email: "ana@prueba.test" }, { id: "bea", nombre: "Beatriz Gómez", email: "bea@prueba.test" }, { id: "cris", nombre: "Cris", email: "cris@prueba.test" },
+  { id: "lau1", nombre: "Laura Gómez", email: "l1@prueba.test" }, { id: "lau2", nombre: "Laura Pérez Díaz", email: "l2@prueba.test" }];
 const ics = (...evs) => ["BEGIN:VCALENDAR", "VERSION:2.0", "X-WR-TIMEZONE:America/Bogota",
   "BEGIN:VTIMEZONE", "TZID:America/Bogota", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:-0500", "TZOFFSETTO:-0500", "END:STANDARD", "END:VTIMEZONE",
   ...evs.flatMap(e => ["BEGIN:VEVENT", ...e, "END:VEVENT"]), "END:VCALENDAR"].join("\r\n");
@@ -22,8 +23,13 @@ let txt = ics(
    "DESCRIPTION:Únete con Google Meet: https://meet.google.com/abc-defg-hij\\nOtras opciones", "STATUS:CONFIRMED"],
   // 2. Por nombre completo en el título, sin acentos y con Zoom en la descripción, partido en dos líneas
   ["UID:b1@google.com", "DTSTART:20261217T150000Z", "SUMMARY:Sesion con beatriz gomez", "DESCRIPTION:Entra aquí https://us02web.zoom.us/j/12345?pwd=a", " bc"],
-  // 3. Solo el nombre de pila: no se adivina
-  ["UID:c1@google.com", "DTSTART:20261218T150000Z", "SUMMARY:Comida con Ana"],
+  // 3. Solo el nombre de pila (única con ese nombre): se reconoce
+  ["UID:c1@google.com", "DTSTART:20261218T150000Z", "SUMMARY:Sesión Ana"],
+  // 3b. Dos Lauras: con solo «Laura» no se adivina; con el apellido sí
+  ["UID:l1@google.com", "DTSTART:20261218T170000Z", "SUMMARY:Laura"],
+  ["UID:l2@google.com", "DTSTART:20261218T180000Z", "SUMMARY:Sesión con Laura Pérez"],
+  ["UID:k1@google.com", "DTSTART:20261218T190000Z", "SUMMARY:Cris"],
+  ["UID:x1@google.com", "DTSTART:20261218T200000Z", "SUMMARY:Dentista"],
   // 4. Semanal con Ana, 3 veces, una excepción movida y un día quitado
   ["UID:r1@google.com", "DTSTART;TZID=America/Bogota:20261221T090000", "RRULE:FREQ=WEEKLY;COUNT=4", "EXDATE;TZID=America/Bogota:20270104T090000", "SUMMARY:Ana Prueba · proceso"],
   ["UID:r1@google.com", "RECURRENCE-ID;TZID=America/Bogota:20261228T090000", "DTSTART;TZID=America/Bogota:20261229T100000", "SUMMARY:Ana Prueba · proceso"],
@@ -39,12 +45,14 @@ ok(a1 && a1.clienta_id === "ana" && a1.fecha === "2026-12-16T23:00:00.000Z" && a
 ok(a1 && a1.enlace === "https://meet.google.com/abc-defg-hij" && a1.lugar === "Google Meet", "lleva el enlace de Google Meet");
 const b1 = por("b1");
 ok(b1 && b1.clienta_id === "bea" && b1.enlace === "https://us02web.zoom.us/j/12345?pwd=abc" && b1.lugar === "Zoom", "con su nombre completo en el título (sin acentos) también se reconoce, con su Zoom");
-ok(!por("c1"), "solo con el nombre de pila no se adivina");
-ok(plan.sinDueno.some(x => x.titulo === "Comida con Ana"), "y se le muestra al Dr. Adam como «sin persona» para que lo revise");
+ok(por("c1")?.clienta_id === "ana", "con solo el nombre de pila se reconoce, si nadie más se llama así");
+ok(!por("l1") && plan.sinDueno.some(x => x.titulo === "Laura"), "si dos personas se llaman igual, con solo el nombre no se adivina y se le muestra al Dr. Adam");
+ok(por("l2")?.clienta_id === "lau2", "con nombre y apellido se reconoce a la Laura correcta");
+ok(por("k1")?.clienta_id === "cris", "una persona con un solo nombre en su ficha también se reconoce");
+ok(!por("x1") && plan.sinDueno.some(x => x.titulo === "Dentista"), "una cita personal sin nombre de nadie no llega a ninguna app");
 const rs = plan.nuevas.filter(n => n.gcal_uid.startsWith("r1")).map(n => n.fecha).sort();
 ok(JSON.stringify(rs) === JSON.stringify(["2026-12-21T14:00:00.000Z", "2026-12-29T15:00:00.000Z", "2027-01-11T14:00:00.000Z"]), "una cita semanal se repite, respetando el cambio de un día y el día quitado");
 ok(!por("d1") && !por("p1"), "no se crean eventos de todo el día ni citas pasadas");
-ok(!plan.nuevas.some(n => n.clienta_id === "cris"), "Cris (sin apellido en su ficha) no se asigna por nombre");
 
 // Segunda vuelta: Ana movió su cita, borró la de Beatriz
 const actuales = plan.nuevas.map((n, i) => ({ id: "s" + i, estado: "programada", ...n }));
@@ -57,7 +65,7 @@ const cambio = id => plan.cambiar.find(c => c.id === actuales.find(a => a.gcal_u
 ok(plan.nuevas.length === 0, "la segunda vez no se duplica nada");
 ok(cambio("a1")?.upd.fecha === "2026-12-17T00:00:00.000Z", "si mueve la cita en Google Calendar, se mueve en la app");
 ok(cambio("b1")?.upd.estado === "cancelada", "si la borra en Google Calendar, se cancela en la app");
-ok(plan.cambiar.filter(c => c.upd.estado === "cancelada").length === 4, "las repeticiones canceladas también se cancelan");
+ok(plan.cambiar.filter(c => c.upd.estado === "cancelada").length === 7, "las repeticiones canceladas también se cancelan");
 // Una cita ya realizada no se toca
 plan = planCalendario(txt, personas, actuales.map(a => ({ ...a, estado: a.gcal_uid.startsWith("b1") ? "realizada" : a.estado })), ahora, "");
 ok(!plan.cambiar.some(c => c.id === actuales.find(a => a.gcal_uid.startsWith("b1")).id), "lo que ya marcó como realizada no se cambia");
