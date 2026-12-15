@@ -33,6 +33,11 @@ const DEF = {
   recomendaciones: () => ({ practica_id: null, seguimiento_id: null, nota: "", activa: true, creado: ahora() }),
   llaves: () => ({ creado: ahora() }),
   resumenes: () => ({ texto: "", publicado: null, visto: null, editado: null, creado: ahora() }),
+  grupo_marcas: () => ({ lema: "", descripcion: "", color: "#C9A86A", estado: "activa", enlace: "", orden: 0, creado: ahora() }),
+  grupo_cuentas: () => ({ usuario: "", enlace: "", objetivo: "", creado: ahora() }),
+  grupo_contenido: () => ({ plataforma: "", formato: "", guion: "", estado: "idea", fecha: null, enlace: "", tambien_en: [], creado: ahora(), actualizado: ahora() }),
+  grupo_tareas: () => ({ marca: null, nota: "", fecha: null, prioridad: "normal", hecha: null, creado: ahora() }),
+  grupo_metas: () => ({ marca: null, nota: "", fecha: null, lograda: null, creado: ahora() }),
   plantillas_practica: () => ({ tipo: "tarea", para_que: "", descripcion: "", duracion: "", cuando: "", url: "", usos: 0, usado: null, creado: ahora() }),
 };
 const UNICOS = { registros: [["practica_id", "dia"]], animo: [["clienta_id", "dia"]], push_subs: [["endpoint"]], seguimientos: [["sesion_id"]], resumenes: [["clienta_id", "mes"]] };
@@ -62,7 +67,13 @@ function sembrarPlantillas() { // como la 018: las prácticas de las plantillas 
   for (const b of DB.biblioteca) for (const p of b.practicas || []) if (p.titulo && !DB.plantillas_practica.some(x => x.titulo === p.titulo))
     DB.plantillas_practica.push({ ...DEF.plantillas_practica(), id: uid(), tipo: p.tipo || "tarea", titulo: p.titulo, descripcion: p.descripcion || "", duracion: p.duracion || "" });
 }
-function sembrar() { sembrarBase(); sembrarPlantillas(); if (EXTRA) EXTRA({ DB, USERS, FILES, DEF, uid, ahora }); }
+function sembrarGrupo() { // como la 020: las cinco marcas de AREVALO GROUP
+  [["dr-adam", "Dr. Adam Arévalo", "La marca personal · Premium", "#C9A86A", "activa", ""], ["volver-a-ti", "Método Volver a Ti", "Acompañamientos 1:1", "#9E2238", "activa", "/"],
+   ["media", "Arevalo Media", "Agencia de publicidad", "#C0703F", "lanzamiento", ""], ["mind", "Arevalo Mind", "Programas para personas y empresarios", "#8F8A6A", "lanzamiento", ""],
+   ["experience", "Arevalo Experience", "Organización de eventos", "#B5707A", "lanzamiento", ""]]
+    .forEach(([id, nombre, lema, color, estado, enlace], i) => DB.grupo_marcas.push({ ...DEF.grupo_marcas(), id, nombre, lema, color, estado, enlace, orden: i + 1 }));
+}
+function sembrar() { sembrarBase(); sembrarPlantillas(); sembrarGrupo(); if (EXTRA) EXTRA({ DB, USERS, FILES, DEF, uid, ahora }); }
 
 // ---------- reglas de acceso (como esquema.sql) ----------
 const esAdmin = u => !!u && DB.admins.some(a => a.user_id === u);
@@ -74,6 +85,7 @@ function puedeVer(t, r, u) {
   if (t === "admins") return r.user_id === u;
   if (t === "ajustes") return true;
   if (t === "notas") return r.clienta_id === u || (esAdmin(u) && r.compartida);
+  if (t.startsWith("grupo_")) return esAdmin(u);
   if (t === "notas_privadas" || t === "biblioteca" || t === "plantillas_practica" || t === "calendario") return esAdmin(u);
   if (t === "resumenes") return (r.clienta_id === u && !!r.publicado) || esAdmin(u);
   if (t === "materiales") return esAdmin(u) || r.publico || DB.recomendaciones.some(x => x.material_id === r.id && x.clienta_id === u);
@@ -87,7 +99,7 @@ function puedeEscribir(t, r, u, op) {
   if (t === "notas") return r.clienta_id === u;
   if (t === "mensajes") return op === "insert" ? (r.clienta_id === u && r.de === "ella" && !r.leido && !r.origen && (!r.audio || r.audio.startsWith(u + "/voz/"))) || (esAdmin(u) && r.de === "adam") : esAdmin(u);
   if (t === "respuestas_practica") return op === "insert" ? (r.clienta_id === u && !r.atendida && DB.practicas.some(p => p.id === r.practica_id && p.clienta_id === u)) || esAdmin(u) : esAdmin(u);
-  if (t === "recomendaciones" || t === "resumenes" || t === "plantillas_practica" || t === "calendario") return esAdmin(u);
+  if (t.startsWith("grupo_") || t === "recomendaciones" || t === "resumenes" || t === "plantillas_practica" || t === "calendario") return esAdmin(u);
   if (t === "llaves") return false;
   if (SOLO_ADAM_ESCRIBE.includes(t) || ["notas_privadas", "biblioteca", "materiales", "motivacion", "ajustes"].includes(t)) return esAdmin(u);
   if (ELLA_ESCRIBE.includes(t)) return r.clienta_id === u || esAdmin(u);
