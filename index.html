@@ -311,18 +311,35 @@ const APP_URL = APP_BASE + "/";
 const APP_DOMINIO = APP_BASE.replace(/^https?:\/\//, "");
 const URL_REGISTRO = APP_BASE + "/crear-mi-espacio";
 const WA_ADAM = (window.VOLVER_CONFIG && VOLVER_CONFIG.whatsapp) || "";
-function ofrecerAviso(c, texto) {
+function ofrecerAviso(c, texto, alAbrir) {
   const tel = (c.telefono || "").replace(/[^\d]/g, "");
   abrir(`<div class="card"><h3>¿Avisarle por WhatsApp?</h3><p class="small">Le llegará este mensaje (puedes cambiarlo):</p><textarea id="avTxt" style="min-height:110px">${esc(texto)}</textarea>
   ${tel ? "" : `<label>Su WhatsApp (con código de país)<input id="avTel" type="tel" inputmode="tel"></label><p class="small">Lo guardo en su ficha para la próxima vez.</p>`}
   <button class="btn" id="avGo">Abrir WhatsApp</button><button class="link" onclick="cerrar()">Ahora no</button></div>`);
   $("#avGo").onclick = () => { const t = tel || ($("#avTel").value || "").replace(/[^\d]/g, ""); if (!t) return toast("Escribe su número");
     window.open(`https://wa.me/${t}?text=${encodeURIComponent($("#avTxt").value)}`, "_blank");
-    if (!tel) { sb.from("perfiles").update({ telefono: t }).eq("id", c.id).then(() => {}); c.telefono = t; } cerrar(); };
+    if (!tel) { sb.from("perfiles").update({ telefono: t }).eq("id", c.id).then(() => {}); c.telefono = t; } cerrar(); if (alAbrir) alAbrir(); };
 }
 const primerNombre = c => ((c.nombre || "").trim().split(" ")[0] || "");
 const avisoNuevo = c => `Hola, ${primerNombre(c)}. Te he dejado algo nuevo en tu espacio del Método Volver a Ti:\n${APP_URL}`;
 const avisoSesion = (c, s) => { const z = s.zona || miZona(); return `Hola, ${primerNombre(c)}. Te recuerdo nuestra sesión del ${fechaEn(s.fecha, z)} a las ${horaEn(s.fecha, z)} (hora de ${ciudadZona(z)}).${s.enlace ? "\nEnlace: " + s.enlace : ""}\nEn tu espacio del Método Volver a Ti la ves en tu hora local: ${APP_URL}`; };
+// Recordatorio por WhatsApp 3 h 30 min antes de cada sesión (lo envía el Dr. Adam con un toque)
+const MIN_RECORDAR = 210;
+const recordatorioSesion = (c, s) => { const z = s.zona || miZona(), dia = fechaEn(s.fecha, z) === fechaEn(Date.now(), z) ? "hoy" : `el ${fechaEn(s.fecha, z)}`;
+  return `Hola, ${primerNombre(c)}. Te recuerdo que ${dia} tenemos nuestra sesión a las ${horaEn(s.fecha, z)} (hora de ${ciudadZona(z)}).${s.enlace ? "\nEnlace para entrar: " + s.enlace : ""}\nTe espero.`; };
+const recordadosLocal = () => { try { return JSON.parse(localStorage.getItem("va_recordados") || "[]"); } catch (_) { return []; } };
+const yaRecordada = s => !!s.recordado || recordadosLocal().includes(s.id);
+const porRecordar = () => (AD.ses || []).filter(s => { const t = new Date(s.fecha).getTime(); return t > Date.now() && t - Date.now() <= MIN_RECORDAR * 6e4 && !yaRecordada(s) && AD.clientas.some(c => c.id === s.clienta_id && c.estado === "activa"); });
+async function marcarRecordada(s) {
+  const l = recordadosLocal().filter(id => (AD.ses || []).some(x => x.id === id)); l.push(s.id); localStorage.setItem("va_recordados", JSON.stringify(l));
+  s.recordado = new Date().toISOString(); await sb.from("sesiones").update({ recordado: s.recordado }).eq("id", s.id).then(() => {}, () => {});
+  if (S.admin && ["dia", "panel", "agenda"].includes(S.vista)) refrescarVista();
+}
+function enviarRecordatorio(id) {
+  const s = (AD.ses || []).find(x => x.id === id), c = s && AD.clientas.find(x => x.id === s.clienta_id);
+  if (!c) return toast("Esa sesión ya no está programada");
+  ofrecerAviso(c, recordatorioSesion(c, s), () => marcarRecordada(s));
+}
 const fCorta = d => new Date(d).toLocaleDateString("es", { day: "numeric", month: "short" });
 const inicial = n => esc((n || "?").trim().charAt(0).toUpperCase() || "?");
 const nl = t => esc(t).replace(/\n/g, "<br>");
@@ -382,10 +399,10 @@ async function activarAvisos() {
     await q(sb.from("push_subs").upsert({ clienta_id: S.user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, tz_offset: new Date().getTimezoneOffset(), hora: S.subHora || 9 }, { onConflict: "endpoint" }));
     sb.functions.invoke("avisos", { body: { tipo: "prueba" } });
     toast("Avisos activados en este dispositivo"); await cargarAvisos();
-    if (S.perfil?.estado === "activa" && !S.admin) pintarClienta(true); else if (typeof pantallaEspera === "function" && $("#re")) pantallaEspera();
+    if (S.admin) { if (S.vista === "ajustes") aAjustes(); } else if (S.perfil?.estado === "activa") pintarClienta(true); else if (typeof pantallaEspera === "function" && $("#re")) pantallaEspera();
   } catch (e) { console.error("avisos"); toast("No se pudieron activar los avisos en este teléfono"); }
 }
-async function desactivarAvisos() { const sub = S.sub; if (!sub) return; await sb.from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe().catch(() => {}); toast("Avisos desactivados en este teléfono"); await cargarAvisos(); pintarClienta(true); }
+async function desactivarAvisos() { const sub = S.sub; if (!sub) return; await sb.from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe().catch(() => {}); toast("Avisos desactivados en este teléfono"); await cargarAvisos(); if (S.admin) aAjustes(); else pintarClienta(true); }
 // Los avisos son siempre discretos: nunca llevan texto del diario, del ánimo ni de los mensajes
 // Los avisos nunca llevan texto privado: solo frases neutras. «importante» = activación del espacio (llega aunque haya pausado las novedades).
 const avisarPush = (ids, cuerpo = "Tienes algo nuevo en tu espacio.", importante = false) => sb.functions.invoke("avisos", { body: { tipo: "nuevo", ids, cuerpo, importante } }).catch(() => {});
@@ -1527,6 +1544,7 @@ async function vistaAdam() {
   S.vista = S.vista || "dia"; AG.ok = false; // la agenda se relee cada vez que se abre (las citas pueden cambiar solas)
   await cargarAdam();
   const tab = (v, t, extra = "") => `<button class="tab" data-v="${v}" aria-selected="${S.vista === v}">${t}${extra}</button>`, cv = S.cvista || "plantillas";
+  if (S.vista === "ajustes") cargarAvisos().then(() => { if (S.vista === "ajustes" && $("#avAdam")) aAjustes(); });
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
   <nav class="tabs">${tab("dia", "Mi día", `<span class="cuenta hidden" id="cuentaDia"></span>`)}${tab("panel", "Acompañamientos")}${tab("agenda", "Agenda")}${tab("contenidos", "Mis contenidos")}${tab("ajustes", "Ajustes")}</nav>
   ${S.vista === "contenidos" ? `<nav class="subtabs">${SUBC.map(([k, t]) => `<button class="tab sub" data-cv="${k}" aria-selected="${cv === k}">${t}</button>`).join("")}</nav>` : ""}
@@ -1537,6 +1555,8 @@ async function vistaAdam() {
   S.vista === "dia" ? aDia() : S.vista === "agenda" ? aAgenda() : S.vista === "ajustes" ? aAjustes() :
     S.vista === "contenidos" ? (cv === "biblioteca" ? aBiblioteca() : cv === "motivacion" ? aMotivacion() : cv === "varias" ? aVarias() : aPlantillas()) : aPanel();
   actualizarCuenta();
+  const rec = new URLSearchParams(location.search).get("recordar");
+  if (rec) { history.replaceState(null, "", "/"); enviarRecordatorio(rec); }
 }
 const actualizarCuenta = () => { const el = $("#cuentaDia"); if (!el) return; const n = pendientes().length; el.textContent = n; el.classList.toggle("hidden", !n); };
 // Vuelve a pintar la vista en la que está el Dr. Adam (tras activar, eliminar o marcar algo como hecho)
@@ -1592,7 +1612,7 @@ function aDia() {
   const fila = x => `<div class="pend"><span class="pend-ic" aria-hidden="true">${x.ic}</span><div class="grow"><b>${esc(nombreDe(x.id))}</b> ${x.t}${x.cuando ? `<br><span class="small">${esc(haceTxt(x.cuando))}</span>` : ""}</div>
     <div class="pend-acc">${x.nueva ? `<button class="btn sm" data-activar="${x.id}">Activar su espacio</button><button class="link small" data-elim="${x.id}">Eliminar</button>`
       : `${x.cari ? `<button class="btn sm" data-cari="${x.id}">Escribirle</button>` : ""}<button class="btn ${x.cari ? "line" : ""} sm" data-c="${x.id}" data-ir="${x.ir}">${x.abrir || "Abrir"}</button><button class="btn line sm hecho" data-hecho="${esc(x.k)}" title="Quitar de la lista">✓ Hecho</button>`}</div></div>`;
-  am.innerHTML = `<div class="dia-cab"><p class="eyebrow">${esc(may(fDia(d)))}</p><h2>${hr < 12 ? "Buenos días" : hr < 20 ? "Buenas tardes" : "Buenas noches"}, Dr. Adam.</h2><p>${resumen}</p></div>
+  am.innerHTML = `${porRecordar().length ? `<div class="card alert"><p class="eyebrow">${porRecordar().length === 1 ? "Recordatorio por enviar" : porRecordar().length + " recordatorios por enviar"}</p><p class="small">Faltan menos de 3 h 30 min para su sesión. Pulsa el botón: se abre WhatsApp con el mensaje ya escrito y solo tienes que enviarlo.</p>${porRecordar().map(s => `<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b>${esc(nombreDe(s.clienta_id))}</b><br><span class="small">Hoy a las ${esc(fHora(s.fecha))}${AD.clientas.find(c => c.id === s.clienta_id)?.telefono ? "" : " · aún no tienes su WhatsApp"}</span></span><button class="btn" data-recordar="${s.id}">Enviar por WhatsApp</button><button class="link small" data-yarec="${s.id}">Ya se lo envié</button></div>`).join("")}</div>` : ""}<div class="dia-cab"><p class="eyebrow">${esc(may(fDia(d)))}</p><h2>${hr < 12 ? "Buenos días" : hr < 20 ? "Buenas tardes" : "Buenas noches"}, Dr. Adam.</h2><p>${resumen}</p></div>
   <div class="cols dia"><div class="stack">
     <div class="card dark"><p class="eyebrow">Tus citas de hoy</p>${hoyC.map(s => filaCita(s)).join("") || `<p class="small">Hoy no tienes citas.</p>`}
     ${manC.length ? `<p class="eyebrow" style="margin-top:14px">Mañana</p>${manC.map(s => filaCita(s)).join("")}` : ""}
@@ -1633,6 +1653,8 @@ function enlazarComunes(am) {
     if (S.vista === "panel") S.sel = c.id; refrescarVista();
     if (S.ajustes.aviso_whatsapp || c.telefono) ofrecerAviso(c, `Hola, ${primerNombre(c)}. Tu espacio en el Método Volver a Ti ya está activo. Puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
   am.querySelectorAll("[data-elim]").forEach(b => b.onclick = () => eliminarPersona(AD.clientas.find(x => x.id === b.dataset.elim)));
+  am.querySelectorAll("[data-recordar]").forEach(b => b.onclick = () => enviarRecordatorio(b.dataset.recordar));
+  am.querySelectorAll("[data-yarec]").forEach(b => b.onclick = () => { const s = AD.ses.find(x => x.id === b.dataset.yarec); if (s) marcarRecordada(s); });
 }
 
 /* ---- Acompañamientos: lista con buscador y un color para cada estado ---- */
@@ -1990,7 +2012,7 @@ function dSesiones() {
   <input name="l" placeholder="Dónde (Zoom, Meet, presencial...)" aria-label="Dónde"><input name="u" type="url" placeholder="Enlace de Zoom o de la videollamada (https://...)" aria-label="Enlace">
   <div class="row" style="flex-wrap:nowrap;align-items:flex-end"><label class="grow">Repetir<select name="rep"><option value="0">Solo esta vez</option><option value="7">Cada semana</option><option value="14">Cada 2 semanas</option><option value="m">Cada mes</option></select></label><label style="width:120px">Cuántas veces<input name="n" type="number" min="2" max="12" value="4"></label></div>
   <button class="btn">Programar</button></form></div>
-  <div class="card"><p class="eyebrow">Citas</p>${DC.ses.map(s => `<div class="item"><div class="grow stack" style="gap:6px"><div class="row"><b>${esc(may(fechaEn(s.fecha, s.zona || miZona())))} · ${esc(horaEn(s.fecha, s.zona || miZona()))}${s.zona ? ` <span class="small">(${esc(ciudadZona(s.zona))})</span>` : ""}${safeUrl(s.enlace) ? ` <a class="small" href="${safeUrl(s.enlace)}" target="_blank" rel="noopener">enlace</a>` : ""}</b>
+  <div class="card"><p class="eyebrow">Citas</p>${DC.ses.map(s => `<div class="item"><div class="grow stack" style="gap:6px"><div class="row"><b>${esc(may(fechaEn(s.fecha, s.zona || miZona())))} · ${esc(horaEn(s.fecha, s.zona || miZona()))}${s.zona ? ` <span class="small">(${esc(ciudadZona(s.zona))})</span>` : ""}${s.gcal_uid ? ` <span class="pill">De Google Calendar</span>` : ""}${safeUrl(s.enlace) ? ` <a class="small" href="${safeUrl(s.enlace)}" target="_blank" rel="noopener">enlace</a>` : ""}</b>
   <select data-sesest="${s.id}" style="width:auto"><option value="programada" ${s.estado === "programada" ? "selected" : ""}>Programada</option><option value="realizada" ${s.estado === "realizada" ? "selected" : ""}>Realizada</option><option value="cancelada" ${s.estado === "cancelada" ? "selected" : ""}>Cancelada</option></select></div>
   ${s.nota_clienta ? `<p class="small" style="color:var(--ink)"><b>Cómo llega:</b> ${nl(s.nota_clienta)}</p>` : ""}
   <label>Comentario de la sesión (lo verá ella)<textarea data-sescom="${s.id}">${esc(s.comentario)}</textarea></label>
@@ -2457,6 +2479,37 @@ function aVarias() {
     }
     usarPlantilla("biblioteca", bb.id); avisarPush(ids); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
 }
+// Citas desde Google Calendar: el Dr. Adam pega una vez la dirección secreta iCal; la función «avisos» trae sus citas cada 10 minutos
+const haceRato = d => { const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 1 ? "hace un momento" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fCorta(d); };
+async function pintarCalendario() {
+  if (!$("#calAdam")) return;
+  const { data: cal, error } = await sb.from("calendario").select("*").eq("id", 1).maybeSingle();
+  const box = $("#calAdam"); if (!box) return;
+  if (error || !cal) { box.innerHTML = `<p class="eyebrow">Tu Google Calendar</p><p class="small" style="color:#fff">Para traer tus citas de Google Calendar, falta ejecutar la actualización 019.</p>`; return; }
+  const r = cal.resultado || {};
+  box.innerHTML = `<p class="eyebrow">Tu Google Calendar</p>
+  <p>Tus citas de Google Calendar aparecen solas en la app de cada persona. Si mueves o borras una cita allí, también cambia aquí.</p>
+  <p class="small" style="color:#fff">Para saber de quién es cada cita: invítala con su correo, o escribe en el título su nombre completo tal como está en su ficha (por ejemplo «Sesión · Laura Gómez»).</p>
+  ${cal.ical ? `<p class="small" style="color:#fff">✓ Conectado${cal.ultima ? ` · revisado ${esc(haceRato(cal.ultima))}` : ""}${r.ok ? ` · ${r.nuevas ? `${r.nuevas} ${r.nuevas === 1 ? "cita nueva" : "citas nuevas"}` : "sin citas nuevas"}${r.cambios ? `, ${r.cambios} ${r.cambios === 1 ? "cambio" : "cambios"}` : ""}` : ""}</p>` : ""}
+  ${r.ok === false ? `<p class="small" style="color:#fff"><b>No pude leerlo:</b> ${esc(r.error || "")}</p>` : ""}
+  ${r.ok && (r.sin_dueno || []).length ? `<div class="stack" style="gap:4px"><p class="small" style="color:#fff"><b>Estas citas de las próximas semanas no tienen el correo ni el nombre completo de nadie</b> (si alguna es una sesión, añade su nombre completo al título):</p>${r.sin_dueno.map(x => `<p class="small" style="color:#fff">· ${esc(fCorta(x.fecha))} ${esc(fHora(x.fecha))} — ${esc(x.titulo || "(sin título)")}</p>`).join("")}</div>` : ""}
+  <form id="fCal" class="stack"><label style="color:#fff">${cal.ical ? "Dirección secreta en formato iCal (guardada)" : "Pega aquí la «dirección secreta en formato iCal» de tu Google Calendar"}<input name="u" value="${esc(cal.ical || "")}" placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics" autocomplete="off" style="background:rgba(255,255,255,.95)"></label>
+  <div class="row"><button class="btn light sm">${cal.ical ? "Guardar y traer mis citas ahora" : "Conectar y traer mis citas"}</button>${cal.ical ? `<button type="button" class="link small" style="color:#fff" id="calQuitar">Desconectar</button>` : ""}</div></form>
+  <details><summary class="small" style="color:#fff;cursor:pointer">¿Dónde encuentro esa dirección?</summary><ol class="small" style="color:#fff;margin:6px 0 0 18px;padding:0">
+  <li>Abre <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener" style="color:#fff">la configuración de Google Calendar</a> en el ordenador.</li>
+  <li>A la izquierda, en «Configuración de mis calendarios», pulsa tu calendario (tu nombre).</li>
+  <li>Baja hasta «Integrar el calendario» y copia la «Dirección secreta en formato iCal».</li>
+  <li>Pégala aquí arriba y pulsa el botón.</li></ol><p class="small" style="color:#fff">Esa dirección es privada: solo tú la ves en este panel. No la compartas con nadie.</p></details>`;
+  $("#fCal").onsubmit = async e => { e.preventDefault(); const u = e.target.u.value.trim().replace(/^webcal:\/\//i, "https://");
+    if (u && !/^https:\/\/(calendar\.google\.com|[\w.-]*icloud\.com|outlook\.(live|office365)\.com)\//i.test(u)) return toast("Pega la «dirección secreta en formato iCal» de Google Calendar");
+    const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Trayendo tus citas…";
+    const { error: er } = await sb.from("calendario").update({ ical: u }).eq("id", 1); if (er) { b.disabled = false; return toast("No se pudo guardar"); }
+    const { data: res } = await sb.functions.invoke("avisos", { body: { tipo: "calendario" } }).catch(() => ({}));
+    if (res?.ok) { toast(res.nuevas ? `${res.nuevas} ${res.nuevas === 1 ? "cita nueva" : "citas nuevas"} en la app` : "Calendario al día"); await cargarAdam(); }
+    else if (res?.error) toast(res.error); else toast("Guardado. Tus citas llegarán en unos minutos.");
+    pintarCalendario(); };
+  const qt = $("#calQuitar"); if (qt) qt.onclick = async () => { if (!confirm("¿Desconectar tu Google Calendar? Las citas que ya llegaron se quedan en la app.")) return; await q(sb.from("calendario").update({ ical: "", resultado: {} }).eq("id", 1)); toast("Desconectado"); pintarCalendario(); };
+}
 function aMotivacion() {
   const am = $("#am");
   am.innerHTML = `<div class="cols"><div class="stack">
@@ -2473,7 +2526,12 @@ function aAjustes() {
   const am = $("#am"); const a = S.ajustes;
   am.innerHTML = `<div class="cols"><div class="stack">
   <div class="card brown"><p class="eyebrow">Tu enlace de registro</p><p class="small">Para invitar a un nuevo acompañamiento. También lo tienes en «Acompañamientos».</p><p style="word-break:break-all"><b>${esc(URL_REGISTRO)}</b></p></div>
-  </div><div class="stack"><form id="fAj" class="stack"><div class="card stack"><p class="eyebrow">Mensajes · «Escribirle a Adam»</p>
+  </div><div class="stack">
+  <div class="card dark" id="calAdam"><p class="eyebrow">Tu Google Calendar</p><p class="small">Cargando…</p></div>
+  <div class="card brown" id="avAdam"><p class="eyebrow">Avisos en tu teléfono</p><p>3 h 30 min antes de cada sesión te llega un aviso: «Laura: su sesión es hoy a las 18:00». Lo tocas y se abre WhatsApp con el recordatorio ya escrito para ella.</p>
+  ${S.sub ? `<p class="small" style="color:#fff">✓ Activados en este dispositivo.</p><button class="link small" style="color:#fff;align-self:flex-start" data-avoffadam="1">Desactivar en este dispositivo</button>` : pushOK() ? `<p class="small" style="color:#fff">Actívalos desde tu teléfono, con la app instalada en la pantalla de inicio.</p><button class="btn light sm" style="align-self:flex-start" data-avon="1">Activar avisos en este dispositivo</button>` : `<p class="small" style="color:#fff">Este navegador no permite avisos. Ábrelo desde la app instalada en tu teléfono.</p>`}
+  <p class="small" style="color:#fff">Aunque no los actives, el recordatorio aparece arriba en «Mi día» cuando faltan 3 h 30 min.</p></div>
+  <form id="fAj" class="stack"><div class="card stack"><p class="eyebrow">Mensajes · «Escribirle a Adam»</p>
   ${"plazo_respuesta" in a ? `<label>Tu horario de respuesta (opcional). Ella lo verá en Mensajes antes de enviar. Si lo dejas vacío, no se muestra ningún horario ni plazo.<textarea name="pz" style="min-height:60px" placeholder="Ej.: Respondo de lunes a viernes, de 9:00 a 19:00, normalmente en menos de 24 horas.">${esc(a.plazo_respuesta || "")}</textarea></label>` : ""}
   <label>Tu WhatsApp (opcional): número con código de país (p. ej. 521XXXXXXXXXX) o enlace https://wa.me/…<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
   <p class="small">Ella te escribe dentro de la app, en Mensajes. Tu WhatsApp ya no se le muestra.</p></div>
@@ -2483,8 +2541,11 @@ function aAjustes() {
   <p class="small">Si lo marcas, se le pedirá su WhatsApp (opcional) al crear la cuenta y verá que puede recibir tu aviso por ahí. Si no, solo verá los avisos que de verdad funcionan: al volver a entrar con su correo y, si lo activa, el aviso en su teléfono.</p></div>` : `<div class="card"><p class="small">Para elegir cómo avisas al activar un espacio, falta ejecutar la actualización 017.</p></div>`}
   <button class="btn black">Guardar ajustes</button></form></div></div>`;
   $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; const upd = { whatsapp: f.w.value.trim(), ...(f.pz ? { plazo_respuesta: f.pz.value.trim() } : {}), ...(f.pa ? { plazo_activacion: f.pa.value.trim(), aviso_whatsapp: f.aw.checked } : {}) }; await q(sb.from("ajustes").update(upd).eq("id", 1)); Object.assign(S.ajustes, upd); toast("Ajustes guardados"); };
+  pintarCalendario();
+  am.querySelectorAll("[data-avon]").forEach(b => b.onclick = activarAvisos);
+  am.querySelectorAll("[data-avoffadam]").forEach(b => b.onclick = desactivarAvisos);
 }
-setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel" || S.vista === "dia") && !document.hidden) { const n = (AD.msgs || []).length, np = AD.clientas?.filter(x => x.estado === "pendiente").length || 0; await cargarAdam(); const np2 = AD.clientas.filter(x => x.estado === "pendiente").length; if ((AD.msgs || []).length > n || np2 > np) { toast(np2 > np ? "Una persona nueva te espera" : "Tienes un mensaje nuevo"); refrescarVista(); } } }, 60000);
+setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel" || S.vista === "dia") && !document.hidden) { const n = (AD.msgs || []).length, np = AD.clientas?.filter(x => x.estado === "pendiente").length || 0, nr = porRecordar().map(s => s.id).join(); await cargarAdam(); const np2 = AD.clientas.filter(x => x.estado === "pendiente").length, nr2 = porRecordar().map(s => s.id).join(); if ((AD.msgs || []).length > n || np2 > np || nr2 !== nr) { if (nr2 && nr2 !== nr) toast("Tienes un recordatorio de sesión por enviar"); else if ((AD.msgs || []).length > n || np2 > np) toast(np2 > np ? "Una persona nueva te espera" : "Tienes un mensaje nuevo"); refrescarVista(); } } }, 60000);
 
 // Teclado abierto en el móvil: se oculta la barra inferior para que no tape el campo ni el botón de enviar
 (() => {

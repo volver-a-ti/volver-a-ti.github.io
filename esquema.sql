@@ -340,7 +340,7 @@ alter table push_log enable row level security;
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
 select cron.unschedule('volver-avisos') where exists (select 1 from cron.job where jobname = 'volver-avisos');
-select cron.schedule('volver-avisos', '0 * * * *', $c$ select net.http_post(url := 'https://tjhktmepzufgkqvkrswp.supabase.co/functions/v1/avisos', headers := jsonb_build_object('Content-Type', 'application/json', 'x-clave', (select clave from public.push_config where id = 1)), body := '{"tipo":"diario"}'::jsonb) $c$);
+select cron.schedule('volver-avisos', '*/5 * * * *', $c$ select net.http_post(url := 'https://tjhktmepzufgkqvkrswp.supabase.co/functions/v1/avisos', headers := jsonb_build_object('Content-Type', 'application/json', 'x-clave', (select clave from public.push_config where id = 1)), body := '{"tipo":"diario"}'::jsonb) $c$);
 -- FIN (si copiaste bien, esta es la última línea)
 -- Biblioteca para todas (2026-11-28): materiales que el Dr. Adam marca como visibles
 -- aparecen en la «Biblioteca» de cada persona desde que crea su cuenta.
@@ -831,4 +831,19 @@ select distinct on (p->>'titulo') coalesce(nullif(p->>'tipo', ''), 'tarea'), p->
 from biblioteca b, jsonb_array_elements(b.practicas) p
 where coalesce(p->>'titulo', '') <> '' and (p->>'tipo') in ('respiracion','meditacion','manana','tarea')
   and not exists (select 1 from plantillas_practica x where x.titulo = p->>'titulo');
+-- ===== 019 (2026-12-15): recordatorio por WhatsApp 3 h 30 min antes de cada sesión y citas desde Google Calendar =====
+-- (el reloj de arriba ya revisa cada 5 minutos)
+alter table sesiones add column if not exists recordado timestamptz;
+create table if not exists calendario (
+  id int primary key default 1 check (id = 1),
+  ical text not null default '',
+  ultima timestamptz,
+  resultado jsonb not null default '{}'::jsonb);
+insert into calendario (id) values (1) on conflict do nothing;
+alter table calendario enable row level security;
+drop policy if exists adm on calendario;
+create policy adm on calendario for all using (es_admin()) with check (es_admin());
+alter table sesiones add column if not exists gcal_uid text;
+create index if not exists sesiones_gcal_uid on sesiones (gcal_uid) where gcal_uid is not null;
+
 -- FIN (si copiaste bien, esta es la última línea)
