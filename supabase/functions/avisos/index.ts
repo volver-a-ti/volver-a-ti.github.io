@@ -98,7 +98,7 @@ const inList = ids => `(${ids.map(i => `"${String(i).replace(/[^0-9a-f-]/gi, "")
 
 // ---------- calendario: inicio ----------
 // Trae las citas del Google Calendar del Dr. Adam (su «dirección secreta en formato iCal») a la app de cada persona.
-// Una cita es de una persona si la invitó con su correo o si el título lleva su nombre completo (como está en su ficha).
+// Una cita es de una persona si la invitó con su correo o si el título lleva su nombre (como está en su ficha).
 // Si la cita se mueve, cambia o se borra en Google Calendar, también cambia en la app.
 const CAL_DIAS = 90;
 function icalUrl(u) {
@@ -178,13 +178,21 @@ function lugarDe(ev, enlace) {
   if (ev.lugar && !/^https?:\/\//i.test(ev.lugar.trim())) return ev.lugar.trim().slice(0, 120);
   return /meet\.google/i.test(enlace) ? "Google Meet" : /zoom\.us/i.test(enlace) ? "Zoom" : /teams\.microsoft/i.test(enlace) ? "Teams" : "";
 }
-// De quién es: correo invitado, o nombre completo en el título
+// De quién es: correo invitado o, si no, su nombre en el título («Sesión Laura», «Laura Gómez», «Gómez, Laura»).
+// Basta el nombre de pila si nadie más lo tiene; si dos personas se llaman igual, gana la que tenga más palabras
+// de su nombre en el título (p. ej. el apellido). Si sigue habiendo empate, no se adivina: queda «sin persona».
 function personaDe(ev, personas, correoAdam) {
   const cs = ev.correos.filter(c => c && c !== correoAdam);
   for (const c of cs) { const p = personas.find(x => (x.email || "").toLowerCase() === c); if (p) return p; }
-  const tit = ` ${sinAcentos(ev.titulo)} `;
-  const porNombre = personas.filter(x => { const n = sinAcentos(x.nombre); return n.split(" ").length >= 2 && tit.includes(` ${n} `); });
-  return porNombre.length === 1 ? porNombre[0] : null;
+  const tit = ` ${sinAcentos(`${ev.titulo}`)} `;
+  const tiene = w => w.length >= 2 && tit.includes(` ${w} `);
+  let mejor = [], max = 0;
+  for (const x of personas) {
+    const ws = sinAcentos(x.nombre).split(" ").filter(Boolean); if (!ws.length || !tiene(ws[0])) continue; // su nombre de pila tiene que estar
+    const n = ws.filter(tiene).length;
+    if (n > max) { max = n; mejor = [x]; } else if (n === max) mejor.push(x);
+  }
+  return mejor.length === 1 ? mejor[0] : null;
 }
 // Sincroniza. personas = perfiles activas {id,nombre,email}; actuales = sesiones con gcal_uid; devuelve los cambios a hacer
 function planCalendario(txt, personas, actuales, ahora, correoAdam = "") {
