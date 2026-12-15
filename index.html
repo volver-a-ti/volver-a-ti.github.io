@@ -1812,7 +1812,7 @@ function dSesiones() {
   <input name="l" placeholder="Dónde (Zoom, Meet, presencial...)" aria-label="Dónde"><input name="u" type="url" placeholder="Enlace de Zoom o de la videollamada (https://...)" aria-label="Enlace">
   <div class="row" style="flex-wrap:nowrap;align-items:flex-end"><label class="grow">Repetir<select name="rep"><option value="0">Solo esta vez</option><option value="7">Cada semana</option><option value="14">Cada 2 semanas</option><option value="m">Cada mes</option></select></label><label style="width:120px">Cuántas veces<input name="n" type="number" min="2" max="12" value="4"></label></div>
   <button class="btn">Programar</button></form></div>
-  <div class="card"><p class="eyebrow">Citas</p>${DC.ses.map(s => `<div class="item"><div class="grow stack" style="gap:6px"><div class="row"><b>${esc(may(fechaEn(s.fecha, s.zona || miZona())))} · ${esc(horaEn(s.fecha, s.zona || miZona()))}${s.zona ? ` <span class="small">(${esc(ciudadZona(s.zona))})</span>` : ""}${safeUrl(s.enlace) ? ` <a class="small" href="${safeUrl(s.enlace)}" target="_blank" rel="noopener">enlace</a>` : ""}</b>
+  <div class="card"><p class="eyebrow">Citas</p>${DC.ses.map(s => `<div class="item"><div class="grow stack" style="gap:6px"><div class="row"><b>${esc(may(fechaEn(s.fecha, s.zona || miZona())))} · ${esc(horaEn(s.fecha, s.zona || miZona()))}${s.zona ? ` <span class="small">(${esc(ciudadZona(s.zona))})</span>` : ""}${s.gcal_uid ? ` <span class="pill">De Google Calendar</span>` : ""}${safeUrl(s.enlace) ? ` <a class="small" href="${safeUrl(s.enlace)}" target="_blank" rel="noopener">enlace</a>` : ""}</b>
   <select data-sesest="${s.id}" style="width:auto"><option value="programada" ${s.estado === "programada" ? "selected" : ""}>Programada</option><option value="realizada" ${s.estado === "realizada" ? "selected" : ""}>Realizada</option><option value="cancelada" ${s.estado === "cancelada" ? "selected" : ""}>Cancelada</option></select></div>
   ${s.nota_clienta ? `<p class="small" style="color:var(--ink)"><b>Cómo llega:</b> ${nl(s.nota_clienta)}</p>` : ""}
   <label>Comentario de la sesión (lo verá ella)<textarea data-sescom="${s.id}">${esc(s.comentario)}</textarea></label>
@@ -2277,6 +2277,37 @@ function aVarias() {
     }
     usarPlantilla("biblioteca", bb.id); avisarPush(ids); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
 }
+// Citas desde Google Calendar: el Dr. Adam pega una vez la dirección secreta iCal; la función «avisos» trae sus citas cada 10 minutos
+const haceRato = d => { const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 1 ? "hace un momento" : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : fCorta(d); };
+async function pintarCalendario() {
+  if (!$("#calAdam")) return;
+  const { data: cal, error } = await sb.from("calendario").select("*").eq("id", 1).maybeSingle();
+  const box = $("#calAdam"); if (!box) return;
+  if (error || !cal) { box.innerHTML = `<p class="eyebrow">Tu Google Calendar</p><p class="small" style="color:#fff">Para traer tus citas de Google Calendar, falta ejecutar la actualización 019.</p>`; return; }
+  const r = cal.resultado || {};
+  box.innerHTML = `<p class="eyebrow">Tu Google Calendar</p>
+  <p>Tus citas de Google Calendar aparecen solas en la app de cada persona. Si mueves o borras una cita allí, también cambia aquí.</p>
+  <p class="small" style="color:#fff">Para saber de quién es cada cita: invítala con su correo, o escribe en el título su nombre completo tal como está en su ficha (por ejemplo «Sesión · Laura Gómez»).</p>
+  ${cal.ical ? `<p class="small" style="color:#fff">✓ Conectado${cal.ultima ? ` · revisado ${esc(haceRato(cal.ultima))}` : ""}${r.ok ? ` · ${r.nuevas ? `${r.nuevas} ${r.nuevas === 1 ? "cita nueva" : "citas nuevas"}` : "sin citas nuevas"}${r.cambios ? `, ${r.cambios} ${r.cambios === 1 ? "cambio" : "cambios"}` : ""}` : ""}</p>` : ""}
+  ${r.ok === false ? `<p class="small" style="color:#fff"><b>No pude leerlo:</b> ${esc(r.error || "")}</p>` : ""}
+  ${r.ok && (r.sin_dueno || []).length ? `<div class="stack" style="gap:4px"><p class="small" style="color:#fff"><b>Estas citas de las próximas semanas no tienen el correo ni el nombre completo de nadie</b> (si alguna es una sesión, añade su nombre completo al título):</p>${r.sin_dueno.map(x => `<p class="small" style="color:#fff">· ${esc(fCorta(x.fecha))} ${esc(fHora(x.fecha))} — ${esc(x.titulo || "(sin título)")}</p>`).join("")}</div>` : ""}
+  <form id="fCal" class="stack"><label style="color:#fff">${cal.ical ? "Dirección secreta en formato iCal (guardada)" : "Pega aquí la «dirección secreta en formato iCal» de tu Google Calendar"}<input name="u" value="${esc(cal.ical || "")}" placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics" autocomplete="off" style="background:rgba(255,255,255,.95)"></label>
+  <div class="row"><button class="btn light sm">${cal.ical ? "Guardar y traer mis citas ahora" : "Conectar y traer mis citas"}</button>${cal.ical ? `<button type="button" class="link small" style="color:#fff" id="calQuitar">Desconectar</button>` : ""}</div></form>
+  <details><summary class="small" style="color:#fff;cursor:pointer">¿Dónde encuentro esa dirección?</summary><ol class="small" style="color:#fff;margin:6px 0 0 18px;padding:0">
+  <li>Abre <a href="https://calendar.google.com/calendar/u/0/r/settings" target="_blank" rel="noopener" style="color:#fff">la configuración de Google Calendar</a> en el ordenador.</li>
+  <li>A la izquierda, en «Configuración de mis calendarios», pulsa tu calendario (tu nombre).</li>
+  <li>Baja hasta «Integrar el calendario» y copia la «Dirección secreta en formato iCal».</li>
+  <li>Pégala aquí arriba y pulsa el botón.</li></ol><p class="small" style="color:#fff">Esa dirección es privada: solo tú la ves en este panel. No la compartas con nadie.</p></details>`;
+  $("#fCal").onsubmit = async e => { e.preventDefault(); const u = e.target.u.value.trim().replace(/^webcal:\/\//i, "https://");
+    if (u && !/^https:\/\/(calendar\.google\.com|[\w.-]*icloud\.com|outlook\.(live|office365)\.com)\//i.test(u)) return toast("Pega la «dirección secreta en formato iCal» de Google Calendar");
+    const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Trayendo tus citas…";
+    const { error: er } = await sb.from("calendario").update({ ical: u }).eq("id", 1); if (er) { b.disabled = false; return toast("No se pudo guardar"); }
+    const { data: res } = await sb.functions.invoke("avisos", { body: { tipo: "calendario" } }).catch(() => ({}));
+    if (res?.ok) { toast(res.nuevas ? `${res.nuevas} ${res.nuevas === 1 ? "cita nueva" : "citas nuevas"} en la app` : "Calendario al día"); await cargarAdam(); }
+    else if (res?.error) toast(res.error); else toast("Guardado. Tus citas llegarán en unos minutos.");
+    pintarCalendario(); };
+  const qt = $("#calQuitar"); if (qt) qt.onclick = async () => { if (!confirm("¿Desconectar tu Google Calendar? Las citas que ya llegaron se quedan en la app.")) return; await q(sb.from("calendario").update({ ical: "", resultado: {} }).eq("id", 1)); toast("Desconectado"); pintarCalendario(); };
+}
 function aAjustes() {
   const am = $("#am"); const a = S.ajustes;
   am.innerHTML = `<div class="cols"><div class="stack">
@@ -2286,6 +2317,7 @@ function aAjustes() {
   <button class="btn light">Programar</button></form><p class="small">Cada persona ve la más reciente hasta hoy. Puedes dejar varias programadas. Si no programas preguntas, su diario le propone una distinta cada día.</p></div>
   <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}${m.tipo === "pregunta" ? " · pregunta" : ""}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
   </div><div class="stack">
+  <div class="card dark" id="calAdam"><p class="eyebrow">Tu Google Calendar</p><p class="small">Cargando…</p></div>
   <div class="card brown" id="avAdam"><p class="eyebrow">Avisos en tu teléfono</p><p>3 h 30 min antes de cada sesión te llega un aviso: «Laura: su sesión es hoy a las 18:00». Lo tocas y se abre WhatsApp con el recordatorio ya escrito para ella.</p>
   ${S.sub ? `<p class="small" style="color:#fff">✓ Activados en este dispositivo.</p><button class="link small" style="color:#fff;align-self:flex-start" data-avoffadam="1">Desactivar en este dispositivo</button>` : pushOK() ? `<p class="small" style="color:#fff">Actívalos desde tu teléfono, con la app instalada en la pantalla de inicio.</p><button class="btn light sm" style="align-self:flex-start" data-avon="1">Activar avisos en este dispositivo</button>` : `<p class="small" style="color:#fff">Este navegador no permite avisos. Ábrelo desde la app instalada en tu teléfono.</p>`}
   <p class="small" style="color:#fff">Aunque no los actives, el recordatorio aparece arriba en tu panel cuando faltan 3 h 30 min.</p></div>
@@ -2300,6 +2332,7 @@ function aAjustes() {
   <button class="btn black">Guardar ajustes</button></form></div></div>`;
   $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null, ...(f.tp.value === "pregunta" ? { tipo: "pregunta" } : {}) })); toast(f.tp.value === "pregunta" ? "Pregunta programada" : "Motivación programada"); await cargarAdam(); aAjustes(); };
   am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
+  pintarCalendario();
   am.querySelectorAll("[data-avon]").forEach(b => b.onclick = activarAvisos);
   am.querySelectorAll("[data-avoffadam]").forEach(b => b.onclick = desactivarAvisos);
   $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; const upd = { whatsapp: f.w.value.trim(), ...(f.pz ? { plazo_respuesta: f.pz.value.trim() } : {}), ...(f.pa ? { plazo_activacion: f.pa.value.trim(), aviso_whatsapp: f.aw.checked } : {}) }; await q(sb.from("ajustes").update(upd).eq("id", 1)); Object.assign(S.ajustes, upd); toast("Ajustes guardados"); };

@@ -459,6 +459,12 @@ try {
   ok(await adam.locator("[data-recordar]").count() === 0, "y desaparece del panel");
   await adam.click('[data-v="ajustes"]'); await esperar(1500);
   ok(/Avisos en tu teléfono/i.test(await texto(adam)) && /3 h 30 min antes de cada sesión/.test(await texto(adam)), "en Ajustes el Dr. Adam puede activar los avisos en su teléfono");
+  ok(/Tu Google Calendar/i.test(await texto(adam)) && await adam.locator("#fCal [name=u]").count() === 1, "en Ajustes puede conectar su Google Calendar pegando la dirección secreta");
+  await adam.fill("#fCal [name=u]", "https://ejemplo.com/calendario.ics"); await adam.click("#fCal .btn"); await esperar(400);
+  ok(!(await estado()).DB.calendario[0].ical, "no acepta una dirección que no sea de un calendario");
+  await adam.fill("#fCal [name=u]", "https://calendar.google.com/calendar/ical/adam%40ejemplo.com/private-abc123/basic.ics"); await adam.click("#fCal .btn"); await esperar(1200);
+  ok((await estado()).DB.calendario[0].ical.startsWith("https://calendar.google.com/"), "guarda la dirección de su Google Calendar");
+  await foto(adam, "23-google-calendar");
   await adam.click('[data-v="panel"]'); await esperar(400);
 
   // Página pública del programa

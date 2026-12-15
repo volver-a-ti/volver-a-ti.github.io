@@ -341,10 +341,6 @@ create extension if not exists pg_net;
 create extension if not exists pg_cron;
 select cron.unschedule('volver-avisos') where exists (select 1 from cron.job where jobname = 'volver-avisos');
 select cron.schedule('volver-avisos', '*/5 * * * *', $c$ select net.http_post(url := 'https://tjhktmepzufgkqvkrswp.supabase.co/functions/v1/avisos', headers := jsonb_build_object('Content-Type', 'application/json', 'x-clave', (select clave from public.push_config where id = 1)), body := '{"tipo":"diario"}'::jsonb) $c$);
--- ===== 019 (2026-12-15): recordatorio por WhatsApp 3 h 30 min antes de cada sesión =====
--- (el reloj de arriba ya revisa cada 5 minutos)
-alter table sesiones add column if not exists recordado timestamptz;
-
 -- FIN (si copiaste bien, esta es la última línea)
 -- Biblioteca para todas (2026-11-28): materiales que el Dr. Adam marca como visibles
 -- aparecen en la «Biblioteca» de cada persona desde que crea su cuenta.
@@ -432,10 +428,6 @@ No la corrijas. No tiene que ser bonita. Solo honesta.
 Si quieres, guárdala en tu Diario y vuelve a leerla dentro de un mes. Te sorprenderá ver cuánto has caminado.')
 ) as v(tipo, titulo, categoria, publico, orden, texto)
 where not exists (select 1 from materiales where titulo = 'Volver a ti empieza aquí');
--- ===== 019 (2026-12-15): recordatorio por WhatsApp 3 h 30 min antes de cada sesión =====
--- (el reloj de arriba ya revisa cada 5 minutos)
-alter table sesiones add column if not exists recordado timestamptz;
-
 -- FIN (si copiaste bien, esta es la última línea)
 
 -- 009 lecturas con la voz del Dr. Adam
@@ -509,10 +501,6 @@ Dr. Adam Arévalo');
 update materiales m set texto = l.texto from _lect l where m.titulo = l.titulo and m.tipo = 'lectura';
 update recursos r set texto = l.texto from _lect l where r.titulo = l.titulo and r.tipo = 'mensaje';
 drop table _lect;
--- ===== 019 (2026-12-15): recordatorio por WhatsApp 3 h 30 min antes de cada sesión =====
--- (el reloj de arriba ya revisa cada 5 minutos)
-alter table sesiones add column if not exists recordado timestamptz;
-
 -- FIN (si copiaste bien, esta es la última línea)
 
 -- 010 (2026-11-28): seguimiento tras cada sesión («Lo que acordamos»), diario privado por defecto,
@@ -629,10 +617,6 @@ select v.titulo, v.descripcion, v.acuerdo, v.nota, v.practicas::jsonb from (valu
  '[{"tipo":"tarea","titulo":"Lo que nadie vio","duracion":"3 min al día","descripcion":"Al final del día, escribe una cosa que hiciste bien, aunque te parezca pequeña. Léela en voz alta antes de cerrar el diario."}]')
 ) as v(titulo, descripcion, acuerdo, nota, practicas)
 where not exists (select 1 from biblioteca b where b.titulo = v.titulo);
--- ===== 019 (2026-12-15): recordatorio por WhatsApp 3 h 30 min antes de cada sesión =====
--- (el reloj de arriba ya revisa cada 5 minutos)
-alter table sesiones add column if not exists recordado timestamptz;
-
 -- FIN (si copiaste bien, esta es la última línea)
 
 -- 017 (2026-12-01): «Hoy», «Mi proceso», «Mensajes» y citas con zona horaria.
@@ -847,8 +831,19 @@ select distinct on (p->>'titulo') coalesce(nullif(p->>'tipo', ''), 'tarea'), p->
 from biblioteca b, jsonb_array_elements(b.practicas) p
 where coalesce(p->>'titulo', '') <> '' and (p->>'tipo') in ('respiracion','meditacion','manana','tarea')
   and not exists (select 1 from plantillas_practica x where x.titulo = p->>'titulo');
--- ===== 019 (2026-12-15): recordatorio por WhatsApp 3 h 30 min antes de cada sesión =====
+-- ===== 019 (2026-12-15): recordatorio por WhatsApp 3 h 30 min antes de cada sesión y citas desde Google Calendar =====
 -- (el reloj de arriba ya revisa cada 5 minutos)
 alter table sesiones add column if not exists recordado timestamptz;
+create table if not exists calendario (
+  id int primary key default 1 check (id = 1),
+  ical text not null default '',
+  ultima timestamptz,
+  resultado jsonb not null default '{}'::jsonb);
+insert into calendario (id) values (1) on conflict do nothing;
+alter table calendario enable row level security;
+drop policy if exists adm on calendario;
+create policy adm on calendario for all using (es_admin()) with check (es_admin());
+alter table sesiones add column if not exists gcal_uid text;
+create index if not exists sesiones_gcal_uid on sesiones (gcal_uid) where gcal_uid is not null;
 
 -- FIN (si copiaste bien, esta es la última línea)

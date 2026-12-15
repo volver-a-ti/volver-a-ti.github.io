@@ -50,3 +50,14 @@ P -d existente -f migraciones/018_deshacer.sql >/dev/null
 P -d existente -c "select count(*) from temas" >/dev/null
 P -d existente -f migraciones/018_resumen_audio_citas_plantillas.sql >/dev/null
 echo "   ok: se deshace y se vuelve a aplicar sin errores; los datos anteriores siguen ahí"
+
+echo "7) Actualización 019 sobre la base existente (dos veces) + comprobaciones"
+P -d existente -f migraciones/019_recordatorio_whatsapp.sql >/dev/null
+P -d existente -f migraciones/019_recordatorio_whatsapp.sql >/dev/null
+P -d existente -o /dev/null -f pruebas/privacidad_019.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /   /'
+
+echo "8) Deshacer la 019 y volver a aplicarla"
+P -d existente -f migraciones/019_deshacer.sql >/dev/null
+P -d existente -c "select count(*) from sesiones" >/dev/null
+P -d existente -f migraciones/019_recordatorio_whatsapp.sql >/dev/null
+echo "   ok: se deshace y se vuelve a aplicar sin errores; los datos anteriores siguen ahí"
