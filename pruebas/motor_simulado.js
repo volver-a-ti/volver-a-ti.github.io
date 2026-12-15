@@ -106,6 +106,7 @@ function pasa(r, f) {
     case "eq": return String(v) === String(f.v);
     case "neq": return String(v) !== String(f.v);
     case "gte": return v != null && String(v) >= String(f.v);
+    case "lt": return v != null && String(v) < String(f.v);
     case "lte": return v != null && String(v) <= String(f.v);
     case "in": return f.v.map(String).includes(String(v));
     case "is": return f.v === null ? v == null : v === f.v;

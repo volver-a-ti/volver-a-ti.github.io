@@ -49,7 +49,9 @@ async function entrar(p, email, pass) { await p.goto(BASE + "/"); await esperar(
 async function salir(p) { await p.click("#cuenta"); await esperar(300); await p.click("#out"); await esperar(600); }
 const pestaña = (p, t) => p.click(`.bnav [data-t="${t}"]`).then(() => esperar(450));
 const fichaAdam = async id => { await adam.click('[data-v="panel"]'); await esperar(500); await adam.click(`.clienta[data-c="${id}"]`); await esperar(700); };
-const tabAdam = t => adam.click(`[data-at="${t}"]`).then(() => esperar(500));
+// Cinco pestañas por persona: «Prácticas» está dentro de «Su ruta»; «Enviar» y «Recordatorios», dentro de «Citas y envíos»
+const GRUPO = { practicas: "ruta", enviar: "sesiones", recordatorios: "sesiones", notas: "resumen" };
+const tabAdam = async t => { if (GRUPO[t]) { await adam.click(`[data-at="${GRUPO[t]}"]`); await esperar(400); } if (t !== "notas") await adam.locator(`[data-at="${t}"]`).last().click(); await esperar(500); };
 const localInput = (d, tz) => new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(d).replace(" ", "T");
 const horaEn = (d, tz) => new Intl.DateTimeFormat("es", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(d);
 const idDe = async email => (await estado()).USERS.find(u => u.email === email).id;
@@ -77,7 +79,7 @@ try {
 
   await entrar(adam, "adam@prueba.test", "clave-adam-123");
   t = await texto(adam);
-  ok(/Una persona nueva te espera/i.test(t) && /sin WhatsApp/i.test(t), "el panel muestra la solicitud y que no dejó WhatsApp");
+  ok(/espera que actives su espacio/i.test(t) && /sin WhatsApp/i.test(t), "«Mi día» muestra la solicitud y que no dejó WhatsApp");
   await adam.click("[data-activar]"); await esperar(800); await cerrarDialogo(adam); await esperar(300);
   ok((await estado()).DB.perfiles.find(p => p.id === anaId).estado === "activa", "el Dr. Adam activa su espacio personalmente");
   await fichaAdam(anaId);
@@ -244,8 +246,8 @@ try {
   await ana.click("#bMsg"); await esperar(900);
   E = await estado();
   ok(E.DB.mensajes.filter(m => m.clienta_id === anaId && m.de === "ella").length === 2, "al reintentar se envía una sola vez");
-  await adam.click('[data-v="panel"]'); await esperar(600); t = await texto(adam);
-  ok(/Te escribió 2 mensajes/i.test(t) && /fallará la primera vez/.test(t), "el panel del Dr. Adam avisa de los mensajes nuevos");
+  await adam.click('[data-v="dia"]'); await esperar(600); t = await texto(adam);
+  ok(/Te escribió 2 mensajes/i.test(t) && /fallará la primera vez/.test(t), "«Mi día» avisa de los mensajes nuevos");
   await fichaAdam(anaId); await tabAdam("mensajes");
   await adam.fill("#fRespMsg [name=t]", "Claro, Ana. Lo vemos el jueves con calma."); await adam.locator("#fRespMsg .btn").dblclick(); await esperar(900);
   E = await estado(); ok(E.DB.mensajes.filter(m => m.clienta_id === anaId && m.de === "adam").length === 1, "la respuesta del Dr. Adam se guarda una vez");
@@ -347,7 +349,7 @@ try {
 
   // ───────────────────────────────────────────────────────────────
   console.log("10. Plantillas, audio de bienvenida de un tema, cita de mañana, resumen del mes y página del programa");
-  await adam.click('[data-v="plantillas"]'); await esperar(500);
+  await adam.click('[data-v="contenidos"]'); await esperar(500); await adam.click('[data-cv="plantillas"]'); await esperar(500);
   t = await texto(adam);
   ok(/Tus plantillas de práctica/i.test(t) && /Tus plantillas de tema/i.test(t) && /Un «no» pequeño/.test(t), "pestaña «Plantillas»: prácticas y temas (las prácticas de las plantillas de tema ya están)");
   await adam.fill("#fPlPr [name=t]", "Respiración 4-7-8"); await adam.selectOption("#fPlPr [name=tipo]", "respiracion"); await adam.fill("#fPlPr [name=du]", "5 min");
@@ -432,10 +434,46 @@ try {
   await pestaña(ana10, "proceso");
   ok(/Tus meses/i.test(await texto(ana10)), "queda guardado en Mi proceso, en «Tus meses»");
   await ana10.context().close();
-  // Panel: cita de mañana sin avisos activados
-  await adam.click('[data-v="panel"]'); await esperar(600);
+  // Mi día: cita de mañana sin avisos activados
+  await adam.click('[data-v="dia"]'); await esperar(600);
   const mananaMadrid = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(manana) === new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() + 864e5));
   if (mananaMadrid) ok(/No tiene el aviso de citas activado/.test(await texto(adam)) && await adam.locator("[data-recita]").count() >= 1, "el panel avisa de quién no recibirá el aviso de mañana y ofrece recordárselo por WhatsApp");
+
+  // ───────────────────────────────────────────────────────────────
+  console.log("11. Panel organizado: Mi día, Acompañamientos, Agenda, Preparar la sesión, Mis contenidos y Ajustes");
+  await adam.setViewportSize({ width: 1280, height: 900 });
+  await adam.click('[data-v="dia"]'); await esperar(600); t = await texto(adam);
+  const menu = await adam.locator("nav.tabs [data-v]").allInnerTexts();
+  ok(menu.map(x => x.replace(/\d+/g, "").trim()).join("|") === "Mi día|Acompañamientos|Agenda|Mis contenidos|Ajustes", "menú de arriba: " + menu.map(x => x.trim()).join(", "));
+  ok(/Lo que te toca/i.test(t) && /Tus citas de hoy/i.test(t) && /Tu rutina/i.test(t), "«Mi día» reúne pendientes, citas de hoy y la rutina");
+  await foto(adam, "11-mi-dia");
+  const antes = await adam.locator("[data-hecho]").count();
+  ok(antes >= 1, "cada pendiente tiene su botón «Hecho»");
+  if (antes) { await adam.locator("[data-hecho]").first().click(); await esperar(900); ok(await adam.locator("[data-hecho]").count() === antes - 1, "«Hecho» lo quita de la lista"); }
+  await adam.click('[data-v="panel"]'); await esperar(600);
+  ok(await adam.locator(".clienta .sem").count() >= 2, "cada acompañamiento lleva su color (te necesita, aún no entra, al día)");
+  t = await texto(adam); ok(/Próxima cita:|Sin cita programada/.test(t), "la lista muestra la próxima cita de cada una");
+  if (await adam.locator("#buscaC").count()) { await adam.fill("#buscaC", "bea"); await esperar(300); const vis = await adam.locator("#listaC .clienta:visible").allInnerTexts();
+    ok(vis.length >= 1 && vis.every(x => /bea/i.test(x)), "el buscador filtra por nombre"); await adam.fill("#buscaC", ""); }
+  await fichaAdam(anaId);
+  const tabs = await adam.locator("#det nav.tabs [data-at]").allInnerTexts();
+  ok(tabs.join("|") === "Resumen|Tras la sesión|Conversación|Su ruta|Citas y envíos", "cinco pestañas por persona: " + tabs.join(", "));
+  ok(/Tus notas privadas/i.test(await texto(adam)), "las notas privadas están en «Resumen»");
+  await tabAdam("enviar"); ok(/Enviarle algo nuevo/i.test(await texto(adam)), "«Citas y envíos» → Enviar");
+  await adam.click("#prepS"); await esperar(900); t = await adam.locator("#dlg").innerText();
+  ok(/Preparar la sesión/i.test(t) && /Cómo se ha sentido/i.test(t) && /Sus prácticas/i.test(t) && /Tus notas privadas/i.test(t), "«Preparar la sesión» reúne todo en una tarjeta");
+  await foto(adam, "11-preparar-sesion");
+  await adam.fill("#fPrepNota [name=t]", "Preguntarle por la conversación con su madre"); await adam.click("#fPrepNota .btn"); await esperar(900);
+  ok(/conversación con su madre/.test(await adam.locator("#dlg").innerText()), "desde ahí se guarda una nota privada");
+  await cerrarDialogo(adam);
+  await adam.click('[data-v="agenda"]'); await esperar(900); t = await texto(adam);
+  ok(/Tu agenda/i.test(t) && await adam.locator(".ag-dia").count() === 7, "la agenda muestra la semana, de lunes a domingo");
+  await foto(adam, "11-agenda");
+  await adam.click('[data-sem="7"]'); await esperar(800); ok(/Esta semana/.test(await texto(adam)), "se puede pasar a la semana siguiente y volver");
+  await adam.click('[data-v="contenidos"]'); await esperar(500); await adam.click('[data-cv="motivacion"]'); await esperar(500);
+  ok(await adam.locator("#fMot").count() === 1, "la motivación está en «Mis contenidos»");
+  await adam.click('[data-v="ajustes"]'); await esperar(500); ok(await adam.locator("#fAj").count() === 1 && await adam.locator("#fMot").count() === 0, "«Ajustes» queda solo con los ajustes");
+  await adam.setViewportSize({ width: 390, height: 844 }); await adam.click('[data-v="dia"]'); await esperar(600); await foto(adam, "11-mi-dia-movil");
 
   // Página pública del programa
   const prog = await contexto("Programa", movil("America/Bogota", 360));

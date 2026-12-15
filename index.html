@@ -105,6 +105,39 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid r
 .node.abierto::before{background:var(--brown)}
 .empty{color:var(--muted);font-size:.9rem;text-align:center;padding:14px 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Panel del Dr. Adam: Mi día, semáforo, agenda y preparar la sesión */
+.cuenta{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--wine);color:#fff;font-size:.72rem;font-weight:700}
+.subtabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 0;scrollbar-width:none}
+.tab.sub{padding:6px 12px;font-size:.8rem;border-radius:10px}
+.tab.sub[aria-selected=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+.dia-cab{padding:4px 2px 14px}.dia-cab h2{font-family:var(--display);font-size:2rem;line-height:1.1;margin:2px 0 4px}
+.pend{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:12px 0}
+.pend-ic{flex:0 0 30px;height:30px;border-radius:50%;background:var(--wine-light);color:var(--wine);display:grid;place-items:center;font-size:.95rem}
+.pend-acc{display:flex;flex-direction:column;gap:6px;align-items:stretch;flex:0 0 auto}
+@media (max-width:860px){.cols.dia>:last-child{order:-1}}
+@media (max-width:560px){.pend{flex-wrap:wrap}.pend-acc{flex-direction:row;flex-wrap:wrap;width:100%;padding-left:40px}}
+.cita-fila{display:flex;gap:12px;align-items:flex-start;border-top:1px solid rgba(255,255,255,.12);padding:10px 0}
+.cita-fila .hora,.ag-cita .hora{font-family:var(--display);font-size:1.3rem;line-height:1;min-width:52px;color:var(--oro-claro)}
+.ag-cita .hora{color:var(--wine);font-size:1.15rem;min-width:44px}
+.avatar{position:relative}
+.sem{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #fff;vertical-align:middle}
+.avatar .sem{position:absolute;right:-2px;bottom:-2px}
+.sem.s-atencion{background:var(--alert)}.sem.s-sinentrar{background:var(--oro)}.sem.s-ok{background:#5F8A66}.sem.s-pausa{background:#9A9090}
+.est-atencion{color:var(--alert)!important;font-weight:600}
+.leyenda-sem{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.leyenda-sem .sem{border-color:var(--paper);margin-left:6px}
+.chip-fil{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:600;cursor:pointer}
+.chip-fil[aria-pressed=true]{background:var(--black);border-color:var(--black);color:#fff}
+.clienta[hidden]{display:none}
+.agenda{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:12px}
+@media (max-width:1000px){.agenda{grid-template-columns:minmax(0,1fr)}.ag-dia.vacio{padding:8px 12px}.ag-dia.vacio .small{display:inline;margin-left:8px}.ag-dia.vacio .ag-nom{display:inline}}
+.ag-dia{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:90px}
+.ag-dia.hoy{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine)}.ag-dia.pasado{background:var(--soft)}
+.ag-nom{font-size:.8rem;color:var(--muted);margin:0}.ag-nom b{font-family:var(--display);font-size:1.3rem;color:var(--ink)}
+.ag-cita{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+@media (min-width:1001px){.ag-cita>.row:first-child{flex-direction:column;gap:2px!important}}
+.ag-cita.cancelada{opacity:.55}.ag-cita.cancelada b{text-decoration:line-through}
+.prep h2{margin:0}.prep-sec{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.prep-sec p{margin:4px 0}
+.prep-animo{display:flex;gap:6px;flex-wrap:wrap}.prep-animo span{display:flex;flex-direction:column;align-items:center;background:var(--soft);border-radius:10px;padding:4px 7px;font-size:1.1rem}.prep-animo small{font-size:.65rem;color:var(--muted)}
 .cols{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 .clienta{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line);cursor:pointer;background:#fff;text-align:left;width:100%}
@@ -1451,7 +1484,7 @@ async function cargarAdam() {
     q(sb.from("emergencias").select("*").eq("atendida", false).order("creado", { ascending: false })),
     q(sb.from("registros").select("clienta_id,dia").gte("dia", desde)),
     q(sb.from("animo").select("clienta_id,dia,nivel").gte("dia", desde)),
-    q(sb.from("sesiones").select("*").eq("estado", "programada").gte("fecha", new Date(Date.now() - 12 * 36e5).toISOString()).order("fecha")),
+    q(sb.from("sesiones").select("*").eq("estado", "programada").gte("fecha", new Date(Math.min(Date.now() - 12 * 36e5, new Date(hoy() + "T00:00").getTime())).toISOString()).order("fecha")),
     q(sb.from("motivacion").select("*").order("dia", { ascending: false }).limit(10)),
     sb.from("biblioteca").select("*").order("titulo").then(r => r.data || []),
     sb.from("notas").select("clienta_id,creado").eq("compartida", true).gte("creado", new Date(Date.now() - 3 * 864e5).toISOString()).then(r => r.data || []),
@@ -1486,68 +1519,233 @@ async function guardarPlantillaPractica(p, c) {
 }
 // Mes del que toca escribir el resumen: el anterior durante los primeros días, y si no el actual
 const mesResumen = () => +hoy().slice(8, 10) <= 10 ? mesAnterior(primeroDeMes()) : primeroDeMes();
+// Menú del panel: lo que te toca hoy, tus acompañamientos, tu semana, tus contenidos y tus ajustes
+const VISTA_VIEJA = { plantillas: ["contenidos", "plantillas"], biblioteca: ["contenidos", "biblioteca"], varias: ["contenidos", "varias"], motivacion: ["contenidos", "motivacion"] };
+const SUBC = [["plantillas", "Plantillas"], ["biblioteca", "Biblioteca"], ["motivacion", "Motivación"], ["varias", "Enviar a varias"]];
 async function vistaAdam() {
+  if (VISTA_VIEJA[S.vista]) [S.vista, S.cvista] = VISTA_VIEJA[S.vista];
+  S.vista = S.vista || "dia";
   await cargarAdam();
+  const tab = (v, t, extra = "") => `<button class="tab" data-v="${v}" aria-selected="${S.vista === v}">${t}${extra}</button>`, cv = S.cvista || "plantillas";
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs"><button class="tab" data-v="panel" aria-selected="${!S.vista || S.vista === "panel"}">Acompañamientos${AD.msgs.length || AD.rps.length || AD.clientas.some(x => x.estado === "pendiente") ? `<span class="dot"></span>` : ""}</button><button class="tab" data-v="plantillas" aria-selected="${S.vista === "plantillas"}">Plantillas</button><button class="tab" data-v="biblioteca" aria-selected="${S.vista === "biblioteca"}">Biblioteca</button><button class="tab" data-v="varias" aria-selected="${S.vista === "varias"}">Enviar a varias</button><button class="tab" data-v="ajustes" aria-selected="${S.vista === "ajustes"}">Motivación y ajustes</button></nav>
+  <nav class="tabs">${tab("dia", "Mi día", `<span class="cuenta hidden" id="cuentaDia"></span>`)}${tab("panel", "Acompañamientos")}${tab("agenda", "Agenda")}${tab("contenidos", "Mis contenidos")}${tab("ajustes", "Ajustes")}</nav>
+  ${S.vista === "contenidos" ? `<nav class="subtabs">${SUBC.map(([k, t]) => `<button class="tab sub" data-cv="${k}" aria-selected="${cv === k}">${t}</button>`).join("")}</nav>` : ""}
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
-  S.vista === "ajustes" ? aAjustes() : S.vista === "plantillas" ? aPlantillas() : S.vista === "biblioteca" ? aBiblioteca() : S.vista === "varias" ? aVarias() : aPanel();
+  root.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => { S.cvista = b.dataset.cv; vistaAdam(); });
+  S.vista === "dia" ? aDia() : S.vista === "agenda" ? aAgenda() : S.vista === "ajustes" ? aAjustes() :
+    S.vista === "contenidos" ? (cv === "biblioteca" ? aBiblioteca() : cv === "motivacion" ? aMotivacion() : cv === "varias" ? aVarias() : aPlantillas()) : aPanel();
+  actualizarCuenta();
 }
-function tarjetaHoy() {
-  const act = AD.clientas.filter(c => c.estado === "activa"); const L = [];
-  const RP = { hecha: "hizo", adaptar: "pidió adaptar", hablar: "quiere hablar de" };
-  AD.rps.forEach(r => L.push([r.clienta_id, `${RP[r.tipo]} «${esc(AD.prN.find(p => p.id === r.practica_id)?.titulo || "su práctica")}»${r.texto ? `: <i>${esc(r.texto.length > 120 ? r.texto.slice(0, 120) + "…" : r.texto)}</i>` : ""}`, "practicas"]));
-  AD.resp.forEach(r => L.push([r.clienta_id, `te respondió sobre «${esc(r.titulo)}»: <i>${esc(r.respuesta.length > 120 ? r.respuesta.slice(0, 120) + "…" : r.respuesta)}</i>`, "enviar"]));
-  const notasPor = {}; AD.notasN.forEach(n => notasPor[n.clienta_id] = (notasPor[n.clienta_id] || 0) + 1);
-  Object.entries(notasPor).forEach(([id, n]) => L.push([id, n === 1 ? "compartió una nota contigo" : `compartió ${n} notas contigo`, "resumen"]));
-  AD.an.filter(a => a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -1)).forEach(a => L.push([a.clienta_id, `${a.dia === hoy() ? "hoy" : "ayer"} marcó que se siente ${MOODS[a.nivel - 1]}`, "resumen", true]));
-  act.filter(c => c.bienvenida && !AD.temasN.some(t => t.clienta_id === c.id)).forEach(c => L.push([c.id, "contestó su bienvenida y espera su ruta", "ruta"]));
-  act.forEach(c => { const d = c.ultima_visita ? Math.floor((Date.now() - new Date(c.ultima_visita)) / 864e5) : null; if (d !== null && d >= 7) L.push([c.id, `lleva ${d} días sin entrar`, "resumen", true]); });
+const actualizarCuenta = () => { const el = $("#cuentaDia"); if (!el) return; const n = pendientes().length; el.textContent = n; el.classList.toggle("hidden", !n); };
+// Vuelve a pintar la vista en la que está el Dr. Adam (tras activar, eliminar o marcar algo como hecho)
+const refrescarVista = () => { (S.vista === "dia" ? aDia : S.vista === "agenda" ? aAgenda : aPanel)(); actualizarCuenta(); };
+// Ir a la ficha de una persona, en la pestaña indicada, desde cualquier vista
+const irAFicha = (id, tab = "resumen", ses = null) => { S.vista = "panel"; S.sel = id; DC._ok = false; S.atab = tab; S.segSes = ses; vistaAdam().then(() => { if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); }); };
+const diasSin = c => c.ultima_visita ? Math.floor((Date.now() - new Date(c.ultima_visita)) / 864e5) : null;
+const haceTxt = d => { const m = Math.round((Date.now() - new Date(d)) / 6e4); if (m < 2) return "hace un momento"; if (m < 60) return `hace ${m} min`; if (m < 60 * 20) return `hace ${Math.round(m / 60)} h`;
+  const dd = Math.round((new Date(hoy() + "T12:00") - new Date(diaLocal(d) + "T12:00")) / 864e5); return dd <= 1 ? (dd === 1 ? "ayer" : "hoy") : `hace ${dd} días`; };
+const proximaCita = id => (AD.ses || []).find(s => s.clienta_id === id && new Date(s.fecha) > Date.now() - 2 * 36e5);
+const citaTxt = s => `${may(fFecha(s.fecha))} · ${fHora(s.fecha)}`;
+
+/* ---- Mi día: una sola lista de lo que te toca, cada cosa con «Hecho» ---- */
+// Lo que no se marca en la base de datos (una nota, un día difícil…) se recuerda como «hecho» en este dispositivo
+const hechos = () => { try { return JSON.parse(lsGet("vat_hechos") || "{}"); } catch (_) { return {}; } };
+function marcarHecho(k) { const h = hechos(), lim = sumarDias(hoy(), -120); Object.keys(h).forEach(x => { if (h[x] < lim) delete h[x]; }); h[k] = hoy(); lsSet("vat_hechos", JSON.stringify(h)); }
+function pendientes() {
+  if (!AD.clientas) return [];
+  const h = hechos(), act = AD.clientas.filter(c => c.estado === "activa"), L = [];
+  const corto = (s, n = 140) => esc(s.length > n ? s.slice(0, n) + "…" : s);
+  const RP = { hecha: "hizo", adaptar: "pide adaptar", hablar: "quiere hablar de" };
+  [...new Set(AD.msgs.map(e => e.clienta_id))].forEach(id => { const ms = AD.msgs.filter(e => e.clienta_id === id), e = ms[0];
+    L.push({ id, k: "msg:" + id, o: 0, ic: "✉", t: `${ms.length === 1 ? "te escribió" : `te escribió ${ms.length} mensajes`}${e.texto ? `: <i>«${corto(e.texto)}»</i>` : e.audio ? ": te envió un audio" : ""}`, cuando: e.creado, ir: AD.sin017 ? "resumen" : "mensajes", abrir: AD.sin017 ? "Abrir su espacio" : "Responder", bd: "msg" }); });
+  AD.clientas.filter(c => c.estado === "pendiente").forEach(c => L.push({ id: c.id, k: "nueva:" + c.id, o: 1, ic: "✦", nueva: true, cuando: c.creado,
+    t: `creó su cuenta y espera que actives su espacio<br><span class="small">${esc(c.email || "")}${c.telefono ? " · WhatsApp " + esc(c.telefono) : " · sin WhatsApp"}</span>` }));
+  AD.rps.forEach(r => L.push({ id: r.clienta_id, k: "rp:" + r.id, o: 2, ic: "◎", cuando: r.creado, ir: "practicas", bd: "rp", rid: r.id,
+    t: `${RP[r.tipo] || "respondió a"} «${esc(AD.prN.find(p => p.id === r.practica_id)?.titulo || "su práctica")}»${r.texto ? `: <i>${corto(r.texto)}</i>` : ""}` }));
+  AD.resp.forEach(r => L.push({ id: r.clienta_id, k: `resp:${r.clienta_id}:${r.respuesta_fecha}`, o: 3, ic: "◎", cuando: r.respuesta_fecha, ir: "enviar",
+    t: `te respondió sobre «${esc(r.titulo)}»: <i>${corto(r.respuesta)}</i>` }));
+  const notas = {}; AD.notasN.forEach(n => { const x = notas[n.clienta_id] || (notas[n.clienta_id] = { n: 0, u: "" }); x.n++; if (n.creado > x.u) x.u = n.creado; });
+  Object.entries(notas).forEach(([id, x]) => L.push({ id, k: `nota:${id}:${x.u}`, o: 3, ic: "✎", cuando: x.u, ir: "resumen", t: x.n === 1 ? "compartió una nota contigo" : `compartió ${x.n} notas contigo` }));
+  AD.an.filter(a => a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -1)).forEach(a => L.push({ id: a.clienta_id, k: `animo:${a.clienta_id}:${a.dia}`, o: 2, ic: "♡", cuando: a.dia + "T12:00", ir: "resumen", cari: true,
+    t: `${a.dia === hoy() ? "hoy" : "ayer"} marcó que se siente ${MOODS[a.nivel - 1]} ${MOOD_TXT[a.nivel - 1].toLowerCase()}` }));
+  act.filter(c => c.bienvenida && !AD.temasN.some(t => t.clienta_id === c.id)).forEach(c => L.push({ id: c.id, k: "ruta:" + c.id, o: 2, ic: "➝", ir: "ruta", t: "contestó su bienvenida y espera su ruta" }));
+  act.forEach(c => { const d = diasSin(c); if (d !== null && d >= 7) L.push({ id: c.id, k: `inact:${c.id}:${c.ultima_visita}`, o: 4, ic: "◌", ir: "resumen", cari: true, t: `lleva ${d} días sin entrar` }); });
   // Al cerrar el mes (del 26 al 7): a quién le falta su resumen
   const dd = +hoy().slice(8, 10), mr = mesResumen();
   if (AD.resumOk && (dd >= 26 || dd <= 7)) act.filter(c => c.creado && diaLocal(c.creado) < sumarDias(mr, 27) && !AD.resum.some(r => r.clienta_id === c.id && r.mes === mr && r.publicado))
-    .forEach(c => L.push([c.id, `puedes escribirle unas palabras sobre su ${nombreMes(mr)}`, "resumen"]));
-  return `<div class="card dark"><p class="eyebrow">Hoy</p>${L.length ? L.map(([id, t, tab, carino]) => `<div class="row" style="border-top:1px solid rgba(255,255,255,.12);padding-top:8px;flex-wrap:nowrap;align-items:flex-start"><span class="grow"><b>${esc(nombreDe(id))}</b> <span class="small">${t}</span></span><span class="stack" style="gap:4px">${carino ? `<button class="btn light sm" data-cari="${id}">Escribirle</button>` : ""}<button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" data-c="${id}" data-ir="${tab}">Abrir</button></span></div>`).join("")
-    : `<p class="small">Todo tranquilo por ahora. Aquí verás quién respondió a su práctica, quién compartió algo contigo y a quién le vendría bien saber de ti.</p>`}</div>`;
+    .forEach(c => L.push({ id: c.id, k: `res:${c.id}:${mr}`, o: 5, ic: "❧", ir: "resumen", t: `puedes escribirle unas palabras sobre su ${nombreMes(mr)}` }));
+  return L.filter(x => x.bd || x.nueva || !h[x.k]).sort((a, b) => a.o - b.o || String(b.cuando || "").localeCompare(String(a.cuando || "")));
 }
-function aPanel() {
-  const am = $("#am");
-  const act = AD.clientas.filter(c => c.estado === "activa"), pen = AD.clientas.filter(c => c.estado === "pendiente"), pau = AD.clientas.filter(c => c.estado === "pausada");
-  const fila = c => { const n = AD.regs.filter(r => r.clienta_id === c.id).length; const dias = c.ultima_visita ? Math.floor((Date.now() - new Date(c.ultima_visita)) / 864e5) : null; const em = AD.msgs.some(e => e.clienta_id === c.id);
-    return `<button class="clienta" data-c="${c.id}" aria-current="${S.sel === c.id}"><span class="avatar">${inicial(c.nombre)}</span><span class="grow"><b>${esc(c.nombre || c.email)}</b>${em ? ` <span class="pill wine">Mensaje nuevo</span>` : ""}<br><span class="small">${n} prácticas en 14 días · ${dias === null ? "sin entrar aún" : dias === 0 ? "entró hoy" : `hace ${dias} días`}</span></span></button>`; };
-  am.innerHTML = `
-  ${[...new Set(AD.msgs.map(e => e.clienta_id))].map(id => { const ms = AD.msgs.filter(e => e.clienta_id === id), e = ms[0];
-    return `<div class="card alert"><div class="row"><p class="eyebrow">${ms.length === 1 ? "Te escribió" : `Te escribió ${ms.length} mensajes`}</p><span class="small">${esc(fCorta(e.creado))} · ${esc(fHora(e.creado))}</span></div><h3>${esc(nombreDe(id))}</h3>${e.texto ? `<p>${nl(e.texto.length > 240 ? e.texto.slice(0, 240) + "…" : e.texto)}</p>` : e.audio ? `<p class="small">♪ Te envió un audio.</p>` : `<p class="small">Quiere hablar contigo.</p>`}<div class="row"><button class="btn sm" data-c="${id}" data-ir="${AD.sin017 ? "resumen" : "mensajes"}">${AD.sin017 ? "Abrir su espacio" : "Abrir la conversación"}</button><button class="btn sm line" data-atender="${id}">Marcar como leído</button></div></div>`; }).join("")}
-  ${pen.length ? `<div class="card alert"><p class="eyebrow">${pen.length === 1 ? "Una persona nueva te espera" : pen.length + " personas nuevas te esperan"}</p><p class="small">Ya crearon su cuenta y ven «Tu espacio está pendiente de activación». Pulsa «Activar su espacio» para que puedan entrar.</p>${pen.map(c => `<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}${c.telefono ? " · WhatsApp " + esc(c.telefono) : " · sin WhatsApp"}</span></span><button class="btn" data-activar="${c.id}">Activar su espacio</button><button class="link small" data-elim="${c.id}">Eliminar</button></div>`).join("")}</div>` : ""}
-  <div class="cols"><div class="stack">
-    ${tarjetaHoy()}
-    ${AD.ses.length ? `<div class="card dark"><p class="eyebrow">Sesiones de hoy y próximas</p>${AD.ses.slice(0, 6).map(s => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start;border-top:1px solid rgba(255,255,255,.12);padding-top:8px"><p class="grow"><span>${esc(may(fFecha(s.fecha)))}</span> · ${esc(fHora(s.fecha))}<br><span class="small">${esc(nombreDe(s.clienta_id))}</span>${diaLocal(s.fecha) === sumarDias(hoy(), 1) ? `<br><span class="small">${AD.subs.some(x => x.clienta_id === s.clienta_id && x.citas !== false) ? "Mañana le llegará un aviso discreto a su teléfono." : "No tiene el aviso de citas activado en su teléfono."}</span>${!AD.subs.some(x => x.clienta_id === s.clienta_id && x.citas !== false) ? `<br><button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5);margin-top:6px" data-recita="${s.id}">Recordárselo por WhatsApp</button>` : ""}` : ""}</p>${new Date(s.fecha) < Date.now() + 15 * 6e4 ? `<button class="btn light sm" data-c="${s.clienta_id}" data-ir="seguimiento" data-ses="${s.id}">Tras la sesión</button>` : ""}</div>`).join("")}</div>` : ""}
-    <div class="card"><p class="eyebrow">Tus acompañamientos</p>${act.length ? act.map(fila).join("") : `<p class="small">Cuando una persona cree su cuenta, aparecerá en «Nuevas solicitudes» para que abras su espacio.</p>`}
-    ${pau.length ? `<p class="small mt">En pausa</p>${pau.map(fila).join("")}` : ""}</div>
-    <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale este enlace después de la contratación: se abre directo en «Crear mi espacio». Ella crea su cuenta con su correo y su contraseña (WhatsApp opcional) y tú activas su espacio desde aquí.</p><p style="word-break:break-all"><b>${esc(URL_REGISTRO)}</b></p><button class="btn light sm" id="copiar">Copiar enlace de registro</button></div>
-  </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige un acompañamiento para ver y cuidar su espacio.</p></div>`}</div></div>`;
-  am.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; DC._ok = false; S.atab = b.dataset.ir || "resumen"; S.segSes = b.dataset.ses || null; aPanel(); if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); });
+function filaCita(s, oscuro = true) {
+  const yaEmpezo = new Date(s.fecha) < Date.now() + 15 * 6e4, man = diaLocal(s.fecha) === sumarDias(hoy(), 1), conAviso = AD.subs.some(x => x.clienta_id === s.clienta_id && x.citas !== false);
+  const bl = oscuro ? ` style="color:#fff;border-color:rgba(255,255,255,.5)"` : "";
+  return `<div class="cita-fila"><div class="hora">${esc(fHora(s.fecha))}</div><div class="grow"><b>${esc(nombreDe(s.clienta_id))}</b>${s.lugar ? `<br><span class="small">${esc(s.lugar)}</span>` : ""}${safeUrl(s.enlace) ? ` <a class="small" href="${safeUrl(s.enlace)}" target="_blank" rel="noopener"${oscuro ? ` style="color:var(--oro-claro)"` : ""}>enlace</a>` : ""}
+  ${man && oscuro ? `<br><span class="small">${conAviso ? "Mañana le llegará un aviso discreto a su teléfono." : "No tiene el aviso de citas activado en su teléfono."}</span>` : ""}
+  <div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px"><button class="btn ${oscuro ? "light" : ""} sm" data-prep="${s.clienta_id}" data-ses="${s.id}">Preparar la sesión</button>${yaEmpezo && s.estado !== "cancelada" ? `<button class="btn line sm"${bl} data-c="${s.clienta_id}" data-ir="seguimiento" data-ses="${s.id}">Tras la sesión</button>` : ""}${man && oscuro && !conAviso ? `<button class="btn line sm"${bl} data-recita="${s.id}">Recordárselo por WhatsApp</button>` : ""}</div></div></div>`;
+}
+function aDia() {
+  const am = $("#am"), L = pendientes(), d = hoy(), hr = new Date().getHours();
+  const hoyC = AD.ses.filter(s => diaLocal(s.fecha) === d), manC = AD.ses.filter(s => diaLocal(s.fecha) === sumarDias(d, 1));
+  const resumen = [L.length ? (L.length === 1 ? "Tienes una cosa pendiente" : `Tienes ${L.length} cosas pendientes`) : "No tienes nada pendiente", hoyC.length ? (hoyC.length === 1 ? "una cita hoy" : `${hoyC.length} citas hoy`) : "ninguna cita hoy"].join(" y ") + ".";
+  const fila = x => `<div class="pend"><span class="pend-ic" aria-hidden="true">${x.ic}</span><div class="grow"><b>${esc(nombreDe(x.id))}</b> ${x.t}${x.cuando ? `<br><span class="small">${esc(haceTxt(x.cuando))}</span>` : ""}</div>
+    <div class="pend-acc">${x.nueva ? `<button class="btn sm" data-activar="${x.id}">Activar su espacio</button><button class="link small" data-elim="${x.id}">Eliminar</button>`
+      : `${x.cari ? `<button class="btn sm" data-cari="${x.id}">Escribirle</button>` : ""}<button class="btn ${x.cari ? "line" : ""} sm" data-c="${x.id}" data-ir="${x.ir}">${x.abrir || "Abrir"}</button><button class="btn line sm hecho" data-hecho="${esc(x.k)}" title="Quitar de la lista">✓ Hecho</button>`}</div></div>`;
+  am.innerHTML = `<div class="dia-cab"><p class="eyebrow">${esc(may(fDia(d)))}</p><h2>${hr < 12 ? "Buenos días" : hr < 20 ? "Buenas tardes" : "Buenas noches"}, Dr. Adam.</h2><p>${resumen}</p></div>
+  <div class="cols dia"><div class="stack">
+    <div class="card dark"><p class="eyebrow">Tus citas de hoy</p>${hoyC.map(s => filaCita(s)).join("") || `<p class="small">Hoy no tienes citas.</p>`}
+    ${manC.length ? `<p class="eyebrow" style="margin-top:14px">Mañana</p>${manC.map(s => filaCita(s)).join("")}` : ""}
+    <button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5);margin-top:12px" data-v2="agenda">Ver la agenda de la semana</button></div>
+    <div class="card brown"><p class="eyebrow">Tu rutina</p><p class="small" style="color:#fff"><b>Por la mañana:</b> vacía esta lista. Responde, abre o marca «Hecho».</p><p class="small" style="color:#fff"><b>Antes de cada cita:</b> «Preparar la sesión».</p><p class="small" style="color:#fff"><b>Después de cada cita:</b> solo «Tras la sesión».</p><p class="small" style="color:#fff"><b>Un día a la semana:</b> «Mis contenidos».</p><p class="small" style="color:#fff"><b>Del 26 al 7:</b> el resumen del mes de cada una.</p></div>
+  </div><div class="stack">
+    <div class="card"><div class="row"><p class="eyebrow">Lo que te toca</p>${L.length ? `<span class="pill wine">${L.length}</span>` : ""}</div>
+    ${L.map(fila).join("") || `<p class="voz" style="font-size:1.15rem">Todo al día.</p><p class="small">Aquí aparecerá quién te escribe, quién responde a su práctica, quién comparte algo contigo, quién pasa un día difícil y a quién le vendría bien saber de ti.</p>`}
+    ${L.some(x => !x.nueva) ? `<p class="small mt">«Hecho» lo quita de la lista. En los mensajes y las respuestas a prácticas, además, queda como leído.</p>` : ""}</div>
+  </div></div>`;
+  am.querySelectorAll("[data-v2]").forEach(b => b.onclick = () => { S.vista = b.dataset.v2; vistaAdam(); });
+  am.querySelectorAll("[data-hecho]").forEach(b => b.onclick = async () => { const x = L.find(y => y.k === b.dataset.hecho); if (!x) return; b.disabled = true;
+    if (x.bd === "msg") await atenderMensajes(x.id);
+    else if (x.bd === "rp") await q(sb.from("respuestas_practica").update({ atendida: true }).eq("id", x.rid));
+    else marcarHecho(x.k);
+    if (x.bd) await cargarAdam(); toast("Hecho"); refrescarVista(); });
+  enlazarComunes(am);
+}
+async function atenderMensajes(id) {
+  if (AD.sin017) await q(sb.from("emergencias").update({ atendida: true }).eq("clienta_id", id).eq("atendida", false));
+  else { await q(sb.from("mensajes").update({ leido: true }).eq("clienta_id", id).eq("de", "ella").eq("leido", false)); await sb.from("emergencias").update({ atendida: true }).eq("clienta_id", id).eq("atendida", false); }
+}
+async function activarEspacio(id) {
+  const c = AD.clientas.find(x => x.id === id);
+  await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", id));
+  const mb = S.ajustes.bienvenida_material && (AD.mat || []).find(m => m.id === S.ajustes.bienvenida_material); let env = false;
+  if (mb) { try { await enviarMaterial(mb, [id]); env = true; } catch (_) {} }
+  avisarPush([id], "Tu espacio ya está listo.", true); toast(env ? "Espacio activado y bienvenida enviada" : "Espacio activado"); await cargarAdam();
+  return { c, env };
+}
+// Botones que se repiten en Mi día, Acompañamientos y Agenda
+function enlazarComunes(am) {
+  am.querySelectorAll("[data-c]:not(.clienta)").forEach(b => b.onclick = () => irAFicha(b.dataset.c, b.dataset.ir || "resumen", b.dataset.ses || null));
+  am.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => prepararSesion(AD.clientas.find(x => x.id === b.dataset.prep), b.dataset.ses || null));
   am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => { const c = AD.clientas.find(x => x.id === b.dataset.cari); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Pensaba en tu proceso y quería saber cómo estás. Tu espacio sigue disponible para ti:\n${APP_URL}`); });
-  am.querySelectorAll("[data-recita]").forEach(b => b.onclick = () => { const s = AD.ses.find(x => x.id === b.dataset.recita), c = AD.clientas.find(x => x.id === s?.clienta_id); if (c) ofrecerAviso(c, avisoSesion(c, s)); });
-  am.querySelectorAll("[data-atender]").forEach(b => b.onclick = async () => { const id = b.dataset.atender;
-    if (AD.sin017) await q(sb.from("emergencias").update({ atendida: true }).eq("clienta_id", id).eq("atendida", false));
-    else { await q(sb.from("mensajes").update({ leido: true }).eq("clienta_id", id).eq("de", "ella").eq("leido", false)); await sb.from("emergencias").update({ atendida: true }).eq("clienta_id", id).eq("atendida", false); }
-    await cargarAdam(); aPanel(); });
-  am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { const id = b.dataset.activar, c = AD.clientas.find(x => x.id === id); b.disabled = true;
-    await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", id));
-    const mb = S.ajustes.bienvenida_material && (AD.mat || []).find(m => m.id === S.ajustes.bienvenida_material); let env = false;
-    if (mb) { try { await enviarMaterial(mb, [id]); env = true; } catch (_) {} }
-    avisarPush([id], "Tu espacio ya está listo.", true); toast(env ? "Espacio activado y bienvenida enviada" : "Espacio activado"); S.sel = id; await cargarAdam(); aPanel();
+  am.querySelectorAll("[data-recita]").forEach(b => b.onclick = () => { const s = (AD.ses || []).concat(AG.ses || []).find(x => x.id === b.dataset.recita), c = AD.clientas.find(x => x.id === s?.clienta_id); if (c) ofrecerAviso(c, avisoSesion(c, s)); });
+  am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { b.disabled = true; const { c } = await activarEspacio(b.dataset.activar);
+    if (S.vista === "panel") S.sel = c.id; refrescarVista();
     if (S.ajustes.aviso_whatsapp || c.telefono) ofrecerAviso(c, `Hola, ${primerNombre(c)}. Tu espacio en el Método Volver a Ti ya está activo. Puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); });
   am.querySelectorAll("[data-elim]").forEach(b => b.onclick = () => eliminarPersona(AD.clientas.find(x => x.id === b.dataset.elim)));
+}
+
+/* ---- Acompañamientos: lista con buscador y un color para cada estado ---- */
+function estadoC(c) {
+  if (c.estado === "pausada") return { k: "pausa", m: "En pausa", o: 3 };
+  const M = [], nm = AD.msgs.filter(e => e.clienta_id === c.id).length;
+  if (nm) M.push(nm === 1 ? "te escribió" : `te escribió ${nm} mensajes`);
+  if (AD.rps.some(r => r.clienta_id === c.id)) M.push("respondió a su práctica");
+  if (AD.an.some(a => a.clienta_id === c.id && a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -1))) M.push("marcó un día difícil");
+  const d = diasSin(c); if (d !== null && d >= 7) M.push(`${d} días sin entrar`);
+  if (c.bienvenida && !AD.temasN.some(t => t.clienta_id === c.id)) M.push("espera su ruta");
+  if (M.length) return { k: "atencion", m: may(M.join(" · ")), o: 0 };
+  if (!c.ultima_visita) return { k: "sinentrar", m: "Aún no ha entrado", o: 1 };
+  return { k: "ok", m: d === 0 ? "Al día · entró hoy" : `Al día · entró hace ${d} ${d === 1 ? "día" : "días"}`, o: 2 };
+}
+const normal = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function aPanel() {
+  const am = $("#am");
+  const pen = AD.clientas.filter(c => c.estado === "pendiente");
+  const todas = AD.clientas.filter(c => c.estado !== "pendiente").map(c => ({ c, e: estadoC(c), p: proximaCita(c.id) }))
+    .sort((a, b) => a.e.o - b.e.o || String(a.p?.fecha || "9").localeCompare(String(b.p?.fecha || "9")) || String(a.c.nombre || "").localeCompare(String(b.c.nombre || ""), "es"));
+  const FIL = [["todas", "Todas"], ["atencion", "Te necesitan"], ["sinentrar", "Aún no entran"], ["pausa", "En pausa"]], fil = S.fil || "todas";
+  const cuenta = k => todas.filter(x => k === "todas" ? x.e.k !== "pausa" : x.e.k === k).length;
+  const vis = todas.filter(x => fil === "todas" ? x.e.k !== "pausa" : x.e.k === fil);
+  const fila = ({ c, e, p }) => { const n = AD.regs.filter(r => r.clienta_id === c.id).length, em = AD.msgs.some(m => m.clienta_id === c.id);
+    return `<button class="clienta" data-c="${c.id}" data-n="${esc(normal(c.nombre + " " + c.email))}" aria-current="${S.sel === c.id}"><span class="avatar">${inicial(c.nombre)}<span class="sem s-${e.k}" title="${esc(e.m)}"></span></span><span class="grow"><b>${esc(c.nombre || c.email)}</b>${em ? ` <span class="pill wine">Mensaje nuevo</span>` : ""}
+    <br><span class="small est-${e.k}">${esc(e.m)}</span><br><span class="small">${p ? "Próxima cita: " + esc(citaTxt(p)) : "Sin cita programada"} · ${n} ${n === 1 ? "práctica" : "prácticas"} en 14 días</span></span></button>`; };
+  am.innerHTML = `
+  ${pen.length ? `<div class="card alert"><p class="eyebrow">${pen.length === 1 ? "Una persona nueva te espera" : pen.length + " personas nuevas te esperan"}</p><p class="small">Ya crearon su cuenta y ven «Tu espacio está pendiente de activación». Pulsa «Activar su espacio» para que puedan entrar.</p>${pen.map(c => `<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b>${esc(c.nombre || "Sin nombre")}</b><br><span class="small">${esc(c.email)}${c.telefono ? " · WhatsApp " + esc(c.telefono) : " · sin WhatsApp"}</span></span><button class="btn" data-activar="${c.id}">Activar su espacio</button><button class="link small" data-elim="${c.id}">Eliminar</button></div>`).join("")}</div>` : ""}
+  <div class="cols"><div class="stack">
+    <div class="card"><p class="eyebrow">Tus acompañamientos</p>
+    ${todas.length > 3 ? `<input type="search" id="buscaC" placeholder="Buscar por nombre o correo" aria-label="Buscar" value="${esc(S.busca || "")}">` : ""}
+    <div class="chips">${FIL.filter(([k]) => k === "todas" || cuenta(k)).map(([k, t]) => `<button class="chip-fil" data-fil="${k}" aria-pressed="${fil === k}">${t} · ${cuenta(k)}</button>`).join("")}</div>
+    <div id="listaC" class="stack" style="gap:8px">${vis.map(fila).join("") || `<p class="small">${todas.length ? "Nadie en este grupo ahora." : "Cuando una persona cree su cuenta, aparecerá arriba para que actives su espacio."}</p>`}</div>
+    <p class="small" id="sinRes" hidden>Nadie coincide con esa búsqueda.</p>
+    ${todas.length ? `<p class="small leyenda-sem"><span class="sem s-atencion"></span> te necesita <span class="sem s-sinentrar"></span> aún no entra <span class="sem s-ok"></span> al día</p>` : ""}</div>
+    <div class="card brown"><p class="eyebrow">Invitar a un nuevo acompañamiento</p><p class="small">Envíale este enlace después de la contratación: se abre directo en «Crear mi espacio». Ella crea su cuenta con su correo y su contraseña (WhatsApp opcional) y tú activas su espacio desde aquí.</p><p style="word-break:break-all"><b>${esc(URL_REGISTRO)}</b></p><button class="btn light sm" id="copiar">Copiar enlace de registro</button></div>
+  </div><div id="det" class="stack">${S.sel ? "" : `<div class="card"><p class="small">Elige un acompañamiento para ver y cuidar su espacio.</p></div>`}</div></div>`;
+  const filtrar = () => { const v = normal($("#buscaC")?.value.trim()); S.busca = $("#buscaC")?.value || ""; let n = 0; am.querySelectorAll("#listaC .clienta").forEach(b => { const ok = !v || b.dataset.n.includes(v); b.hidden = !ok; n += ok; }); $("#sinRes").hidden = !!n || !v; };
+  if ($("#buscaC")) { $("#buscaC").oninput = filtrar; filtrar(); }
+  am.querySelectorAll("[data-fil]").forEach(b => b.onclick = () => { S.fil = b.dataset.fil; aPanel(); });
+  am.querySelectorAll(".clienta[data-c]").forEach(b => b.onclick = () => { S.sel = b.dataset.c; DC._ok = false; S.atab = "resumen"; S.segSes = null; aPanel(); if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); });
+  enlazarComunes(am);
   $("#copiar").onclick = () => { const u = URL_REGISTRO; navigator.clipboard?.writeText(u).then(() => toast("Enlace de registro copiado"), () => prompt("Copia este enlace", u)); };
   if (S.sel) aDetalle();
 }
-const ATABS = [["resumen", "Resumen"], ["seguimiento", "Tras la sesión"], ["mensajes", "Mensajes"], ["practicas", "Prácticas"], ["sesiones", "Citas"], ["enviar", "Enviar"], ["ruta", "Ruta"], ["recordatorios", "Recordatorios"], ["notas", "Notas"]];
+
+/* ---- Agenda: todas tus citas de la semana ---- */
+let AG = {};
+const lunesDe = d => { const w = new Date(d + "T12:00").getDay(); return sumarDias(d, -((w + 6) % 7)); };
+async function aAgenda() {
+  const am = $("#am"), l0 = S.semana || lunesDe(hoy()), dias = [...Array(7)].map((_, i) => sumarDias(l0, i));
+  if (AG.l0 !== l0 || !AG.ok) { am.innerHTML = `<div class="card"><p class="small">Cargando tu semana…</p></div>`;
+    const ini = new Date(l0 + "T00:00").toISOString(), fin = new Date(sumarDias(l0, 7) + "T00:00").toISOString();
+    AG = { l0, ok: true, ses: await q(sb.from("sesiones").select("*").gte("fecha", ini).lt("fecha", fin).order("fecha")) }; }
+  const ses = AG.ses.filter(s => AD.clientas.some(c => c.id === s.clienta_id)), vivas = ses.filter(s => s.estado !== "cancelada");
+  const EST = { programada: "", realizada: "Realizada", cancelada: "Cancelada" };
+  const item = s => `<div class="ag-cita ${s.estado}"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:8px"><b class="hora">${esc(fHora(s.fecha))}</b><span class="grow"><b>${esc(nombreDe(s.clienta_id))}</b>${EST[s.estado] ? ` <span class="pill">${EST[s.estado]}</span>` : ""}${s.lugar ? `<br><span class="small">${esc(s.lugar)}</span>` : ""}${safeUrl(s.enlace) ? ` <a class="small" href="${safeUrl(s.enlace)}" target="_blank" rel="noopener">enlace</a>` : ""}</span></div>
+    ${s.estado === "cancelada" ? "" : `<div class="row" style="justify-content:flex-start;gap:6px">${s.estado === "programada" ? `<button class="btn sm" data-prep="${s.clienta_id}" data-ses="${s.id}">Preparar</button>` : ""}${new Date(s.fecha) < Date.now() + 15 * 6e4 ? `<button class="btn line sm" data-c="${s.clienta_id}" data-ir="seguimiento" data-ses="${s.id}">Tras la sesión</button>` : ""}<button class="link small" data-c="${s.clienta_id}" data-ir="sesiones">Su ficha</button></div>`}</div>`;
+  const mismaSemana = l0 === lunesDe(hoy());
+  am.innerHTML = `<div class="card dark"><div class="row"><div><p class="eyebrow">Tu agenda</p><h2 style="font-family:var(--display)">${esc(may(new Date(l0 + "T12:00").toLocaleDateString("es", { day: "numeric", month: "long" })))} – ${esc(new Date(sumarDias(l0, 6) + "T12:00").toLocaleDateString("es", { day: "numeric", month: "long" }))}</h2>
+  <p class="small">${vivas.length ? (vivas.length === 1 ? "Una cita" : `${vivas.length} citas`) + (mismaSemana ? " esta semana" : " en esta semana") : "Sin citas esta semana"}. Todas las horas, en tu hora local.</p></div>
+  <div class="row" style="gap:6px"><button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" data-sem="-7" aria-label="Semana anterior">‹ Anterior</button>${mismaSemana ? "" : `<button class="btn light sm" data-sem="0">Esta semana</button>`}<button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" data-sem="7" aria-label="Semana siguiente">Siguiente ›</button><button class="btn light sm" id="agNueva">Programar una cita</button></div></div></div>
+  <div class="agenda">${dias.map(d => { const del = ses.filter(s => diaLocal(s.fecha) === d); const dt = new Date(d + "T12:00");
+    return `<div class="ag-dia ${d === hoy() ? "hoy" : ""} ${d < hoy() ? "pasado" : ""} ${del.length ? "" : "vacio"}"><p class="ag-nom"><span>${esc(may(dt.toLocaleDateString("es", { weekday: "long" })))}</span> <b>${dt.getDate()}</b>${d === hoy() ? ` <span class="pill wine">Hoy</span>` : ""}</p>${del.map(item).join("") || `<p class="small">Libre</p>`}</div>`; }).join("")}</div>`;
+  am.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { const n = +b.dataset.sem; S.semana = n ? sumarDias(l0, n) : lunesDe(hoy()); aAgenda(); });
+  $("#agNueva").onclick = () => { const act = AD.clientas.filter(c => c.estado === "activa");
+    abrir(`<div class="card"><p class="eyebrow">Programar una cita</p><h3>¿Con quién?</h3><p class="small">Te llevo a sus citas, donde eliges día, hora y si se repite.</p><select id="agQuien"><option value="">Elige…</option>${act.map(c => `<option value="${c.id}">${esc(c.nombre || c.email)}</option>`).join("")}</select><button class="btn" id="agIr">Continuar</button><button class="link" onclick="cerrar()">Cancelar</button></div>`);
+    $("#agIr").onclick = () => { const id = $("#agQuien").value; if (!id) return toast("Elige a una persona"); cerrar(); AG.ok = false; irAFicha(id, "sesiones"); }; };
+  enlazarComunes(am);
+}
+
+/* ---- Preparar la sesión: todo lo de ella desde la última cita, en una tarjeta ---- */
+async function prepararSesion(c, sesId) {
+  if (!c) return;
+  abrir(`<div class="card"><p class="small">Reuniendo lo de ${esc(primerNombre(c) || "ella")}…</p></div>`);
+  const D = DC.id === c.id && DC._ok ? DC : await datosDe(c.id), ahora = Date.now();
+  const prox = (sesId && D.ses.find(s => s.id === sesId)) || [...D.ses].filter(s => s.estado === "programada" && new Date(s.fecha) > ahora - 3 * 36e5).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  const ult = D.ses.find(s => s.estado !== "cancelada" && new Date(s.fecha) < (prox ? new Date(prox.fecha) - 36e5 : ahora));
+  const desde = ult ? ult.fecha : new Date(ahora - 30 * 864e5).toISOString(), dDesde = diaLocal(desde);
+  const seg = D.seg[0], an = D.an.filter(a => a.dia >= dDesde), regs = D.regs.filter(r => r.dia >= dDesde || r.creado >= desde);
+  const porPr = {}; regs.forEach(r => { const t = D.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica"; const x = porPr[t] || (porPr[t] = { n: 0, s: [] }); x.n++; if (r.sentir && x.s.length < 3) x.s.push(r.sentir); });
+  const msgs = D.msgs.filter(m => m.de === "ella" && m.creado >= desde), notas = D.notas.filter(n => n.creado >= desde), rps = D.rps.filter(r => r.creado >= desde);
+  const abiertos = D.temas.filter(t => t.estado === "abriendo" || t.estado === "abierto");
+  const corto = (s, n = 180) => nl(s.length > n ? s.slice(0, n) + "…" : s), d = diasSin(c);
+  const sec = (t, h) => `<div class="prep-sec"><p class="eyebrow">${t}</p>${h}</div>`;
+  abrir(`<div class="card prep"><p class="eyebrow">Preparar la sesión</p><h2 style="font-family:var(--display)">${esc(c.nombre || "Sin nombre")}</h2>
+  <p class="small">${prox ? `Cita: <b>${esc(may(fechaEn(prox.fecha, miZona())))} · ${esc(fHora(prox.fecha))}</b>${prox.lugar ? " · " + esc(prox.lugar) : ""}${safeUrl(prox.enlace) ? ` · <a href="${safeUrl(prox.enlace)}" target="_blank" rel="noopener">enlace</a>` : ""}` : "Sin cita programada"}<br>${ult ? `Lo de abajo es desde vuestra última sesión, el ${esc(fCorta(ult.fecha))}.` : "Lo de abajo es de los últimos 30 días."} ${d === null ? "Aún no ha entrado en su espacio." : d === 0 ? "Entró hoy." : `Entró por última vez hace ${d} ${d === 1 ? "día" : "días"}.`}</p>
+  ${prox?.nota_clienta ? sec("Cómo llega, en sus palabras", `<p class="voz">«${corto(prox.nota_clienta, 400)}»</p>`) : ""}
+  ${seg ? sec(`Lo que acordasteis · ${esc(fCorta(seg.publicado))}`, `${seg.tema ? `<p><b>Trabajamos:</b> ${corto(seg.tema)}</p>` : ""}${seg.acuerdo ? `<p><b>Se llevó:</b> ${corto(seg.acuerdo)}</p>` : ""}${seg.nota ? `<p class="small">${corto(seg.nota)}</p>` : ""}`)
+    : ult && (ult.comentario || ult.tarea) ? sec(`La última sesión · ${esc(fCorta(ult.fecha))}`, `${ult.comentario ? `<p>${corto(ult.comentario)}</p>` : ""}${ult.tarea ? `<p><b>Para llevar:</b> ${corto(ult.tarea)}</p>` : ""}`) : ""}
+  ${sec("Cómo se ha sentido", an.length ? `<div class="prep-animo">${[...an].reverse().map(a => `<span title="${esc(fCorta(a.dia + "T12:00"))}${a.nivel ? " · " + MOOD_TXT[a.nivel - 1] : ""}"><b>${a.nivel ? MOODS[a.nivel - 1] : "·"}</b><small>${esc(new Date(a.dia + "T12:00").getDate())}</small></span>`).join("")}</div>${an.some(a => a.palabra) ? `<p class="small">Sus palabras: ${an.filter(a => a.palabra).slice(0, 8).map(a => `«${esc(a.palabra)}»`).join(" · ")}</p>` : ""}${an.some(a => a.nivel && a.nivel <= 2) ? `<p class="small est-atencion">${an.filter(a => a.nivel && a.nivel <= 2).length} ${an.filter(a => a.nivel && a.nivel <= 2).length === 1 ? "día difícil" : "días difíciles"} en este tiempo.</p>` : ""}` : `<p class="small">No ha marcado cómo se siente en este tiempo.</p>`)}
+  ${sec("Sus prácticas", Object.keys(porPr).length ? Object.entries(porPr).map(([t, x]) => `<p><b>${esc(t)}</b> · ${x.n} ${x.n === 1 ? "vez" : "veces"}${x.s.length ? ` <span class="small">· ${x.s.map(esc).join(", ")}</span>` : ""}</p>`).join("") : `<p class="small">No ha registrado prácticas en este tiempo.</p>`)}
+  ${rps.length ? sec("Lo que respondió a sus prácticas", rps.slice(0, 4).map(r => `<p><b>${RESP_ADAM[r.tipo]}</b> · «${esc(D.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica")}»${r.texto ? `<br><span class="small">${corto(r.texto)}</span>` : ""}</p>`).join("")) : ""}
+  ${msgs.length || notas.length ? sec("Lo que te ha escrito o compartido", [...msgs.map(m => ({ t: m.creado, h: m.texto ? corto(m.texto) : "♪ Un audio" })), ...notas.map(n => ({ t: n.creado, h: (n.texto ? corto(n.texto) : "") + (n.audio ? " ♪" : "") }))].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 5).map(x => `<p><span class="small">${esc(fCorta(x.t))}</span> ${x.h}</p>`).join("")) : ""}
+  ${sec("Su ruta ahora", abiertos.length ? abiertos.slice(-3).map(t => `<p>${esc(t.titulo)} <span class="small">· ${t.estado === "abriendo" ? "abriéndose" : "abierto"}</span></p>`).join("") : `<p class="small">No tiene temas abiertos ahora.</p>`)}
+  ${c.bienvenida?.trae ? sec("Qué la trajo", `<p class="small">${corto(c.bienvenida.trae, 260)}</p>`) : ""}
+  ${sec("Tus notas privadas", `${D.priv.slice(0, 3).map(n => `<p><span class="small">${esc(fCorta(n.creado))}</span> ${corto(n.texto, 240)}</p>`).join("") || `<p class="small">Aún no tienes notas sobre ella.</p>`}
+    <form id="fPrepNota" class="stack" style="gap:6px"><textarea name="t" style="min-height:60px" placeholder="Una idea para esta sesión (solo la ves tú)"></textarea><button class="btn sm black" style="align-self:flex-start">Guardar nota</button></form>`)}
+  <div class="row" style="justify-content:flex-start"><button class="btn" id="prepFicha">Abrir su ficha</button>${prox && new Date(prox.fecha) < ahora + 15 * 6e4 ? `<button class="btn line" id="prepTras">Tras la sesión</button>` : ""}<button class="link" onclick="cerrar()">Cerrar</button></div></div>`);
+  $("#fPrepNota").onsubmit = async e => { e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return; e.target.querySelector("button").disabled = true;
+    const { error } = await sb.from("notas_privadas").insert({ clienta_id: c.id, texto: t });
+    if (error) { e.target.querySelector("button").disabled = false; return toast("No se pudo guardar la nota"); }
+    D.priv.unshift({ texto: t, creado: new Date().toISOString() }); if (DC.id === c.id) DC._ok = false; toast("Nota guardada"); prepararSesion(c, sesId); };
+  $("#prepFicha").onclick = () => { cerrar(); irAFicha(c.id, "resumen"); };
+  if ($("#prepTras")) $("#prepTras").onclick = () => { cerrar(); irAFicha(c.id, "seguimiento", prox.id); };
+}
+// Cinco pestañas por persona; «Su ruta» y «Citas y envíos» tienen apartados dentro
+const GRUPOS = [["resumen", "Resumen", []], ["seguimiento", "Tras la sesión", []], ["mensajes", "Conversación", []], ["ruta", "Su ruta", [["ruta", "Temas"], ["practicas", "Prácticas"]]], ["sesiones", "Citas y envíos", [["sesiones", "Citas"], ["enviar", "Enviar"], ["recordatorios", "Recordatorios"]]]];
+const grupoDe = k => GRUPOS.find(g => g[0] === k || g[2].some(x => x[0] === k)) || GRUPOS[0];
 let DC = {};
-async function cargarDetalle(id) {
+async function cargarDetalle(id) { DC = await datosDe(id); }
+async function datosDe(id) {
   const [temas, ses, rec, recs, pr, regs, an, notas, priv, com] = await Promise.all([
     q(sb.from("temas").select("*").eq("clienta_id", id).order("creado")),
     q(sb.from("sesiones").select("*").eq("clienta_id", id).order("fecha", { ascending: false })),
@@ -1567,14 +1765,16 @@ async function cargarDetalle(id) {
     sb.from("recomendaciones").select("*").eq("clienta_id", id).order("creado", { ascending: false }).then(r => r.error ? null : r.data || [], () => null),
     sb.from("resumenes").select("*").eq("clienta_id", id).order("mes", { ascending: false }).then(r => r.error ? null : r.data || [], () => null)
   ]);
-  DC = { id, temas: ordenTemas(temas), ses, rec, recs, pr, regs, an, notas, priv, com, seg: seg || [], segOk: !!seg, msgs: msgs || [], msgOk: !!msgs, rps, recom: recom || [], recomOk: !!recom, resum: resum || [], resumOk: !!resum };
+  return { id, temas: ordenTemas(temas), ses, rec, recs, pr, regs, an, notas, priv, com, seg: seg || [], segOk: !!seg, msgs: msgs || [], msgOk: !!msgs, rps, recom: recom || [], recomOk: !!recom, resum: resum || [], resumOk: !!resum };
 }
 async function aDetalle() {
   const det = $("#det"); const c = AD.clientas.find(x => x.id === S.sel); if (!c) return;
+  if (!S.atab || S.atab === "notas") S.atab = "resumen"; const g = grupoDe(S.atab);
   if (DC.id !== c.id || !DC._ok) { det.innerHTML = `<div class="card"><p class="small">Cargando…</p></div>`; await cargarDetalle(c.id); DC._ok = true; }
   det.innerHTML = `<div class="card dark"><div class="row"><div class="row" style="gap:12px"><span class="avatar">${inicial(c.nombre)}</span><div><h2>${esc(c.nombre || "Sin nombre")}</h2><p class="small">${esc(c.email || "")}${c.telefono ? " · WhatsApp " + esc(c.telefono) : ""} · <button class="link small" id="edTel" style="color:#fff">${c.telefono ? "cambiar" : "añadir WhatsApp"}</button> · <button class="link small" id="nuevaPass" style="color:#fff">contraseña nueva</button></p></div></div>
-  ${c.estado === "pendiente" ? `<button class="btn light sm" id="activarFicha">Activar su espacio</button>` : `<button class="btn sm" id="irSeg">Tras la sesión</button>`}<button class="btn light sm" id="verComo">Ver como ella</button><button class="btn line sm" id="eliminarP" style="color:#fff;border-color:rgba(255,255,255,.5)">Eliminar</button><select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
-  <nav class="tabs" style="position:static;padding:0;border:0">${ATABS.map(([k, t]) => `<button class="tab" data-at="${k}" aria-selected="${S.atab === k}">${t}</button>`).join("")}</nav>
+  ${c.estado === "pendiente" ? `<button class="btn light sm" id="activarFicha">Activar su espacio</button>` : `<button class="btn light sm" id="prepS">Preparar la sesión</button><button class="btn sm" id="irSeg">Tras la sesión</button>`}<button class="btn line sm" id="verComo" style="color:#fff;border-color:rgba(255,255,255,.5)">Ver como ella</button><button class="btn line sm" id="eliminarP" style="color:#fff;border-color:rgba(255,255,255,.5)">Eliminar</button><select id="estado" style="width:auto;background:#1A1210;color:#fff;border-color:#444"><option value="activa">Activa</option><option value="pausada">En pausa</option><option value="pendiente">Pendiente</option></select></div></div>
+  <nav class="tabs" style="position:static;padding:0;border:0">${GRUPOS.map(([k, t]) => `<button class="tab" data-at="${k}" aria-selected="${g[0] === k}">${t}${k === "mensajes" && AD.msgs.some(m => m.clienta_id === c.id) ? `<span class="dot"></span>` : ""}</button>`).join("")}</nav>
+  ${g[2].length ? `<nav class="subtabs" style="padding:0">${g[2].map(([k, t]) => `<button class="tab sub" data-at="${k}" aria-selected="${S.atab === k}">${t}</button>`).join("")}</nav>` : ""}
   <div id="dt" class="stack"></div>`;
   $("#estado").value = c.estado;
   $("#edTel").onclick = async () => { const t = (prompt("Su WhatsApp, con código de país (solo números)", c.telefono || "") || "").replace(/[^\d]/g, ""); await q(sb.from("perfiles").update({ telefono: t }).eq("id", c.id)); c.telefono = t; toast("Guardado"); aDetalle(); };
@@ -1587,14 +1787,15 @@ async function aDetalle() {
   };
   $("#eliminarP").onclick = () => eliminarPersona(c);
   if ($("#irSeg")) $("#irSeg").onclick = () => { S.atab = "seguimiento"; aDetalle(); };
+  if ($("#prepS")) $("#prepS").onclick = () => prepararSesion(c);
   if ($("#activarFicha")) $("#activarFicha").onclick = async () => { $("#activarFicha").disabled = true; await q(sb.from("perfiles").update({ estado: "activa" }).eq("id", c.id)); avisarPush([c.id], "Tu espacio ya está listo.", true); toast("Espacio activado. Ya puede entrar."); await cargarAdam(); aPanel();
     if (S.ajustes.aviso_whatsapp || c.telefono) ofrecerAviso(c, `Hola, ${primerNombre(c)}. Tu espacio en el Método Volver a Ti ya está activo. Puedes entrar con tu correo y tu contraseña:\n${APP_URL}`); };
   $("#verComo").onclick = () => { S.como = c; S.tab = "inicio"; vistaClienta(); };
   $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
   det.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { S.atab = b.dataset.at; aDetalle(); });
   const dt = $("#dt");
-  dt.innerHTML = ({ resumen: dResumen, seguimiento: dSeguimiento, mensajes: dMensajes, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dNotas }[S.atab] || dResumen)(c);
-  enlazarDetalle(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c); if ((S.atab || "resumen") === "resumen") enlazarResumenAdm(dt, c);
+  dt.innerHTML = ({ resumen: dResumen, seguimiento: dSeguimiento, mensajes: dMensajes, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dResumen }[S.atab] || dResumen)(c);
+  enlazarDetalle(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c); if (S.atab === "resumen") enlazarResumenAdm(dt, c);
 }
 function eliminarPersona(c) {
   const nom = primerNombre(c) || (c.email || "").split("@")[0];
@@ -1608,7 +1809,7 @@ function eliminarPersona(c) {
     try { for (const dir of [c.id + "/voz", c.id]) { const { data } = await sb.storage.from("recursos").list(dir, { limit: 1000 }); const n = (data || []).filter(f => f.id || f.metadata).map(f => `${dir}/${f.name}`); if (n.length) await sb.storage.from("recursos").remove(n); } } catch (e) { console.error(e); }
     const { error } = await sb.rpc("admin_eliminar_persona", { uid: c.id });
     if (error) { console.error(error); b.disabled = false; b.textContent = "Eliminar definitivamente"; return toast(/function|schema cache/i.test(error.message || "") ? "Falta ejecutar la actualización 010 de la base de datos" : /administraci/i.test(error.message || "") ? "No se puede eliminar una cuenta de administración" : "No se pudo eliminar. Inténtalo de nuevo."); }
-    cerrar(); lsSet(claveBorr(c.id), null); S.sel = null; DC = {}; toast(`${c.nombre || "La persona"} se eliminó`); await cargarAdam(); aPanel(); };
+    cerrar(); lsSet(claveBorr(c.id), null); S.sel = null; DC = {}; toast(`${c.nombre || "La persona"} se eliminó`); await cargarAdam(); refrescarVista(); };
 }
 const genPass = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => a[x % a.length]).join(""); };
 const recargar = async () => { DC._ok = false; await aDetalle(); };
@@ -1619,7 +1820,7 @@ function tarjetaBienvenida(c) {
 function dResumen(c) {
   const dias = [...Array(14)].map((_, i) => sumarDias(hoy(), i - 13));
   const cnt = dias.map(d => DC.regs.filter(r => r.dia === d).length); const mx = Math.max(1, ...cnt);
-  return `${tarjetaResumenAdm(c)}${tarjetaRespuestas(c)}<div class="card"><p class="eyebrow">Nota personal de bienvenida</p><p class="small">La verá en Hoy y en Mi proceso como «Una nota personal del Dr. Adam, para ti», separada de la bienvenida general del Método.</p>
+  return `${tarjetaRespuestas(c)}${dNotas()}${tarjetaResumenAdm(c)}<div class="card"><p class="eyebrow">Nota personal de bienvenida</p><p class="small">La verá en Hoy y en Mi proceso como «Una nota personal del Dr. Adam, para ti», separada de la bienvenida general del Método.</p>
   <form id="fNotaBien" class="stack"><textarea name="t" placeholder="Ej.: ${esc(primerNombre(c) || "María")}, me alegra que hayas dado este paso. Aquí iremos a tu ritmo.">${esc(c.nota_bienvenida || "")}</textarea><button class="btn sm black" style="align-self:flex-start">Guardar nota personal</button></form></div>
   ${tarjetaBienvenida(c)}<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
   <div class="card"><p class="eyebrow">Ánimo reciente</p>${DC.an.slice(0, 7).map(a => `<p class="small">${esc(fCorta(a.dia + "T12:00"))} · ${a.nivel ? MOODS[a.nivel - 1] + " " + MOOD_TXT[a.nivel - 1] : "sin carita"}${a.palabra ? ` · «${esc(a.palabra)}»` : ""}</p>`).join("") || `<p class="small">Sin registros</p>`}</div></div>
@@ -1734,9 +1935,9 @@ function dMensajes(c) {
   if (!DC.msgOk) return `<div class="card alert"><p class="eyebrow">Falta un paso</p><p>Para usar Mensajes hay que ejecutar una vez la actualización 017 de la base de datos.</p></div>`;
   const L = [...DC.msgs.map(m => ({ t: m.creado, h: burbujaAdm(m) })), ...DC.notas.filter(n => n.audio).map(n => ({ t: n.creado, h: `<div class="burbuja adam"><div class="de"><span>${esc(nombreDe(n.clienta_id))}</span><span>${esc(fCorta(n.creado))}</span><span class="tipo t-audio">♪ Audio desde su Diario</span></div><div><button class="btn sm" data-vozadm="${n.id}">▶ Escuchar su audio</button></div><div id="vz-${n.id}"></div></div>` }))].sort((a, b) => String(b.t).localeCompare(String(a.t)));
   const plazo = (S.ajustes.plazo_respuesta || "").trim();
-  return `<div class="card"><p class="eyebrow">Responder a ${esc(primerNombre(c) || "ella")}</p><p class="small">Le llegará a su sección Mensajes, en la misma conversación. Si tiene avisos activados, recibirá un aviso discreto («Tienes algo nuevo en tu espacio»), sin el texto.${plazo ? ` Ella ve tu horario de respuesta: «${esc(plazo)}».` : " Puedes indicar tu horario de respuesta en «Motivación y ajustes»."}</p>
+  return `<div class="card"><p class="eyebrow">Responder a ${esc(primerNombre(c) || "ella")}</p><p class="small">Le llegará a su sección Mensajes, en la misma conversación. Si tiene avisos activados, recibirá un aviso discreto («Tienes algo nuevo en tu espacio»), sin el texto.${plazo ? ` Ella ve tu horario de respuesta: «${esc(plazo)}».` : " Puedes indicar tu horario de respuesta en «Ajustes»."}</p>
   <form id="fRespMsg" class="stack"><textarea name="t" required placeholder="Tu respuesta"></textarea><button class="btn">Enviar respuesta</button></form></div>
-  <div class="card"><p class="eyebrow">Conversación</p><p class="small">Lo que ella te escribió o te envió, y tus respuestas. Las notas que comparte desde su Diario están en «Resumen». Lo que le envías como material está en «Enviar».</p>
+  <div class="card"><p class="eyebrow">Conversación</p><p class="small">Lo que ella te escribió o te envió, y tus respuestas. Las notas que comparte desde su Diario están en «Resumen». Lo que le envías como material está en «Citas y envíos».</p>
   <div class="hilo">${L.map(x => x.h).join("") || `<p class="small">Aún no hay mensajes.</p>`}</div></div>`;
 }
 function formPractica(p = {}, extra = "") {
@@ -1772,7 +1973,7 @@ function dRuta() {
   <div id="bibRitmo" class="stack"><select name="r"><option value="dia">Abrir una práctica cada día</option><option value="todas">Todas a la vez</option></select><label style="color:#fff">Empezando el<input name="f0" type="date" value="${hoy()}"></label></div>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500" id="bibEnl"><input type="checkbox" name="l" checked style="width:auto"> Enviarle también el audio o enlace del tema</label>
   <label style="color:#fff;flex-direction:row;align-items:center;gap:8px;font-weight:500" id="bibAud" class="hidden"><input type="checkbox" name="au" checked style="width:auto"> Con tu audio de bienvenida: lo escuchará primero, al abrirse el tema</label>
-  <button class="btn light">Añadir a su ruta</button></div></form>` : `<p class="small">Crea temas en la pestaña «Plantillas» de tu panel y aquí podrás asignarlos con un toque.</p>`}</div>
+  <button class="btn light">Añadir a su ruta</button></div></form>` : `<p class="small">Crea temas en «Mis contenidos», en Plantillas, y aquí podrás asignarlos con un toque.</p>`}</div>
   <div class="card"><p class="eyebrow">O escribir un tema solo para ella</p><form id="fTema" class="stack"><input name="t" placeholder="Título del tema, p. ej. «Poner límites con amor»" required><textarea name="pt" placeholder="Por qué este tema para ti (opcional)" style="min-height:56px"></textarea><textarea name="d" placeholder="Unas palabras para ella (opcional)"></textarea>
   <select name="e"><option value="abriendo">Se está abriendo ahora</option><option value="esperando">Le espera (puerta próxima)</option><option value="abierto">Ya abierto</option></select><label>Se abre el (opcional; hasta ese día ella solo verá «una puerta nueva se abre pronto»)<input name="ab" type="date"></label><button class="btn">Añadir a su ruta</button></form>${DC.temas.some(t => "audio" in t) || !DC.temas.length ? `<p class="small">Después, en «Su ruta», puedes grabarle un audio de bienvenida para ese tema.</p>` : ""}</div>
   <div class="card"><p class="eyebrow">Su ruta</p>${DC.temas.map((t, i) => `<div class="item"><div class="stack" style="gap:4px"><button class="btn sm line" data-subir="${t.id}" ${i === 0 ? "disabled" : ""} aria-label="Subir">▲</button><button class="btn sm line" data-bajar="${t.id}" ${i === DC.temas.length - 1 ? "disabled" : ""} aria-label="Bajar">▼</button></div>
@@ -1827,7 +2028,7 @@ function dEnviar() {
 }
 function dPracticas(c) {
   const pls = AD.plPr || [];
-  return `${tarjetaRespuestas(c)}${AD.plOk ? `<div class="card brown"><p class="eyebrow">Asignar con un toque</p>${pls.length ? `<p class="small">Tus plantillas de práctica, las que más usas primero. Toca una, revisa y asígnala.</p><div class="chips">${pls.slice(0, 8).map(p => `<button class="btn light sm" data-plasig="${p.id}">${esc(p.titulo)}</button>`).join("")}</div>${pls.length > 8 ? `<button class="link small" data-plmas="1" style="color:#fff;align-self:flex-start">Ver todas (${pls.length})</button>` : ""}` : `<p class="small">Aún no tienes plantillas de práctica. Guarda cualquiera de sus prácticas con «Guardar como plantilla» o créalas en la pestaña «Plantillas».</p>`}</div>` : ""}<div class="card"><p class="eyebrow">Asignar práctica</p><p class="small">Para la práctica de la semana, mejor desde «Tras la sesión»: queda unida a lo que acordasteis.</p><form id="fPr" class="stack">${formPractica()}<label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar</button></form></div>
+  return `${tarjetaRespuestas(c)}${AD.plOk ? `<div class="card brown"><p class="eyebrow">Asignar con un toque</p>${pls.length ? `<p class="small">Tus plantillas de práctica, las que más usas primero. Toca una, revisa y asígnala.</p><div class="chips">${pls.slice(0, 8).map(p => `<button class="btn light sm" data-plasig="${p.id}">${esc(p.titulo)}</button>`).join("")}</div>${pls.length > 8 ? `<button class="link small" data-plmas="1" style="color:#fff;align-self:flex-start">Ver todas (${pls.length})</button>` : ""}` : `<p class="small">Aún no tienes plantillas de práctica. Guarda cualquiera de sus prácticas con «Guardar como plantilla» o créalas en «Mis contenidos», en Plantillas.</p>`}</div>` : ""}<div class="card"><p class="eyebrow">Asignar práctica</p><p class="small">Para la práctica de la semana, mejor desde «Tras la sesión»: queda unida a lo que acordasteis.</p><form id="fPr" class="stack">${formPractica()}<label>Se abre el (vacío = desde hoy, todos los días)<input name="f" type="date"></label><button class="btn">Asignar</button></form></div>
   ${DC.pr.filter(p => p.activa && !p.desde).length > 1 ? `<div class="card brown"><p class="eyebrow">Una cada día</p><p class="small">Tiene ${DC.pr.filter(p => p.activa && !p.desde).length} prácticas sin fecha, así que le salen todas a la vez. Puedo repartirlas para que se abra una cada día, en orden (Día 1, Día 2…).</p><button class="btn light sm" id="repartir" style="align-self:flex-start">Repartir una por día desde hoy</button></div>` : ""}
   <div class="card"><p class="eyebrow">Sus prácticas</p>${ordenPr(DC.pr).map(p => `<div class="item"><div class="grow"><span class="pill">${esc(PRACT[p.tipo])}</span> <b>${esc(p.titulo)}</b>${p.duracion ? ` <span class="pill">◷ ${esc(p.duracion)}</span>` : ""}<br><span class="small">${p.desde ? (p.desde > hoy() ? "Se abre el " : "Abierta el ") + esc(fDia(p.desde)) : "Todos los días"} · ${DC.regs.filter(r => r.practica_id === p.id).length} veces hecha${p.activa ? "" : " · retirada"}${p.adapta_de ? ` · versión adaptada de «${esc(DC.pr.find(x => x.id === p.adapta_de)?.titulo || "")}»` : ""}</span>${DC.rps.filter(r => r.practica_id === p.id).slice(0, 2).map(r => `<br><span class="small">${esc(fCorta(r.creado))}: <b>${RESP_ADAM[r.tipo]}</b>${r.texto ? " · " + esc(r.texto.slice(0, 90)) : ""}</span>`).join("")}</div><div class="stack" style="gap:4px"><button class="btn sm black" data-predit="${p.id}">Editar</button><button class="btn sm line" data-prtog="${p.id}" data-on="${p.activa}">${p.activa ? "Retirar" : "Reactivar"}</button>${AD.plOk ? `<button class="link small" data-prplant="${p.id}">${(AD.plPr || []).some(x => x.titulo === p.titulo) ? "Ya es plantilla" : "Guardar como plantilla"}</button>` : ""}</div></div>`).join("") || `<p class="small">Sin prácticas.</p>`}</div>`;
 }
@@ -1836,8 +2037,9 @@ function dRecordatorios() {
   <div class="card">${DC.recs.map(r => `<div class="item"><div class="grow"><p>${esc(r.texto)}</p><span class="small">${r.fecha ? esc(fCorta(r.fecha)) + " · " + esc(fHora(r.fecha)) + " · " : ""}${r.hecho ? "hecho" : "pendiente"}</span></div><button class="link small" data-borrecor="${r.id}">Eliminar</button></div>`).join("") || `<p class="small">Sin recordatorios.</p>`}</div>`;
 }
 function dNotas() {
-  return `<div class="card"><p class="eyebrow">Tus notas privadas</p><p class="small">Solo las ves tú. Ella nunca las ve.</p><form id="fPriv" class="stack"><textarea name="t" required></textarea><button class="btn black">Guardar nota</button></form></div>
-  <div class="card">${DC.priv.map(n => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(n.creado))}</span><p>${nl(n.texto)}</p></div><button class="link small" data-borpriv="${n.id}">Borrar</button></div>`).join("") || `<p class="small">Sin notas.</p>`}</div>`;
+  return `<div class="card"><p class="eyebrow">Tus notas privadas</p><p class="small">Solo las ves tú. Ella nunca las ve.</p><form id="fPriv" class="stack"><textarea name="t" required style="min-height:60px" placeholder="Lo que quieres recordar de ella"></textarea><button class="btn sm black" style="align-self:flex-start">Guardar nota</button></form>
+  ${DC.priv.slice(0, S.privTodas ? 999 : 3).map(n => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(n.creado))}</span><p>${nl(n.texto)}</p></div><button class="link small" data-borpriv="${n.id}">Borrar</button></div>`).join("")}
+  ${DC.priv.length > 3 && !S.privTodas ? `<button class="link small" id="privTodas">Ver todas (${DC.priv.length})</button>` : ""}</div>`;
 }
 function enlazarDetalle(dt, c) {
   const on = (sel, fn) => dt.querySelectorAll(sel).forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "click", () => fn(el)));
@@ -1961,6 +2163,7 @@ function enlazarDetalle(dt, c) {
   on("[data-borrecor]", el => del("recordatorios", el.dataset.borrecor));
   form("fPriv", f => q(sb.from("notas_privadas").insert({ clienta_id: c.id, texto: f.t.value.trim() })));
   on("[data-borpriv]", el => del("notas_privadas", el.dataset.borpriv));
+  if ($("#privTodas", dt)) $("#privTodas", dt).onclick = () => { S.privTodas = true; aDetalle(); };
 }
 /* ---- Tras la sesión: seguimiento en pocos minutos ---- */
 const claveBorr = id => "vat_seg_" + id;
@@ -2137,7 +2340,7 @@ function filaPractica(p = {}) {
 }
 function aBiblioteca() {
   const am = $("#am");
-  am.innerHTML = `<div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su «Enviar» o desde «Enviar a varias». Si marcas uno como <b>bienvenida</b>, le llegará solo a cada persona nueva cuando abras su espacio.</p>
+  am.innerHTML = `<div class="cols"><div class="stack"><div class="card wine"><p class="eyebrow">Nuevo material</p><p class="small">Audios, vídeos, PDFs o enlaces que quieras reutilizar. Súbelos una vez y envíalos a quien quieras desde su ficha, en «Citas y envíos», o desde «Enviar a varias». Si marcas uno como <b>bienvenida</b>, le llegará solo a cada persona nueva cuando abras su espacio.</p>
   <form id="fMat" class="stack"><select name="tipo"><option value="lectura">Lectura (texto para leer)</option><option value="audio">Audio</option><option value="video">Vídeo</option><option value="pdf">PDF</option><option value="link">Enlace</option><option value="mensaje">Mensaje</option><option value="alimento">Alimentación (sugerencia)</option></select>
   <input name="t" placeholder="Título" required><input name="dur" placeholder="Duración (opcional), p. ej. 8 min. En lecturas se calcula sola"><input name="cat" list="cats" placeholder="Categoría, p. ej. «Amor propio», «Calma», «Límites»"><datalist id="cats">${[...new Set((AD.mat || []).map(m => m.categoria).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
   <textarea name="x" placeholder="Si es una lectura, escribe aquí el texto completo. Si no, un mensaje que lo acompañe (opcional)" style="background:rgba(255,255,255,.95);min-height:140px"></textarea><input name="u" type="url" placeholder="Enlace https://... (YouTube, Spotify, Drive… opcional)">
@@ -2172,7 +2375,7 @@ function aPlantillas() {
   <div class="row" style="justify-content:flex-start"><button class="btn sm line" data-edpl="${p.id}">Editar</button><button class="link small" data-borpl="${p.id}">Eliminar</button></div></div></div>`).join("") : `<p class="small">Aún no hay plantillas de práctica. Crea la primera a la izquierda, o guarda una desde las prácticas de cualquier persona.</p>`}</div></div></div>`
   : `<div class="card alert"><p class="eyebrow">Falta un paso</p><p>Para usar las plantillas de práctica hay que ejecutar una vez la actualización 018 de la base de datos.</p></div>`;
   am.innerHTML = `${prHtml}<div class="cols"><div class="stack"><div class="card"><p class="eyebrow">${e ? "Editar plantilla de tema" : "Nueva plantilla de tema"}</p>
-  <p class="small">Un tema con su acuerdo modelo, sus prácticas y, si quieres, tu audio de bienvenida. Créalo una vez y úsalo desde «Tras la sesión» o desde su «Ruta», personalizando lo que quieras para cada persona.</p>
+  <p class="small">Un tema con su acuerdo modelo, sus prácticas y, si quieres, tu audio de bienvenida. Créalo una vez y úsalo desde «Tras la sesión» o desde «Su ruta», personalizando lo que quieras para cada persona.</p>
   <form id="fBib" class="stack"><input name="t" placeholder="Título, p. ej. «La culpa que no es tuya»" required value="${esc(e?.titulo || "")}">
   <textarea name="d" placeholder="Lo que ella leerá al abrir este tema">${esc(e?.descripcion || "")}</textarea>
   <input name="u" type="url" placeholder="Audio o vídeo del tema (enlace https://, opcional)" value="${esc(e?.enlace || "")}">
@@ -2254,14 +2457,22 @@ function aVarias() {
     }
     usarPlantilla("biblioteca", bb.id); avisarPush(ids); toast(`Tema añadido a ${ids.length} ${ids.length === 1 ? "ruta" : "rutas"}. Luego puedes escribir el «por qué» de cada una.`); f.querySelector("button").disabled = false; f.reset(); };
 }
-function aAjustes() {
-  const am = $("#am"); const a = S.ajustes;
+function aMotivacion() {
+  const am = $("#am");
   am.innerHTML = `<div class="cols"><div class="stack">
   <div class="card wine"><p class="eyebrow">Motivación y pregunta del día</p><form id="fMot" class="stack"><label style="color:#fff">Qué es<select name="tp"><option value="frase">Frase de motivación (sale en su Inicio)</option><option value="pregunta">Pregunta para su diario</option></select></label><textarea name="t" required placeholder="Tu reflexión o tu pregunta para ellas" style="background:rgba(255,255,255,.95)"></textarea>
   <label style="color:#fff">Día<input name="d" type="date" value="${hoy()}"></label>
   <label style="color:#fff">Para<select name="c"><option value="">Todos mis acompañamientos</option>${AD.clientas.filter(c => c.estado === "activa").map(c => `<option value="${c.id}">${esc(c.nombre || c.email)}</option>`).join("")}</select></label>
   <button class="btn light">Programar</button></form><p class="small">Cada persona ve la más reciente hasta hoy. Puedes dejar varias programadas. Si no programas preguntas, su diario le propone una distinta cada día.</p></div>
   <div class="card"><p class="eyebrow">Programadas y recientes</p>${AD.mot.map(m => `<div class="item"><div class="grow"><span class="small">${esc(fCorta(m.dia + "T12:00"))} · ${m.clienta_id ? esc(nombreDe(m.clienta_id)) : "Todas"}${m.tipo === "pregunta" ? " · pregunta" : ""}</span><p class="quote" style="font-size:1rem">${nl(m.texto)}</p></div><button class="link small" data-bormot="${m.id}">Borrar</button></div>`).join("") || `<p class="small">Aún no hay ninguna.</p>`}</div>
+  </div><div class="stack"><div class="card brown"><p class="eyebrow">Cómo funciona</p><p class="small" style="color:#fff">La frase de motivación sale en su Inicio. La pregunta aparece en su Diario. Puedes dejarlas programadas para todos tus acompañamientos o para una persona en concreto.</p></div></div></div>`;
+  $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null, ...(f.tp.value === "pregunta" ? { tipo: "pregunta" } : {}) })); toast(f.tp.value === "pregunta" ? "Pregunta programada" : "Motivación programada"); await cargarAdam(); aMotivacion(); };
+  am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aMotivacion(); });
+}
+function aAjustes() {
+  const am = $("#am"); const a = S.ajustes;
+  am.innerHTML = `<div class="cols"><div class="stack">
+  <div class="card brown"><p class="eyebrow">Tu enlace de registro</p><p class="small">Para invitar a un nuevo acompañamiento. También lo tienes en «Acompañamientos».</p><p style="word-break:break-all"><b>${esc(URL_REGISTRO)}</b></p></div>
   </div><div class="stack"><form id="fAj" class="stack"><div class="card stack"><p class="eyebrow">Mensajes · «Escribirle a Adam»</p>
   ${"plazo_respuesta" in a ? `<label>Tu horario de respuesta (opcional). Ella lo verá en Mensajes antes de enviar. Si lo dejas vacío, no se muestra ningún horario ni plazo.<textarea name="pz" style="min-height:60px" placeholder="Ej.: Respondo de lunes a viernes, de 9:00 a 19:00, normalmente en menos de 24 horas.">${esc(a.plazo_respuesta || "")}</textarea></label>` : ""}
   <label>Tu WhatsApp (opcional): número con código de país (p. ej. 521XXXXXXXXXX) o enlace https://wa.me/…<input name="w" value="${esc(a.whatsapp || "")}" inputmode="tel"></label>
@@ -2271,11 +2482,9 @@ function aAjustes() {
   <label class="interruptor"><input type="checkbox" name="aw" ${a.aviso_whatsapp ? "checked" : ""}> También le aviso por WhatsApp cuando su espacio está listo</label>
   <p class="small">Si lo marcas, se le pedirá su WhatsApp (opcional) al crear la cuenta y verá que puede recibir tu aviso por ahí. Si no, solo verá los avisos que de verdad funcionan: al volver a entrar con su correo y, si lo activa, el aviso en su teléfono.</p></div>` : `<div class="card"><p class="small">Para elegir cómo avisas al activar un espacio, falta ejecutar la actualización 017.</p></div>`}
   <button class="btn black">Guardar ajustes</button></form></div></div>`;
-  $("#fMot").onsubmit = async e => { e.preventDefault(); const f = e.target; await q(sb.from("motivacion").insert({ texto: f.t.value.trim(), dia: f.d.value || hoy(), clienta_id: f.c.value || null, ...(f.tp.value === "pregunta" ? { tipo: "pregunta" } : {}) })); toast(f.tp.value === "pregunta" ? "Pregunta programada" : "Motivación programada"); await cargarAdam(); aAjustes(); };
-  am.querySelectorAll("[data-bormot]").forEach(b => b.onclick = async () => { if (!confirm("¿Borrar?")) return; await q(sb.from("motivacion").delete().eq("id", b.dataset.bormot)); await cargarAdam(); aAjustes(); });
   $("#fAj").onsubmit = async e => { e.preventDefault(); const f = e.target; const upd = { whatsapp: f.w.value.trim(), ...(f.pz ? { plazo_respuesta: f.pz.value.trim() } : {}), ...(f.pa ? { plazo_activacion: f.pa.value.trim(), aviso_whatsapp: f.aw.checked } : {}) }; await q(sb.from("ajustes").update(upd).eq("id", 1)); Object.assign(S.ajustes, upd); toast("Ajustes guardados"); };
 }
-setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel") && !document.hidden) { const n = (AD.msgs || []).length, np = AD.clientas?.filter(x => x.estado === "pendiente").length || 0; await cargarAdam(); const np2 = AD.clientas.filter(x => x.estado === "pendiente").length; if ((AD.msgs || []).length > n || np2 > np) { toast(np2 > np ? "Una persona nueva te espera" : "Tienes un mensaje nuevo"); aPanel(); } } }, 60000);
+setInterval(async () => { if (S.admin && (!S.vista || S.vista === "panel" || S.vista === "dia") && !document.hidden) { const n = (AD.msgs || []).length, np = AD.clientas?.filter(x => x.estado === "pendiente").length || 0; await cargarAdam(); const np2 = AD.clientas.filter(x => x.estado === "pendiente").length; if ((AD.msgs || []).length > n || np2 > np) { toast(np2 > np ? "Una persona nueva te espera" : "Tienes un mensaje nuevo"); refrescarVista(); } } }, 60000);
 
 // Teclado abierto en el móvil: se oculta la barra inferior para que no tape el campo ni el botón de enviar
 (() => {
