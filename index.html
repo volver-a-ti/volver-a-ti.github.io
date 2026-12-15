@@ -238,6 +238,22 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,t
 .burbuja.adam{align-self:flex-start;background:var(--soft);border:1px solid var(--line);border-top-left-radius:4px}
 .burbuja.ella{align-self:flex-end;background:#FBF3F4;border:1px solid var(--wine-light);border-top-right-radius:4px}
 .burbuja .de{font-size:.74rem;font-weight:700;letter-spacing:.03em;color:var(--brown);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* 2026-12: calendario de cómo se sienten (panel) */
+.n1,.cal button.n1,.estados td button.n1{background:#D9AEB6}.n2,.cal button.n2,.estados td button.n2{background:#F1DDE1}.n3,.cal button.n3,.estados td button.n3{background:#EFE8E3}.n4,.cal button.n4,.estados td button.n4{background:#F3E9D2}.n5,.cal button.n5,.estados td button.n5{background:#E6D3A8}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dow{font-size:.64rem;text-align:center;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;padding-bottom:2px}
+.cal button{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:inherit;color:var(--ink);padding:3px 0}
+.cal button span{font-size:.68rem;color:var(--muted)}.cal button b{font-size:1.15rem;font-weight:400;line-height:1.2}
+.cal button.vacio b{color:var(--line)}.cal button.fut{opacity:.35;cursor:default}
+.cal button.hoy{outline:2px solid var(--oro);outline-offset:-2px}
+.cal button[aria-pressed="true"]{border-color:var(--wine);box-shadow:0 0 0 2px var(--wine)}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.74rem;color:var(--muted)}.leyenda i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+.estados{overflow-x:auto}.estados table{border-collapse:separate;border-spacing:3px;min-width:100%}
+.estados th{font-size:.64rem;font-weight:600;color:var(--muted);text-align:center;letter-spacing:.04em;white-space:nowrap}
+.estados th.nom{position:sticky;left:0;background:#fff;z-index:1;text-align:left;font-size:.84rem;color:var(--ink);font-weight:600;min-width:110px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.estados th.nom button{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0;text-align:left}
+.estados td button{width:100%;min-width:30px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:1rem;line-height:1;padding:0}
+.estados td button.vacio{color:var(--line);font-size:.8rem}.estados th.hoy{color:var(--wine)}
 .dia-sep{align-self:center;font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
 .animo-hist{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .animo-hist button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:4px 0;display:flex;flex-direction:column;align-items:center;font-size:.68rem;color:var(--muted);cursor:pointer;min-height:48px;font:inherit;font-size:.68rem}
@@ -1546,13 +1562,13 @@ async function vistaAdam() {
   const tab = (v, t, extra = "") => `<button class="tab" data-v="${v}" aria-selected="${S.vista === v}">${t}${extra}</button>`, cv = S.cvista || "plantillas";
   if (S.vista === "ajustes") cargarAvisos().then(() => { if (S.vista === "ajustes" && $("#avAdam")) aAjustes(); });
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs">${tab("dia", "Mi día", `<span class="cuenta hidden" id="cuentaDia"></span>`)}${tab("panel", "Acompañamientos")}${tab("agenda", "Agenda")}${tab("contenidos", "Mis contenidos")}${tab("ajustes", "Ajustes")}</nav>
+  <nav class="tabs">${tab("dia", "Mi día", `<span class="cuenta hidden" id="cuentaDia"></span>`)}${tab("panel", "Acompañamientos")}${tab("animo", "Cómo están")}${tab("agenda", "Agenda")}${tab("contenidos", "Mis contenidos")}${tab("ajustes", "Ajustes")}</nav>
   ${S.vista === "contenidos" ? `<nav class="subtabs">${SUBC.map(([k, t]) => `<button class="tab sub" data-cv="${k}" aria-selected="${cv === k}">${t}</button>`).join("")}</nav>` : ""}
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
   root.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => { S.cvista = b.dataset.cv; vistaAdam(); });
-  S.vista === "dia" ? aDia() : S.vista === "agenda" ? aAgenda() : S.vista === "ajustes" ? aAjustes() :
+  S.vista === "dia" ? aDia() : S.vista === "animo" ? aComoEstan() : S.vista === "agenda" ? aAgenda() : S.vista === "ajustes" ? aAjustes() :
     S.vista === "contenidos" ? (cv === "biblioteca" ? aBiblioteca() : cv === "motivacion" ? aMotivacion() : cv === "varias" ? aVarias() : aPlantillas()) : aPanel();
   actualizarCuenta();
   const rec = new URLSearchParams(location.search).get("recordar");
@@ -1782,7 +1798,7 @@ async function prepararSesion(c, sesId) {
   if ($("#prepTras")) $("#prepTras").onclick = () => { cerrar(); irAFicha(c.id, "seguimiento", prox.id); };
 }
 // Cinco pestañas por persona; «Su ruta» y «Citas y envíos» tienen apartados dentro
-const GRUPOS = [["resumen", "Resumen", []], ["seguimiento", "Tras la sesión", []], ["mensajes", "Conversación", []], ["ruta", "Su ruta", [["ruta", "Temas"], ["practicas", "Prácticas"]]], ["sesiones", "Citas y envíos", [["sesiones", "Citas"], ["enviar", "Enviar"], ["recordatorios", "Recordatorios"]]]];
+const GRUPOS = [["resumen", "Resumen", [["resumen", "Resumen"], ["animo", "Cómo se siente"]]], ["seguimiento", "Tras la sesión", []], ["mensajes", "Conversación", []], ["ruta", "Su ruta", [["ruta", "Temas"], ["practicas", "Prácticas"]]], ["sesiones", "Citas y envíos", [["sesiones", "Citas"], ["enviar", "Enviar"], ["recordatorios", "Recordatorios"]]]];
 const grupoDe = k => GRUPOS.find(g => g[0] === k || g[2].some(x => x[0] === k)) || GRUPOS[0];
 let DC = {};
 async function cargarDetalle(id) { DC = await datosDe(id); }
@@ -1794,7 +1810,7 @@ async function datosDe(id) {
     q(sb.from("recordatorios").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
     q(sb.from("practicas").select("*").eq("clienta_id", id).order("creado")),
     q(sb.from("registros").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(60)),
-    q(sb.from("animo").select("*").eq("clienta_id", id).order("dia", { ascending: false }).limit(30)),
+    q(sb.from("animo").select("*").eq("clienta_id", id).order("dia", { ascending: false }).limit(400)),
     q(sb.from("notas").select("*").eq("clienta_id", id).eq("compartida", true).order("creado", { ascending: false })),
     q(sb.from("notas_privadas").select("*").eq("clienta_id", id).order("creado", { ascending: false })),
     q(sb.from("comidas").select("*").eq("clienta_id", id).order("creado", { ascending: false }).limit(20))
@@ -1835,8 +1851,8 @@ async function aDetalle() {
   $("#estado").onchange = async e => { await q(sb.from("perfiles").update({ estado: e.target.value }).eq("id", c.id)); toast("Estado actualizado"); await cargarAdam(); aPanel(); };
   det.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { S.atab = b.dataset.at; aDetalle(); });
   const dt = $("#dt");
-  dt.innerHTML = ({ resumen: dResumen, seguimiento: dSeguimiento, mensajes: dMensajes, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dResumen }[S.atab] || dResumen)(c);
-  enlazarDetalle(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c); if (S.atab === "resumen") enlazarResumenAdm(dt, c);
+  dt.innerHTML = ({ resumen: dResumen, animo: dAnimo, seguimiento: dSeguimiento, mensajes: dMensajes, ruta: dRuta, sesiones: dSesiones, enviar: dEnviar, practicas: dPracticas, recordatorios: dRecordatorios, notas: dResumen }[S.atab] || dResumen)(c);
+  enlazarDetalle(dt, c); enlazarAnimoAdm(dt, c); if (S.atab === "seguimiento") enlazarSeguimiento(dt, c); if (S.atab === "resumen") enlazarResumenAdm(dt, c);
 }
 function eliminarPersona(c) {
   const nom = primerNombre(c) || (c.email || "").split("@")[0];
@@ -1864,12 +1880,87 @@ function dResumen(c) {
   return `${tarjetaRespuestas(c)}${dNotas()}${tarjetaResumenAdm(c)}<div class="card"><p class="eyebrow">Nota personal de bienvenida</p><p class="small">La verá en Hoy y en Mi proceso como «Una nota personal del Dr. Adam, para ti», separada de la bienvenida general del Método.</p>
   <form id="fNotaBien" class="stack"><textarea name="t" placeholder="Ej.: ${esc(primerNombre(c) || "María")}, me alegra que hayas dado este paso. Aquí iremos a tu ritmo.">${esc(c.nota_bienvenida || "")}</textarea><button class="btn sm black" style="align-self:flex-start">Guardar nota personal</button></form></div>
   ${tarjetaBienvenida(c)}<div class="grid2"><div class="card"><p class="eyebrow">Prácticas · 14 días</p><div class="bars">${cnt.map(n => `<span class="${n ? "" : "none"}" style="height:${Math.round(n / mx * 100)}%"></span>`).join("")}</div></div>
-  <div class="card"><p class="eyebrow">Ánimo reciente</p>${DC.an.slice(0, 7).map(a => `<p class="small">${esc(fCorta(a.dia + "T12:00"))} · ${a.nivel ? MOODS[a.nivel - 1] + " " + MOOD_TXT[a.nivel - 1] : "sin carita"}${a.palabra ? ` · «${esc(a.palabra)}»` : ""}</p>`).join("") || `<p class="small">Sin registros</p>`}</div></div>
+  ${tarjetaAnimoMini()}</div>
   <div class="card"><p class="eyebrow">Cómo se sintió en sus prácticas</p>${DC.regs.slice(0, 8).map(r => `<p class="small">${esc(fCorta(r.dia))} · ${esc(DC.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica")}${r.sentir ? " · <b>" + esc(r.sentir) + "</b>" : ""}</p>`).join("") || `<p class="small">Aún nada.</p>`}</div>
   <div class="card"><p class="eyebrow">Notas y audios que comparte contigo</p><p class="small">Solo ves lo que ella decidió compartir o enviarte. Sus notas «Solo para mí» no llegan a tu panel.</p>${DC.notas.slice(0, 8).map(n => `<div class="item"><div class="grow stack" style="gap:6px"><span class="small">${esc(fCorta(n.creado))} · ${esc(fHora(n.creado))}</span><p>${nl(n.texto)}</p>
     ${n.audio ? `<div><button class="btn sm" data-vozadm="${n.id}">▶ Escuchar su audio</button></div><div id="vz-${n.id}"></div>` : ""}
     ${n.respuesta ? `<div class="resp"><b>Le respondiste:</b> ${nl(n.respuesta)}</div>` : ""}${"respuesta" in n ? `<div><button class="btn sm line" data-respnota="${n.id}">${n.respuesta ? "Cambiar respuesta" : "Responderle"}</button></div>` : ""}</div></div>`).join("") || `<p class="small">Aún nada.</p>`}</div>
   ${DC.com.length ? `<div class="card"><p class="eyebrow">Alimentación (opcional)</p>${DC.com.slice(0, 6).map(x => `<p class="small">${esc(fCorta(x.dia))} · ${esc(x.texto)}${x.sentir ? " · " + esc(x.sentir) : ""}</p>`).join("")}</div>` : ""}`;
+}
+
+/* ---- Cómo se sienten (calendario de ánimo, solo lo ve el Dr. Adam) ---- */
+const DOW = ["L", "M", "X", "J", "V", "S", "D"];
+const carita = a => a?.nivel ? MOODS[a.nivel - 1] : a?.palabra ? "✎" : "·";
+const txtAnimo = a => a ? `${a.nivel ? `${MOODS[a.nivel - 1]} ${MOOD_TXT[a.nivel - 1]}` : "sin carita"}${a.palabra ? ` · su palabra: «${esc(a.palabra)}»` : ""}` : "ese día no lo anotó";
+const diasMes = m => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo, 0).getDate(); };
+const mesSiguiente = m => { const [y, mo] = m.split("-").map(Number); return mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, "0")}-01`; };
+const leyendaAnimo = () => `<div class="leyenda">${MOOD_TXT.map((t, i) => `<span><i class="n${i + 1}"></i>${MOODS[i]} ${t}</span>`).join("")}<span><i></i>Sin anotar</span></div>`;
+function tarjetaAnimoMini() {
+  const dias = [...Array(14)].map((_, i) => sumarDias(hoy(), i - 13));
+  return `<div class="card"><p class="eyebrow">Cómo se siente · 14 días</p><div class="camino claro">${dias.map(d => { const a = DC.an.find(x => x.dia === d); return `<span class="${a ? "" : "vacio"}" title="${esc(fDia(d))}">${carita(a)}</span>`; }).join("")}</div>
+  ${DC.an[0] ? `<p class="small">Último: ${esc(fCorta(DC.an[0].dia + "T12:00"))} · ${txtAnimo(DC.an[0])}</p>` : `<p class="small">Aún no ha anotado cómo está.</p>`}
+  <button class="link small" data-at-ir="animo" style="align-self:flex-start">Ver su calendario</button></div>`;
+}
+function dAnimo(c) {
+  const nom = primerNombre(c) || "Ella";
+  const m = S.amMes && S.amMes.c === c.id ? S.amMes.m : primeroDeMes(); const nd = diasMes(m);
+  const dias = [...Array(nd)].map((_, i) => m.slice(0, 8) + String(i + 1).padStart(2, "0"));
+  const hueco = (new Date(m + "T12:00").getDay() + 6) % 7;
+  const delM = DC.an.filter(a => a.dia.slice(0, 7) === m.slice(0, 7));
+  const sel = S.amSel && S.amSel.slice(0, 7) === m.slice(0, 7) ? S.amSel : (delM[0]?.dia || (m.slice(0, 7) === hoy().slice(0, 7) ? hoy() : dias[0]));
+  const a = DC.an.find(x => x.dia === sel);
+  const prs = DC.regs.filter(r => r.dia === sel).map(r => `${esc(DC.pr.find(p => p.id === r.practica_id)?.titulo || "Práctica")}${r.sentir ? ` (se sintió: <b>${esc(r.sentir)}</b>)` : ""}`);
+  const cuenta = MOOD_TXT.map((t, i) => [t, delM.filter(x => x.nivel === i + 1).length, i]).filter(x => x[1]);
+  const hayAntes = DC.an.some(x => x.dia < m), esActual = m >= primeroDeMes();
+  return `<div class="card"><div class="row"><p class="eyebrow">Cómo se siente ${esc(nom)}</p><span class="row" style="gap:6px"><button class="btn line sm" id="amPrev" ${hayAntes ? "" : "disabled"} aria-label="Mes anterior">‹</button><b style="min-width:9em;text-align:center">${esc(may(mesConAnio(m)))}</b><button class="btn line sm" id="amNext" ${esActual ? "disabled" : ""} aria-label="Mes siguiente">›</button></span></div>
+  <p class="small">Cada día que ${esc(nom)} marca en Hoy cómo está, aparece aquí con su carita y su palabra. Toca un día para ver el detalle.</p>
+  <div class="cal">${DOW.map(d => `<span class="dow">${d}</span>`).join("")}${"<span></span>".repeat(hueco)}${dias.map(d => { const x = DC.an.find(y => y.dia === d), fut = d > hoy();
+    return `<button class="${x?.nivel ? "n" + x.nivel : x ? "" : "vacio"}${fut ? " fut" : ""}${d === hoy() ? " hoy" : ""}" ${fut ? "disabled" : `data-amdia="${d}"`} aria-pressed="${d === sel}" aria-label="${esc(fDia(d))}: ${x ? (x.nivel ? MOOD_TXT[x.nivel - 1] : "sin carita") + (x.palabra ? ", " + esc(x.palabra) : "") : "sin anotar"}"><span>${+d.slice(8)}</span><b>${fut ? "" : carita(x)}</b></button>`; }).join("")}</div>
+  ${leyendaAnimo()}
+  <div class="resp" role="status" aria-live="polite"><b>${esc(may(fDia(sel)))}</b>: ${txtAnimo(a)}.${prs.length ? `<br>Ese día hizo: ${prs.join(" · ")}` : ""}</div>
+  ${a && a.nivel && a.nivel <= 2 ? `<button class="btn sm" id="amEscribir" style="align-self:flex-start">Escribirle</button>` : ""}</div>
+  <div class="card"><p class="eyebrow">${esc(may(nombreMes(m)))} en resumen</p>${delM.length ? `<p class="small">Lo anotó ${delM.length} ${delM.length === 1 ? "día" : "días"}${esActual ? ` de ${+hoy().slice(8)} que lleva el mes` : ` de ${nd}`}. Este resumen solo lo ves tú.</p>
+  <div class="chips">${cuenta.map(([t, n, i]) => `<span class="pill n${i + 1}" style="color:var(--ink)">${MOODS[i]} ${t}: ${n}</span>`).join("")}</div>
+  ${delM.some(x => x.palabra) ? `<p class="small mt">Sus palabras: ${[...new Set(delM.filter(x => x.palabra).map(x => x.palabra.trim()))].map(w => `«${esc(w)}»`).join(" · ")}</p>` : ""}` : `<p class="small">Este mes aún no ha anotado cómo está.</p>`}</div>`;
+}
+function enlazarAnimoAdm(dt, c) {
+  dt.querySelectorAll("[data-at-ir]").forEach(b => b.onclick = () => { S.atab = b.dataset.atIr; aDetalle(); });
+  dt.querySelectorAll("[data-amdia]").forEach(b => b.onclick = () => { S.amSel = b.dataset.amdia; aDetalle(); });
+  const mes = () => S.amMes && S.amMes.c === c.id ? S.amMes.m : primeroDeMes();
+  if ($("#amPrev")) $("#amPrev").onclick = () => { S.amMes = { c: c.id, m: mesAnterior(mes()) }; S.amSel = null; aDetalle(); };
+  if ($("#amNext")) $("#amNext").onclick = () => { S.amMes = { c: c.id, m: mesSiguiente(mes()) }; S.amSel = null; aDetalle(); };
+  if ($("#amEscribir")) $("#amEscribir").onclick = () => ofrecerAviso(c, `Hola, ${primerNombre(c)}. Vi cómo te sentiste y quería saber de ti. Aquí estoy si quieres escribirme.`);
+}
+async function aComoEstan() {
+  const am = $("#am"); const N = 14; const fin = S.ceFin && S.ceFin < hoy() ? S.ceFin : hoy(); const desde = sumarDias(fin, -(N - 1));
+  am.innerHTML = `<div class="card"><p class="small">Cargando…</p></div>`;
+  const an = await q(sb.from("animo").select("clienta_id,dia,nivel,palabra").gte("dia", desde).lte("dia", fin));
+  if (S.vista !== "animo") return;
+  const act = AD.clientas.filter(c => c.estado === "activa").sort((x, y) => String(x.nombre || x.email).localeCompare(String(y.nombre || y.email), "es"));
+  const dias = [...Array(N)].map((_, i) => sumarDias(desde, i));
+  const de = (id, d) => an.find(a => a.clienta_id === id && a.dia === d);
+  const hoyL = act.map(c => [c, de(c.id, hoy())]).filter(x => x[1]);
+  const dificil = act.filter(c => an.some(a => a.clienta_id === c.id && a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -2)));
+  am.innerHTML = `<div class="card dark"><p class="eyebrow">Cómo están hoy</p>
+  ${act.length ? `<p class="small">${hoyL.length ? `${hoyL.length} de ${act.length} ${act.length === 1 ? "ha" : "han"} anotado hoy cómo se siente.` : "Hoy todavía nadie ha anotado cómo se siente."}</p>
+  ${hoyL.map(([c, a]) => `<div class="row" style="border-top:1px solid rgba(255,255,255,.12);padding-top:8px;flex-wrap:nowrap"><span class="grow"><b>${esc(c.nombre || c.email)}</b> <span class="small">${txtAnimo(a)}</span></span><button class="btn line sm" style="color:#fff;border-color:rgba(255,255,255,.5)" data-cal="${c.id}">Su calendario</button></div>`).join("")}
+  ${dificil.length ? `<p class="small mt">Días difíciles en los últimos 3 días: <b>${dificil.map(c => esc(primerNombre(c) || c.nombre)).join(", ")}</b>. Quizá les haga bien saber de ti.</p>` : ""}` : `<p class="small">Cuando tengas acompañamientos activos, aquí verás cómo se siente cada una.</p>`}</div>
+  <div class="card"><div class="row"><p class="eyebrow">Sus días · ${esc(fCorta(desde + "T12:00"))} a ${esc(fCorta(fin + "T12:00"))}</p><span class="row" style="gap:6px"><button class="btn line sm" id="ceAntes">‹ Antes</button><button class="btn line sm" id="ceDespues" ${fin >= hoy() ? "disabled" : ""}>Después ›</button></span></div>
+  <p class="small">Una fila por persona y una columna por día. Toca una casilla para ver su palabra, o su nombre para abrir su calendario del mes.</p>
+  <div class="estados"><table><thead><tr><th></th>${dias.map(d => { const dt = new Date(d + "T12:00"); return `<th class="${d === hoy() ? "hoy" : ""}">${dt.toLocaleDateString("es", { weekday: "narrow" })}<br>${dt.getDate()}</th>`; }).join("")}</tr></thead>
+  <tbody>${act.map(c => `<tr><th class="nom"><button data-cal="${c.id}" title="Abrir su calendario">${esc(c.nombre || c.email)}</button></th>${dias.map(d => { const a = de(c.id, d);
+    return `<td><button class="${a?.nivel ? "n" + a.nivel : a ? "" : "vacio"}" data-ce="${c.id}|${d}" aria-label="${esc(c.nombre || "")}, ${esc(fDia(d))}: ${a ? (a.nivel ? MOOD_TXT[a.nivel - 1] : "sin carita") + (a.palabra ? ", " + esc(a.palabra) : "") : "sin anotar"}">${carita(a)}</button></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+  ${leyendaAnimo()}</div>`;
+  const sc = am.querySelector(".estados"); if (sc) sc.scrollLeft = sc.scrollWidth; // en el móvil, empieza mostrando los días más recientes
+  const abrirCal = id => { S.vista = "panel"; S.sel = id; DC._ok = false; S.atab = "animo"; S.amMes = null; S.amSel = null; vistaAdam(); };
+  am.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => abrirCal(b.dataset.cal));
+  am.querySelectorAll("[data-ce]").forEach(b => b.onclick = () => { const [id, d] = b.dataset.ce.split("|"); const c = AD.clientas.find(x => x.id === id), a = de(id, d);
+    abrir(`<div class="card"><p class="eyebrow">${esc(may(fDia(d)))}</p><h3>${esc(c.nombre || c.email)}</h3><p>${a ? txtAnimo(a) : "Ese día no anotó cómo se sentía."}</p>
+    <button class="btn" id="ceCal">Ver su calendario</button><button class="btn line" id="ceEsc">Escribirle</button><button class="link" onclick="cerrar()">Cerrar</button></div>`);
+    $("#ceCal").onclick = () => { cerrar(); abrirCal(id); };
+    $("#ceEsc").onclick = () => ofrecerAviso(c, `Hola, ${primerNombre(c)}. Vi cómo te sentiste y quería saber de ti. Aquí estoy si quieres escribirme.`); });
+  $("#ceAntes").onclick = () => { S.ceFin = sumarDias(fin, -N); aComoEstan(); };
+  $("#ceDespues").onclick = () => { const f = sumarDias(fin, N); S.ceFin = f >= hoy() ? null : f; aComoEstan(); };
 }
 /* ---- Resumen del mes (lo escribe el Dr. Adam) ---- */
 const claveRes = (cid, m) => `vat_res_${cid}_${m}`;

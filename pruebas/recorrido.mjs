@@ -474,7 +474,7 @@ try {
   await adam.setViewportSize({ width: 1280, height: 900 });
   await adam.click('[data-v="dia"]'); await esperar(600); t = await texto(adam);
   const menu = await adam.locator("nav.tabs [data-v]").allInnerTexts();
-  ok(menu.map(x => x.replace(/\d+/g, "").trim()).join("|") === "Mi día|Acompañamientos|Agenda|Mis contenidos|Ajustes", "menú de arriba: " + menu.map(x => x.trim()).join(", "));
+  ok(menu.map(x => x.replace(/\d+/g, "").trim()).join("|") === "Mi día|Acompañamientos|Cómo están|Agenda|Mis contenidos|Ajustes", "menú de arriba: " + menu.map(x => x.trim()).join(", "));
   ok(/Lo que te toca/i.test(t) && /Tus citas de hoy/i.test(t) && /Tu rutina/i.test(t), "«Mi día» reúne pendientes, citas de hoy y la rutina");
   await foto(adam, "11-mi-dia");
   const antes = await adam.locator("[data-hecho]").count();
@@ -526,6 +526,29 @@ try {
   ok(await prog.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "la página del programa cabe en un móvil de 360px");
   await foto(prog, "21-pagina-programa");
   await prog.context().close();
+
+  // Cómo se sienten: calendario de ánimo en el panel
+  console.log("Cómo se siente cada una (panel)");
+  const diaMadrid = n => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() - n * 864e5));
+  await insertar({ filas: { animo: [{ clienta_id: anaId, dia: diaMadrid(2), nivel: 2, palabra: "cansada" }, { clienta_id: anaId, dia: diaMadrid(5), nivel: 5, palabra: "en paz" }] } });
+  await adam.click('[data-v="animo"]'); await esperar(900);
+  t = await texto(adam);
+  ok(/Cómo están hoy/i.test(t) && /Sus días ·/i.test(t) && await adam.locator(`.estados [data-cal="${anaId}"]`).count() === 1, "la pestaña «Cómo están» muestra una fila por persona y una columna por día");
+  ok(await adam.locator(`[data-ce="${anaId}|${diaMadrid(2)}"].n2`).count() === 1 && /Días difíciles en los últimos 3 días: .*Ana/.test(t), "se ven sus caritas por día y quién tuvo días difíciles");
+  await foto(adam, "22-panel-como-estan");
+  await adam.click(`[data-ce="${anaId}|${diaMadrid(2)}"]`); await esperar(400);
+  ok(/cansada/.test(await dlg(adam)) && /Difícil/.test(await dlg(adam)), "al tocar un día se ve su carita y su palabra");
+  await adam.click("#ceCal"); await esperar(1000);
+  t = await texto(adam);
+  ok(/Cómo se siente Ana/i.test(t) && await adam.locator(".cal [data-amdia]").count() >= 1 && /en resumen/i.test(t), "desde ahí se abre su calendario del mes");
+  await foto(adam, "23-panel-calendario-ella");
+  await adam.click('[data-at="resumen"]'); await esperar(500);
+  ok(/Cómo se siente · 14 días/i.test(await texto(adam)), "su resumen muestra sus últimos 14 días");
+  await adam.click('[data-at-ir="animo"]'); await esperar(500);
+  ok(/Cómo se siente Ana/i.test(await texto(adam)), "«Ver su calendario» lleva al calendario");
+  await adam.setViewportSize({ width: 390, height: 844 }); await adam.click('[data-v="animo"]'); await esperar(900);
+  await foto(adam, "24-panel-como-estan-movil");
+  await adam.setViewportSize({ width: 1280, height: 900 });
 
   console.log("Privacidad de los avisos");
   const fuente = fs.readFileSync(path.join(DIR, "..", "index.html"), "utf8");
