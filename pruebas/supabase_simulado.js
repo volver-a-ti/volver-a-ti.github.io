@@ -15,6 +15,7 @@
     eq(c, v) { this.q.filtros.push({ c, op: "eq", v }); return this; }
     neq(c, v) { this.q.filtros.push({ c, op: "neq", v }); return this; }
     gte(c, v) { this.q.filtros.push({ c, op: "gte", v }); return this; }
+    lt(c, v) { this.q.filtros.push({ c, op: "lt", v }); return this; }
     lte(c, v) { this.q.filtros.push({ c, op: "lte", v }); return this; }
     in(c, v) { this.q.filtros.push({ c, op: "in", v }); return this; }
     is(c, v) { this.q.filtros.push({ c, op: "is", v }); return this; }
