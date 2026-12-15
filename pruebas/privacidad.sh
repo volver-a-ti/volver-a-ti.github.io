@@ -61,3 +61,15 @@ P -d existente -f migraciones/019_deshacer.sql >/dev/null
 P -d existente -c "select count(*) from sesiones" >/dev/null
 P -d existente -f migraciones/019_recordatorio_whatsapp.sql >/dev/null
 echo "   ok: se deshace y se vuelve a aplicar sin errores; los datos anteriores siguen ahí"
+
+echo "9) Actualización 020 (AREVALO GROUP) sobre la base existente (dos veces) + comprobaciones"
+P -d existente -f migraciones/020_arevalo_group.sql >/dev/null
+P -d existente -f migraciones/020_arevalo_group.sql >/dev/null
+P -d existente -o /dev/null -f pruebas/privacidad_020.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /   /'
+
+echo "10) Deshacer la 020 y volver a aplicarla"
+P -d existente -f migraciones/020_deshacer.sql >/dev/null
+P -d existente -c "select count(*) from perfiles" >/dev/null
+P -d existente -f migraciones/020_arevalo_group.sql >/dev/null
+P -d existente -c "select 1 from grupo_marcas having count(*) = 5" | grep -q 1
+echo "   ok: se deshace y se vuelve a aplicar sin errores; Volver a Ti sigue intacta"
