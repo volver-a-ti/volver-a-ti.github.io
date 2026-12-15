@@ -1524,7 +1524,7 @@ const VISTA_VIEJA = { plantillas: ["contenidos", "plantillas"], biblioteca: ["co
 const SUBC = [["plantillas", "Plantillas"], ["biblioteca", "Biblioteca"], ["motivacion", "Motivación"], ["varias", "Enviar a varias"]];
 async function vistaAdam() {
   if (VISTA_VIEJA[S.vista]) [S.vista, S.cvista] = VISTA_VIEJA[S.vista];
-  S.vista = S.vista || "dia";
+  S.vista = S.vista || "dia"; AG.ok = false; // la agenda se relee cada vez que se abre (las citas pueden cambiar solas)
   await cargarAdam();
   const tab = (v, t, extra = "") => `<button class="tab" data-v="${v}" aria-selected="${S.vista === v}">${t}${extra}</button>`, cv = S.cvista || "plantillas";
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
