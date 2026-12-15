@@ -37,6 +37,7 @@ const DEF = {
   grupo_cuentas: () => ({ usuario: "", enlace: "", objetivo: "", creado: ahora() }),
   grupo_contenido: () => ({ plataforma: "", formato: "", guion: "", estado: "idea", fecha: null, enlace: "", tambien_en: [], creado: ahora(), actualizado: ahora() }),
   grupo_tareas: () => ({ marca: null, nota: "", fecha: null, prioridad: "normal", hecha: null, creado: ahora() }),
+  grupo_contactos: () => ({ contenido_id: null, origen: "", telefono: "", email: "", interes: "", mensaje: "", estado: "nuevo", nota: "", creado: ahora() }),
   grupo_metas: () => ({ marca: null, nota: "", fecha: null, lograda: null, creado: ahora() }),
   plantillas_practica: () => ({ tipo: "tarea", para_que: "", descripcion: "", duracion: "", cuando: "", url: "", usos: 0, usado: null, creado: ahora() }),
 };
@@ -190,6 +191,16 @@ function ejecutar(Q, u) {
 function rpc(n, a, u) {
   const mia = (t, id) => DB[t].find(r => r.id === id && r.clienta_id === u);
   switch (n) {
+    case "marca_publica": { const m = DB.grupo_marcas.find(x => x.id === a.m); return { data: m ? [{ id: m.id, nombre: m.nombre, lema: m.lema, descripcion: m.descripcion, color: m.color }] : [] }; }
+    case "pedir_informacion": { // como la función de la 020
+      if (!DB.grupo_marcas.some(x => x.id === a.m)) return { error: { message: "marca desconocida" } };
+      const tel = String(a.t || "").replace(/[^0-9+]/g, ""), e = String(a.e || "").trim().toLowerCase();
+      if (String(a.n || "").trim().length < 2) return { error: { message: "falta el nombre" } };
+      if (tel.length < 7 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return { error: { message: "falta un teléfono o un correo" } };
+      if (DB.grupo_contactos.some(x => x.marca === a.m && Date.now() - new Date(x.creado) < 6e5 && ((tel && x.telefono === tel) || (e && x.email === e)))) return {};
+      DB.grupo_contactos.push({ ...DEF.grupo_contactos(), id: uid(), marca: a.m, contenido_id: DB.grupo_contenido.some(x => x.id === a.c) ? a.c : null, origen: a.o || "", nombre: String(a.n).trim(), telefono: tel, email: e, interes: a.i || "", mensaje: a.msg || "" });
+      return {};
+    }
     case "registrar_visita": { const p = DB.perfiles.find(x => x.id === u); if (p) p.ultima_visita = ahora(); return {}; }
     case "marcar_visto": { const r = mia("recursos", a.rid); if (r) r.visto = true; return {}; }
     case "marcar_recordatorio": { const r = mia("recordatorios", a.rid); if (r) r.hecho = a.valor; return {}; }

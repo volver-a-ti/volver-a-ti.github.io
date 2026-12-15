@@ -177,17 +177,39 @@ const ESTADOS = [["idea", "Idea"], ["guion", "Guion"], ["grabar", "Por grabar"],
 const nombreEstado = e => (ESTADOS.find(x => x[0] === e) || ["", e])[1];
 const ESTADO_MARCA = { activa: "Activa", lanzamiento: "En lanzamiento", idea: "En idea" };
 
-const G = { user: null, marcas: [], cont: [], tareas: [], metas: [], cuentas: [], acomp: null, mes: hoy().slice(0, 7), fm: "", fp: "", modo: "calendario", verHechas: false };
+const G = { user: null, marcas: [], cont: [], tareas: [], metas: [], cuentas: [], contactos: [], sinContactos: false, fc: "nuevo", acomp: null, mes: hoy().slice(0, 7), fm: "", fp: "", modo: "calendario", verHechas: false };
 const marca = id => G.marcas.find(m => m.id === id);
 const colorDe = id => marca(id)?.color || "#C9A86A";
 const nombreDe = id => id ? (marca(id)?.nombre || id) : "AREVALO GROUP";
+
+/* ============ Interesados: enlaces y WhatsApp ============ */
+const BASE = (CFG.appUrl || location.origin).replace(/\/$/, "");
+const enlaceInfo = (mc, c) => `${BASE}/info?m=${encodeURIComponent(mc)}${c ? `&c=${c.id}${c.plataforma ? `&o=${encodeURIComponent(c.plataforma)}` : ""}` : ""}`;
+const nuevos = () => G.contactos.filter(x => x.estado === "nuevo");
+const deLaPieza = id => G.contactos.filter(x => x.contenido_id === id).length;
+const ESTADO_CONTACTO = [["nuevo", "Nuevos"], ["contactado", "Contactados"], ["cliente", "Clientes"], ["descartado", "Descartados"]];
+function waContacto(x) {
+  const tel = (x.telefono || "").replace(/[^0-9]/g, ""); if (tel.length < 7) return "";
+  const txt = `Hola, ${x.nombre.split(" ")[0]}. Soy el Dr. Adam Arévalo. Gracias por escribirnos${x.marca !== "dr-adam" ? ` a ${nombreDe(x.marca)}` : ""}${x.interes ? ` por «${x.interes}»` : ""}. Me gustaría conocer un poco más de lo que buscas. ¿Cuándo te viene bien que hablemos?`;
+  return `https://wa.me/${tel}?text=${encodeURIComponent(txt)}`;
+}
+async function copiar(txt) { try { await navigator.clipboard.writeText(txt); toast("Enlace copiado"); } catch (_) { prompt("Copia este enlace:", txt); } }
+function filaContacto(x, conMarca = true) {
+  const p = x.contenido_id && G.cont.find(c => c.id === x.contenido_id), wa = waContacto(x);
+  return `<div class="item"><span class="dot" style="--c:${esc(colorDe(x.marca))};margin-top:8px"></span><div class="tx"><div class="tit">${esc(x.nombre)} ${x.estado === "nuevo" ? `<span class="pill oro">Nuevo</span>` : ""}</div>
+    <div class="small muted">${conMarca ? `${esc(nombreDe(x.marca))} · ` : ""}${x.interes ? `${esc(x.interes)} · ` : ""}${fechaCorta(x.creado.slice(0, 10))}${p ? ` · vino de «${esc(p.titulo)}»` : x.origen ? ` · desde ${esc(x.origen)}` : ""}</div>
+    ${x.mensaje ? `<div class="small" style="margin-top:4px">«${esc(x.mensaje)}»</div>` : ""}
+    <div class="small dim">${esc(x.telefono)}${x.telefono && x.email ? " · " : ""}${esc(x.email)}</div>
+    <div class="row" style="margin-top:8px;gap:6px">${wa ? `<a class="btn sm" href="${esc(wa)}" target="_blank" rel="noopener" data-contactado="${x.id}">WhatsApp</a>` : ""}${x.email ? `<a class="btn sm sec2" href="mailto:${esc(x.email)}">Correo</a>` : ""}
+    <select data-estado-c="${x.id}" style="width:auto;padding:5px 10px;font-size:.8rem">${ESTADO_CONTACTO.map(([k, t]) => `<option value="${k}" ${x.estado === k ? "selected" : ""}>${t.slice(0, -1)}</option>`).join("")}</select></div></div></div>`;
+}
 
 /* ============ Acceso ============ */
 function cabecera(derecha = "") {
   const v = vista();
   return `<header class="top"><div class="wrap"><div class="topbar"><span class="pres">Presidencia</span><div class="row" style="gap:8px">${derecha}</div></div>
   <h1 class="logo">AREVALO GROUP<small>Dr. Adam Arévalo · Fundador y CEO</small></h1><span class="filete"></span>
-  ${G.user && G.marcas.length ? `<nav class="tabs">${[["inicio", "Inicio"], ["contenido", "Contenido"], ["tareas", "Tareas"], ["metas", "Lanzamientos y metas"]].map(([k, t]) => `<button class="tab" data-ir="${k}" aria-selected="${v.n === k}">${t}</button>`).join("")}</nav>
+  ${G.user && G.marcas.length ? `<nav class="tabs">${[["inicio", "Inicio"], ["interesados", `Interesados${nuevos().length ? ` · ${nuevos().length}` : ""}`], ["contenido", "Contenido"], ["tareas", "Tareas"], ["metas", "Lanzamientos y metas"]].map(([k, t]) => `<button class="tab" data-ir="${k}" aria-selected="${v.n === k}">${t}</button>`).join("")}</nav>
   <div class="marcas-nav">${G.marcas.map(m => `<button class="mchip" style="--c:${esc(m.color)}" data-ir="marca/${esc(m.id)}" aria-selected="${v.n === "marca" && v.id === m.id}"><span class="dot"></span>${esc(m.nombre)}</button>`).join("")}</div>` : ""}
   </div></header>`;
 }
@@ -234,23 +256,25 @@ async function iniciar() {
   pintar();
 }
 async function cargar() {
-  const [m, c, t, me, cu, pf] = await Promise.all([
+  const [m, c, t, me, cu, pf, ct] = await Promise.all([
     sb.from("grupo_marcas").select("*").order("orden"),
     sb.from("grupo_contenido").select("*").order("fecha", { ascending: true, nullsFirst: false }),
     sb.from("grupo_tareas").select("*").order("creado"),
     sb.from("grupo_metas").select("*").order("fecha", { ascending: true, nullsFirst: false }),
     sb.from("grupo_cuentas").select("*").order("creado"),
-    sb.from("perfiles").select("id,estado")
+    sb.from("perfiles").select("id,estado"),
+    sb.from("grupo_contactos").select("*").order("creado", { ascending: false })
   ]);
   if (m.error) { console.error(m.error); return false; }
   G.marcas = m.data || []; G.cont = c.data || []; G.tareas = t.data || []; G.metas = me.data || []; G.cuentas = cu.data || [];
+  G.contactos = ct.data || []; G.sinContactos = !!ct.error;
   const p = (pf.data || []).filter(x => x.id !== G.user.id);
   G.acomp = pf.error ? null : { activas: p.filter(x => x.estado === "activa").length, nuevas: p.filter(x => x.estado === "pendiente").length };
   return true;
 }
 
 /* ============ Navegación ============ */
-function vista() { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith("marca/")) return { n: "marca", id: h.slice(6) }; return { n: ["contenido", "tareas", "metas"].includes(h) ? h : "inicio" }; }
+function vista() { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith("marca/")) return { n: "marca", id: h.slice(6) }; return { n: ["contenido", "tareas", "metas", "interesados"].includes(h) ? h : "inicio" }; }
 window.addEventListener("hashchange", () => { if (G.user && G.marcas.length) { pintar(); scrollTo(0, 0); } });
 function pintar() {
   const v = vista();
@@ -262,6 +286,7 @@ function pintar() {
   else if (v.n === "contenido") vContenido(m);
   else if (v.n === "tareas") vTareas(m);
   else if (v.n === "metas") vMetas(m);
+  else if (v.n === "interesados") vInteresados(m);
   else vInicio(m);
   enlazar(m);
 }
@@ -274,6 +299,10 @@ function enlazar(m) {
   m.querySelectorAll("[data-lograda]").forEach(x => x.onclick = () => marcarMeta(x.dataset.lograda));
   m.querySelectorAll("[data-publicar]").forEach(x => x.onclick = e => { e.stopPropagation(); publicar(x.dataset.publicar); });
   m.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { location.hash = b.dataset.ir; });
+  m.querySelectorAll("[data-copiar]").forEach(b => b.onclick = e => { e.stopPropagation(); copiar(b.dataset.copiar); });
+  m.querySelectorAll("[data-estado-c]").forEach(s => s.onchange = () => guardar("grupo_contactos", s.dataset.estadoC, { estado: s.value }));
+  m.querySelectorAll("[data-contactado]").forEach(a => a.addEventListener("click", () => { const x = G.contactos.find(c => c.id === a.dataset.contactado); if (x?.estado === "nuevo") setTimeout(() => guardar("grupo_contactos", x.id, { estado: "contactado" }), 300); }));
+  if (G.sinContactos) m.insertAdjacentHTML("afterbegin", `<div class="card" style="margin-bottom:18px;border-color:var(--oro)"><p class="small"><b>Falta un paso para recibir interesados:</b> vuelve a ejecutar el archivo <b>020_arevalo_group.sql</b> en el <a class="link" href="https://supabase.com/dashboard/project/tjhktmepzufgkqvkrswp/sql/new" target="_blank" rel="noopener">editor de Supabase</a>. No borra nada.</p></div>`);
   m.querySelectorAll("[data-nuevo]").forEach(b => b.onclick = () => {
     const [tipo, mc, f] = b.dataset.nuevo.split("|");
     if (tipo === "contenido") editarContenido(null, { marca: mc || "", fecha: f || "" });
@@ -287,6 +316,7 @@ function enlazar(m) {
 const chip = c => `<div class="chip ${c.estado === "publicado" ? "pub" : ""}" style="--c:${esc(colorDe(c.marca))}" data-pieza="${c.id}" title="${esc(nombreDe(c.marca))} · ${esc(c.titulo)}"><span>${c.plataforma ? `<b>${esc(c.plataforma)}</b> · ` : ""}${esc(c.titulo)}</span></div>`;
 const pieza = c => `<div class="pieza" style="--c:${esc(colorDe(c.marca))}" data-pieza="${c.id}"><div>${esc(c.titulo)}</div>
   <div class="meta">${esc(nombreDe(c.marca))}${c.plataforma ? ` · ${esc(c.plataforma)}` : ""}${c.formato ? ` · ${esc(c.formato)}` : ""}${c.fecha ? ` · ${fechaCorta(c.fecha)}` : ""}</div>
+  ${deLaPieza(c.id) ? `<div class="meta" style="color:var(--oro-claro)">${plural(deLaPieza(c.id), "interesado", "interesados")}</div>` : ""}
   ${(c.tambien_en || []).length ? `<div class="meta">También alimenta: ${c.tambien_en.map(x => esc(nombreDe(x))).join(", ")}</div>` : ""}</div>`;
 function filaTarea(t, conMarca = true) {
   const atrasada = !t.hecha && t.fecha && t.fecha < hoy();
@@ -321,7 +351,7 @@ function vInicio(m) {
   const ideas = G.cont.filter(c => c.estado === "idea").length;
   const familia = G.cont.filter(c => (c.tambien_en || []).length && c.estado !== "publicado").slice(0, 6);
   const proximas = G.metas.filter(g => !g.lograda).slice(0, 5);
-  const nada = !paraHoy.length && !contHoy.length && !atrasado.length && !importantes.length;
+  const nada = !paraHoy.length && !contHoy.length && !atrasado.length && !importantes.length && !nuevos().length;
   m.innerHTML = `
   <div class="row between" style="align-items:flex-end"><div><p class="eyebrow">${fechaLarga(h)}</p><h2 style="margin-top:6px">${hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches"}, presidente.</h2>
   <p class="voz" style="margin-top:6px">Una visión, cinco caminos. Todo lo que construyes, en un solo lugar.</p></div>
@@ -329,12 +359,14 @@ function vInicio(m) {
   <div class="kpis sec" style="margin-top:22px">
     <div class="kpi"><b>${paraHoy.length + contHoy.length}</b><span>Para hoy</span></div>
     <div class="kpi"><b>${semanaN}</b><span>Piezas esta semana</span></div>
+    <div class="kpi" style="cursor:pointer" data-ir="interesados"><b>${nuevos().length}</b><span>Interesados nuevos</span></div>
     <div class="kpi"><b>${ideas}</b><span>Ideas guardadas</span></div>
     <div class="kpi" style="cursor:pointer" data-ir="marca/volver-a-ti"><b>${G.acomp ? G.acomp.activas : "–"}</b><span>Acompañamientos activos${G.acomp?.nuevas ? ` · ${G.acomp.nuevas} nueva${G.acomp.nuevas > 1 ? "s" : ""}` : ""}</span></div>
   </div>
   <div class="grid g2 sec">
     <div class="card"><p class="eyebrow">Tu día</p>
       ${nada ? `<p class="empty">Nada pendiente para hoy. Buen momento para crear.</p>` : ""}
+      ${nuevos().slice(0, 3).map(x => filaContacto(x)).join("")}${nuevos().length > 3 ? `<button class="link" data-ir="interesados" style="margin:6px 0">Ver los ${nuevos().length} interesados nuevos</button>` : ""}
       ${[...paraHoy, ...importantes].map(t => filaTarea(t)).join("")}
       ${[...atrasado, ...contHoy].map(c => `<div class="item"><span class="dot" style="--c:${esc(colorDe(c.marca))};margin-top:8px"></span><div class="tx" data-pieza="${c.id}" style="cursor:pointer"><div class="tit">${esc(c.titulo)}</div>
         <div class="small muted">${esc(nombreDe(c.marca))}${c.plataforma ? ` · ${esc(c.plataforma)}` : ""} · ${nombreEstado(c.estado)}${c.fecha < h ? ` · <span class="pill vino">Era para el ${fechaCorta(c.fecha)}</span>` : ""}</div></div>
@@ -437,6 +469,9 @@ function vMarca(m, mc) {
     <div class="row" style="margin-top:16px">${mc.id === "volver-a-ti" ? `<a class="btn vino" href="/">Abrir mis Acompañamientos${G.acomp ? ` · ${G.acomp.activas} activas` : ""}</a>` : enlace ? `<a class="btn sec2" href="${esc(enlace)}" target="_blank" rel="noopener">Abrir su web</a>` : ""}
     <button class="btn" data-nuevo="contenido|${esc(mc.id)}">+ Contenido</button><button class="btn sec2" data-nuevo="tarea|${esc(mc.id)}">+ Tarea</button></div></div>
   ${mc.id === "volver-a-ti" && G.acomp ? `<div class="kpis sec"><div class="kpi"><b>${G.acomp.activas}</b><span>Mujeres en proceso</span></div><div class="kpi"><b>${G.acomp.nuevas}</b><span>Personas nuevas esperando</span></div><div class="kpi"><b>${c.filter(x => x.estado !== "publicado").length}</b><span>Piezas de contenido en marcha</span></div></div>` : ""}
+  <div class="sec card" style="border-color:${esc(mc.color)}"><div class="row between"><div style="min-width:0;flex:1"><p class="eyebrow">Enlace para pedir información</p><p class="small muted">Ponlo en la bio de sus cuentas. Quien lo rellene te llega a «Interesados».</p>
+    <p class="small" style="margin-top:6px;word-break:break-all;color:var(--oro-claro)">${esc(enlaceInfo(mc.id))}</p></div><div class="row"><a class="btn sm sec2" href="${esc(enlaceInfo(mc.id))}" target="_blank" rel="noopener">Ver página</a><button class="btn sm" data-copiar="${esc(enlaceInfo(mc.id))}">Copiar</button></div></div>
+    ${G.contactos.filter(x => x.marca === mc.id).slice(0, 3).map(x => filaContacto(x, false)).join("")}${G.contactos.filter(x => x.marca === mc.id).length > 3 ? `<button class="link" data-ir="interesados">Ver todos</button>` : ""}</div>
   <div class="sec card"><div class="row between"><div><p class="eyebrow">Cuentas</p><p class="small muted">Dónde vive esta marca.</p></div><button class="btn sm sec2" data-nuevo="cuenta|${esc(mc.id)}">+ Cuenta</button></div>
     <div class="grid g3" style="margin-top:12px;gap:10px">${cuentas.map(a => `<div class="cuenta" style="cursor:pointer" data-cuenta="${a.id}"><span class="dot" style="--c:${esc(mc.color)}"></span><div style="flex:1;min-width:0"><b>${esc(a.plataforma)}</b> <span class="muted small">${esc(a.usuario)}</span>${a.objetivo ? `<div class="small dim">${esc(a.objetivo)}</div>` : ""}</div>${safeUrl(a.enlace) ? `<a class="link" href="${esc(safeUrl(a.enlace))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir</a>` : ""}</div>`).join("") || `<p class="empty">Añade sus cuentas: Instagram, TikTok, YouTube… y el ritmo que quieres en cada una.</p>`}</div></div>
   <div class="sec"><p class="eyebrow">Esta semana</p>${semana(lun, c, mc.id)}</div>
@@ -448,6 +483,25 @@ function vMarca(m, mc) {
   ${alimentan.length ? `<div class="sec card"><p class="eyebrow">Lo que le llega de la familia</p>${alimentan.map(pieza).join("")}</div>` : ""}`;
   $("#edM").onclick = () => editarMarca(mc);
   m.querySelectorAll("[data-cuenta]").forEach(x => x.onclick = () => editarCuenta(G.cuentas.find(a => a.id === x.dataset.cuenta), mc.id));
+}
+
+/* ============ Interesados ============ */
+function vInteresados(m) {
+  const l = G.contactos.filter(x => (!G.fm || x.marca === G.fm) && (G.fc === "todos" || x.estado === G.fc));
+  const porPieza = {}; G.contactos.forEach(x => { if (x.contenido_id) porPieza[x.contenido_id] = (porPieza[x.contenido_id] || 0) + 1; });
+  const top = Object.entries(porPieza).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => [G.cont.find(c => c.id === id), n]).filter(x => x[0]);
+  m.innerHTML = `<div class="row between"><div><p class="eyebrow">Interesados</p><h2 style="margin-top:4px">Personas que llegan desde tu contenido</h2>
+    <p class="small muted" style="margin-top:6px;max-width:640px">Cada marca tiene su página para pedir información. Pon su enlace en la bio y en tus publicaciones: quien la rellena aparece aquí, con la pieza de la que vino y un WhatsApp ya escrito.</p></div></div>
+  <div class="row" style="margin-top:16px">${[...ESTADO_CONTACTO, ["todos", "Todos"]].map(([k, t]) => `<button class="tab" data-fc="${k}" aria-selected="${G.fc === k}">${t} · ${k === "todos" ? G.contactos.length : G.contactos.filter(x => x.estado === k).length}</button>`).join("")}
+    <span style="flex:1"></span><select id="fm" style="width:auto"><option value="">Todas las marcas</option>${G.marcas.map(x => `<option value="${esc(x.id)}" ${G.fm === x.id ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></div>
+  <div class="grid g2 sec" style="margin-top:16px;align-items:start">
+    <div class="card">${l.map(x => filaContacto(x)).join("") || `<p class="empty">${G.fc === "nuevo" ? "No hay interesados nuevos. Comparte el enlace de tus marcas para que lleguen aquí." : "Nadie por aquí todavía."}</p>`}</div>
+    <div class="stack"><div class="card"><p class="eyebrow">Enlaces para pedir información</p><p class="small muted" style="margin:4px 0 8px">Uno por marca, para la bio o para cualquier publicación.</p>
+      ${G.marcas.map(x => `<div class="item"><span class="dot" style="--c:${esc(x.color)};margin-top:8px"></span><div class="tx"><div class="tit">${esc(x.nombre)}</div><div class="small dim" style="word-break:break-all">${esc(enlaceInfo(x.id))}</div></div><button class="btn sm sec2" data-copiar="${esc(enlaceInfo(x.id))}">Copiar</button></div>`).join("")}</div>
+      <div class="card"><p class="eyebrow">El contenido que más personas trae</p>${top.map(([c, n]) => `<div class="item"><span class="dot" style="--c:${esc(colorDe(c.marca))};margin-top:8px"></span><div class="tx" data-pieza="${c.id}" style="cursor:pointer"><div class="tit">${esc(c.titulo)}</div><div class="small muted">${esc(nombreDe(c.marca))}${c.plataforma ? ` · ${esc(c.plataforma)}` : ""}</div></div><span class="pill oro">${n}</span></div>`).join("") || `<p class="empty">Abre una pieza de contenido y copia su enlace propio: así sabrás qué reel o post te trae a cada persona.</p>`}</div></div>
+  </div>`;
+  m.querySelectorAll("[data-fc]").forEach(b => b.onclick = () => { G.fc = b.dataset.fc; pintar(); });
+  $("#fm").onchange = e => { G.fm = e.target.value; pintar(); };
 }
 
 /* ============ Guardar ============ */
@@ -483,6 +537,8 @@ function editarContenido(c, pre = {}) {
     <div class="f2"><label>Formato<select name="formato">${opts(FORMATOS, v.formato)}</select></label><label>Estado<select name="estado">${ESTADOS.map(([k, t]) => `<option value="${k}" ${v.estado === k ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
     <div class="f2"><label>Fecha de publicación<input type="date" name="fecha" value="${esc(v.fecha || "")}"></label><label>Enlace (cuando esté publicado)<input name="enlace" value="${esc(v.enlace || "")}" placeholder="https://"></label></div>
     <label>Guion, texto o notas<textarea name="guion" placeholder="Gancho, mensaje, llamada a la acción…">${esc(v.guion || "")}</textarea></label>
+    ${c ? `<div class="card" style="padding:12px;background:var(--night)"><p class="small" style="font-weight:600">Enlace de esta pieza para pedir información${deLaPieza(c.id) ? ` · <span style="color:var(--oro-claro)">${plural(deLaPieza(c.id), "interesado", "interesados")}</span>` : ""}</p>
+      <p class="small muted">Ponlo en la descripción o en la historia: sabrás que esa persona vino de aquí.</p><div class="row" style="margin-top:6px"><input readonly value="${esc(enlaceInfo(c.marca, c))}" style="flex:1;font-size:.8rem;padding:7px 10px" id="enl"><button type="button" class="btn sm" id="copiaEnl">Copiar</button></div></div>` : ""}
     <div><p class="small muted" style="margin-bottom:6px;font-weight:600">También alimenta a</p><div class="checks" id="tam">${G.marcas.map(x => `<label><input type="checkbox" value="${esc(x.id)}" ${(v.tambien_en || []).includes(x.id) ? "checked" : ""}><span class="dot" style="--c:${esc(x.color)}"></span>${esc(x.nombre)}</label>`).join("")}</div></div>
     ${pieForm(c ? "Borrar esta pieza" : "")}
   </form>`);
@@ -492,7 +548,7 @@ function editarContenido(c, pre = {}) {
   f.onsubmit = e => { e.preventDefault();
     guardar("grupo_contenido", c?.id, { titulo: f.titulo.value.trim(), marca: f.marca.value, plataforma: f.plataforma.value, formato: f.formato.value, estado: f.estado.value,
       fecha: f.fecha.value || null, enlace: f.enlace.value.trim(), guion: f.guion.value, tambien_en: [...f.querySelectorAll("#tam input:checked")].map(i => i.value), actualizado: new Date().toISOString() }); };
-  if (c) $("#del").onclick = () => borrar("grupo_contenido", c.id, "esta pieza");
+  if (c) { $("#del").onclick = () => borrar("grupo_contenido", c.id, "esta pieza"); $("#copiaEnl").onclick = () => copiar($("#enl").value); }
 }
 function editarTarea(t, pre = {}) {
   const v = t || { marca: pre.marca || "", prioridad: "normal" };
