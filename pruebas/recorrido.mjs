@@ -436,6 +436,30 @@ try {
   await adam.click('[data-v="panel"]'); await esperar(600);
   const mananaMadrid = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(manana) === new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() + 864e5));
   if (mananaMadrid) ok(/No tiene el aviso de citas activado/.test(await texto(adam)) && await adam.locator("[data-recita]").count() >= 1, "el panel avisa de quién no recibirá el aviso de mañana y ofrece recordárselo por WhatsApp");
+  // Recordatorio por WhatsApp 3 h 30 min antes de la sesión
+  const pronto = { id: "eeeeeeee-0000-4000-8000-0000000000e2", clienta_id: anaId, fecha: new Date(Date.now() + 2 * 36e5).toISOString(), lugar: "Zoom", enlace: "https://zoom.us/j/888", estado: "programada", zona: "America/Bogota" };
+  await insertar({ filas: { sesiones: [pronto] } });
+  await adam.goto(BASE + "/?recordar=" + pronto.id); await esperar(1500);
+  t = await dlg(adam);
+  ok(/¿Avisarle por WhatsApp\?/.test(t), "al tocar el aviso del teléfono se abre el recordatorio listo para enviar");
+  const txtRec = await adam.inputValue("#avTxt");
+  ok(/^Hola, Ana\. Te recuerdo que hoy tenemos nuestra sesión a las \d{1,2}:\d{2}/.test(txtRec) && /zoom\.us\/j\/888/.test(txtRec), "el mensaje lleva su nombre, la hora de hoy y el enlace");
+  ok(!/emergencia|crisis|psic|coach/i.test(txtRec), "el recordatorio no lleva etiquetas profesionales ni avisos de crisis");
+  await cerrarDialogo(adam); await esperar(300);
+  ok(/Recordatorio por enviar/i.test(await texto(adam)) && await adam.locator("[data-recordar]").count() === 1, "el panel muestra el recordatorio pendiente arriba");
+  await foto(adam, "22-recordatorio-por-enviar");
+  await adam.click("[data-recordar]"); await esperar(400);
+  if (await adam.locator("#avTel").count()) await adam.fill("#avTel", "573001112233");
+  await adam.evaluate(() => { window.__abierto = ""; window.open = u => { window.__abierto = u; return null; }; });
+  await adam.click("#avGo"); await esperar(700);
+  const abierto = await adam.evaluate(() => window.__abierto);
+  ok(abierto.startsWith("https://wa.me/") && decodeURIComponent(abierto).includes("Te recuerdo que hoy"), "abre WhatsApp con el mensaje ya escrito");
+  E = await estado();
+  ok(!!E.DB.sesiones.find(x => x.id === pronto.id).recordado, "queda marcado que ya se lo envió");
+  ok(await adam.locator("[data-recordar]").count() === 0, "y desaparece del panel");
+  await adam.click('[data-v="ajustes"]'); await esperar(1500);
+  ok(/Avisos en tu teléfono/i.test(await texto(adam)) && /3 h 30 min antes de cada sesión/.test(await texto(adam)), "en Ajustes el Dr. Adam puede activar los avisos en su teléfono");
+  await adam.click('[data-v="panel"]'); await esperar(400);
 
   // Página pública del programa
   const prog = await contexto("Programa", movil("America/Bogota", 360));

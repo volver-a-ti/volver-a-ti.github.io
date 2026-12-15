@@ -6,7 +6,8 @@ const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 // - GET o {tipo:"clave"}        → comprobar que funciona y devolver la clave pública
 // - {tipo:"prueba"}             → aviso de prueba a quien la llama (sesión iniciada)
 // - {tipo:"nuevo", ids, cuerpo} → solo el Dr. Adam: avisa a esas personas
-// - {tipo:"diario"}             → solo el reloj de la base de datos (cabecera x-clave): recordatorio diario y aviso el día antes de cada cita
+// - {tipo:"diario"}             → solo el reloj de la base de datos (cabecera x-clave, cada 5 min): recordatorio diario, aviso el día antes de cada cita
+//                                  y, al Dr. Adam, 3 h 30 min antes de cada sesión: «envíale el recordatorio por WhatsApp»
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-clave", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const resp = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -79,9 +80,9 @@ async function enviarUno(sub, datos, cfg) {
   if (!r.ok) console.log("push", r.status, (await r.text()).slice(0, 200));
   return r.ok;
 }
-async function enviar(subs, cuerpo, url = "/") {
+async function enviar(subs, cuerpo, url = "/", tag) {
   const cfg = await config(); let n = 0;
-  for (const s of subs || []) { try { if (await enviarUno(s, { titulo: "Volver a Ti", cuerpo, url }, cfg)) n++; } catch (e) { console.log("error push", String(e)); } }
+  for (const s of subs || []) { try { if (await enviarUno(s, { titulo: "Volver a Ti", cuerpo, url, ...(tag ? { tag } : {}) }, cfg)) n++; } catch (e) { console.log("error push", String(e)); } }
   return n;
 }
 
@@ -120,11 +121,29 @@ Deno.serve(async req => {
       const cfg = await config();
       if (req.headers.get("x-clave") !== cfg.clave) return resp({ error: "no permitido" }, 403);
       const ahora = Date.now(); const porPersona = {};
-      for (const s of (await rest("push_subs?select=*")) || []) {
+      const todas = (await rest("push_subs?select=*")) || [];
+      const admins = new Set(((await rest("admins?select=user_id")) || []).map(a => a.user_id));
+      let total = 0;
+      // Al Dr. Adam: 3 h 30 min antes de cada sesión, un aviso para enviarle el recordatorio por WhatsApp (una sola vez por sesión).
+      const subsAdam = todas.filter(s => admins.has(s.clienta_id));
+      if (subsAdam.length) {
+        const desde = new Date(ahora).toISOString(), hasta = new Date(ahora + 210 * 60000).toISOString();
+        const proximas = (await rest(`sesiones?estado=eq.programada&fecha=gt.${encodeURIComponent(desde)}&fecha=lte.${encodeURIComponent(hasta)}&select=*&order=fecha`)) || [];
+        for (const c of proximas) {
+          if (c.recordado) continue; // ya se lo envió
+          const [p] = (await rest(`perfiles?id=eq.${c.clienta_id}&select=nombre,estado`)) || [];
+          if (p?.estado !== "activa") continue;
+          try { await rest("push_log", { method: "POST", body: { clienta_id: c.clienta_id, dia: c.fecha.slice(0, 10), tipo: "wa:" + c.id }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisado
+          const off = subsAdam[0].tz_offset || 0, h = new Date(Date.parse(c.fecha) - off * 60000).toISOString().slice(11, 16);
+          const nombre = String(p?.nombre || "").trim().split(" ")[0] || "Una persona";
+          total += await enviar(subsAdam, `${nombre}: su sesión es hoy a las ${h}. Toca aquí para enviarle el recordatorio por WhatsApp.`, `/?recordar=${c.id}`, "recordar-" + c.id);
+        }
+      }
+      for (const s of todas) {
+        if (admins.has(s.clienta_id)) continue; // los avisos de ellas no son para el Dr. Adam
         const loc = new Date(ahora - (s.tz_offset || 0) * 60000);
         (porPersona[s.clienta_id] ||= { dia: loc.toISOString().slice(0, 10), hora: loc.getUTCHours(), subs: [] }).subs.push(s);
       }
-      let total = 0;
       for (const [id, { dia, hora, subs }] of Object.entries(porPersona)) {
         const [p] = await rest(`perfiles?id=eq.${id}&select=estado,origen`);
         if (p?.origen === "app") {
