@@ -504,6 +504,17 @@ try {
   ok(await adam.locator("#fMot").count() === 1, "la motivación está en «Mis contenidos»");
   await adam.click('[data-v="ajustes"]'); await esperar(500); ok(await adam.locator("#fAj").count() === 1 && await adam.locator("#fMot").count() === 0, "«Ajustes» queda solo con los ajustes");
   await adam.setViewportSize({ width: 390, height: 844 }); await adam.click('[data-v="dia"]'); await esperar(600); await foto(adam, "11-mi-dia-movil");
+  // Se está enfriando: el ánimo bajo dos días → aviso en «Mi día» y, desde el aviso del teléfono, WhatsApp con el mensaje ya escrito
+  const ayerL = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() - 864e5)), antesL = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date(Date.now() - 3 * 864e5));
+  await insertar({ filas: { animo: [{ clienta_id: beaId, dia: ayerL, nivel: 1 }, { clienta_id: beaId, dia: antesL, nivel: 2 }] } });
+  await adam.setViewportSize({ width: 1280, height: 900 });
+  await adam.goto(BASE + "/?acercarse=" + beaId); await esperar(1500); t = await adam.locator("#avTxt").inputValue().catch(() => "");
+  ok(/estos días te han pesado/.test(t) && /Hola, Bea/.test(t), "el enlace del aviso abre WhatsApp con un mensaje ya escrito para ella");
+  await cerrarDialogo(adam); t = await texto(adam);
+  ok(/Se está enfriando/i.test(t) && /ánimo bajo/.test(t), "«Mi día» la muestra como «Se está enfriando» con su ánimo");
+  await foto(adam, "12-se-enfria");
+  await adam.locator(`[data-cari="${beaId}"]`).first().click(); await esperar(400); if (await adam.locator("#avTel").count()) await adam.fill("#avTel", "573001112233"); await adam.click("#avGo").catch(() => {}); await esperar(800);
+  ok(!(await adam.locator(`[data-cari="${beaId}"]`).count()), "al abrir WhatsApp sale de «Lo que te toca»");
 
   // Página pública del programa
   const prog = await contexto("Programa", movil("America/Bogota", 360));

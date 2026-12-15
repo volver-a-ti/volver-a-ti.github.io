@@ -1557,6 +1557,9 @@ async function vistaAdam() {
   actualizarCuenta();
   const rec = new URLSearchParams(location.search).get("recordar");
   if (rec) { history.replaceState(null, "", "/"); enviarRecordatorio(rec); }
+  // Aviso «se está enfriando»: abre WhatsApp con el mensaje preparado, o «Mi día» si son varias
+  const acer = new URLSearchParams(location.search).get("acercarse");
+  if (acer) { history.replaceState(null, "", "/"); if (acer === "todas") { if (S.vista !== "dia") { S.vista = "dia"; return vistaAdam(); } } else { const c = AD.clientas.find(x => x.id === acer); if (c) acercarse(c); else toast("Esa persona ya no está en tu panel"); } }
 }
 const actualizarCuenta = () => { const el = $("#cuentaDia"); if (!el) return; const n = pendientes().length; el.textContent = n; el.classList.toggle("hidden", !n); };
 // Vuelve a pintar la vista en la que está el Dr. Adam (tras activar, eliminar o marcar algo como hecho)
@@ -1564,6 +1567,20 @@ const refrescarVista = () => { (S.vista === "dia" ? aDia : S.vista === "agenda" 
 // Ir a la ficha de una persona, en la pestaña indicada, desde cualquier vista
 const irAFicha = (id, tab = "resumen", ses = null) => { S.vista = "panel"; S.sel = id; DC._ok = false; S.atab = tab; S.segSes = ses; vistaAdam().then(() => { if (matchMedia("(max-width:860px)").matches) setTimeout(() => $("#det")?.scrollIntoView({ behavior: "smooth" }), 400); }); };
 const diasSin = c => c.ultima_visita ? Math.floor((Date.now() - new Date(c.ultima_visita)) / 864e5) : null;
+// Quién se está enfriando: 5 días o más sin entrar, o el ánimo bajo (dos días de los últimos cinco, o ayer u hoy). La misma regla avisa al teléfono del Dr. Adam.
+const DIAS_FRIO = 5;
+function enfriamiento(c) {
+  if (!c || c.estado !== "activa") return null;
+  const b = (AD.an || []).filter(a => a.clienta_id === c.id && a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -4)).sort((x, y) => x.dia.localeCompare(y.dia));
+  if (b.length >= 2 || (b.length && b[b.length - 1].dia >= sumarDias(hoy(), -1))) return { tipo: "animo", bajos: b, k: `animo:${c.id}:${b[b.length - 1].dia}` };
+  const d = diasSin(c); if (d !== null && d >= DIAS_FRIO) return { tipo: "dias", d, k: `inact:${c.id}:${c.ultima_visita}` };
+  return null;
+}
+const textoAcercarse = (c, f) => f?.tipo === "animo"
+  ? `Hola, ${primerNombre(c)}. He visto que estos días te han pesado y quería saber cómo estás. Si te apetece, escríbeme y lo hablamos con calma. Tu espacio sigue aquí para ti:\n${APP_URL}`
+  : `Hola, ${primerNombre(c)}. Hace unos días que no te veo por tu espacio y quería saber de ti. ¿Cómo estás? Cuando quieras, aquí sigue tu proceso:\n${APP_URL}`;
+// Escribirle por WhatsApp con el mensaje ya preparado; al abrir WhatsApp sale de «Lo que te toca»
+function acercarse(c) { if (!c) return; const f = enfriamiento(c); ofrecerAviso(c, textoAcercarse(c, f), () => { if (f) { marcarHecho(f.k); if (["dia", "panel"].includes(S.vista)) refrescarVista(); } }); }
 const haceTxt = d => { const m = Math.round((Date.now() - new Date(d)) / 6e4); if (m < 2) return "hace un momento"; if (m < 60) return `hace ${m} min`; if (m < 60 * 20) return `hace ${Math.round(m / 60)} h`;
   const dd = Math.round((new Date(hoy() + "T12:00") - new Date(diaLocal(d) + "T12:00")) / 864e5); return dd <= 1 ? (dd === 1 ? "ayer" : "hoy") : `hace ${dd} días`; };
 const proximaCita = id => (AD.ses || []).find(s => s.clienta_id === id && new Date(s.fecha) > Date.now() - 2 * 36e5);
@@ -1588,10 +1605,12 @@ function pendientes() {
     t: `te respondió sobre «${esc(r.titulo)}»: <i>${corto(r.respuesta)}</i>` }));
   const notas = {}; AD.notasN.forEach(n => { const x = notas[n.clienta_id] || (notas[n.clienta_id] = { n: 0, u: "" }); x.n++; if (n.creado > x.u) x.u = n.creado; });
   Object.entries(notas).forEach(([id, x]) => L.push({ id, k: `nota:${id}:${x.u}`, o: 3, ic: "✎", cuando: x.u, ir: "resumen", t: x.n === 1 ? "compartió una nota contigo" : `compartió ${x.n} notas contigo` }));
-  AD.an.filter(a => a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -1)).forEach(a => L.push({ id: a.clienta_id, k: `animo:${a.clienta_id}:${a.dia}`, o: 2, ic: "♡", cuando: a.dia + "T12:00", ir: "resumen", cari: true,
-    t: `${a.dia === hoy() ? "hoy" : "ayer"} marcó que se siente ${MOODS[a.nivel - 1]} ${MOOD_TXT[a.nivel - 1].toLowerCase()}` }));
+  act.forEach(c => { const f = enfriamiento(c); if (!f) return;
+    if (f.tipo === "animo") { const u = f.bajos[f.bajos.length - 1], cuando = d => d === hoy() ? "hoy" : d === sumarDias(hoy(), -1) ? "ayer" : "el " + fDia(d).split(",")[0];
+      L.push({ id: c.id, k: f.k, o: 2, ic: "♡", cuando: u.dia + "T12:00", ir: "resumen", cari: true, frio: true,
+        t: f.bajos.length === 1 ? `${cuando(u.dia)} marcó que se siente ${MOODS[u.nivel - 1]} ${MOOD_TXT[u.nivel - 1].toLowerCase()}` : `estos días tiene el ánimo bajo: ${f.bajos.map(a => `${MOODS[a.nivel - 1]} ${cuando(a.dia)}`).join(", ")}` }); }
+    else L.push({ id: c.id, k: f.k, o: 2, ic: "◌", ir: "resumen", cari: true, frio: true, t: `lleva ${f.d} días sin entrar en su espacio` }); });
   act.filter(c => c.bienvenida && !AD.temasN.some(t => t.clienta_id === c.id)).forEach(c => L.push({ id: c.id, k: "ruta:" + c.id, o: 2, ic: "➝", ir: "ruta", t: "contestó su bienvenida y espera su ruta" }));
-  act.forEach(c => { const d = diasSin(c); if (d !== null && d >= 7) L.push({ id: c.id, k: `inact:${c.id}:${c.ultima_visita}`, o: 4, ic: "◌", ir: "resumen", cari: true, t: `lleva ${d} días sin entrar` }); });
   // Al cerrar el mes (del 26 al 7): a quién le falta su resumen
   const dd = +hoy().slice(8, 10), mr = mesResumen();
   if (AD.resumOk && (dd >= 26 || dd <= 7)) act.filter(c => c.creado && diaLocal(c.creado) < sumarDias(mr, 27) && !AD.resum.some(r => r.clienta_id === c.id && r.mes === mr && r.publicado))
@@ -1609,9 +1628,9 @@ function aDia() {
   const am = $("#am"), L = pendientes(), d = hoy(), hr = new Date().getHours();
   const hoyC = AD.ses.filter(s => diaLocal(s.fecha) === d), manC = AD.ses.filter(s => diaLocal(s.fecha) === sumarDias(d, 1));
   const resumen = [L.length ? (L.length === 1 ? "Tienes una cosa pendiente" : `Tienes ${L.length} cosas pendientes`) : "No tienes nada pendiente", hoyC.length ? (hoyC.length === 1 ? "una cita hoy" : `${hoyC.length} citas hoy`) : "ninguna cita hoy"].join(" y ") + ".";
-  const fila = x => `<div class="pend"><span class="pend-ic" aria-hidden="true">${x.ic}</span><div class="grow"><b>${esc(nombreDe(x.id))}</b> ${x.t}${x.cuando ? `<br><span class="small">${esc(haceTxt(x.cuando))}</span>` : ""}</div>
+  const fila = x => `<div class="pend"><span class="pend-ic" aria-hidden="true">${x.ic}</span><div class="grow">${x.frio ? `<span class="pill wine">Se está enfriando</span><br>` : ""}<b>${esc(nombreDe(x.id))}</b> ${x.t}${x.cuando ? `<br><span class="small">${esc(haceTxt(x.cuando))}</span>` : ""}</div>
     <div class="pend-acc">${x.nueva ? `<button class="btn sm" data-activar="${x.id}">Activar su espacio</button><button class="link small" data-elim="${x.id}">Eliminar</button>`
-      : `${x.cari ? `<button class="btn sm" data-cari="${x.id}">Escribirle</button>` : ""}<button class="btn ${x.cari ? "line" : ""} sm" data-c="${x.id}" data-ir="${x.ir}">${x.abrir || "Abrir"}</button><button class="btn line sm hecho" data-hecho="${esc(x.k)}" title="Quitar de la lista">✓ Hecho</button>`}</div></div>`;
+      : `${x.cari ? `<button class="btn sm" data-cari="${x.id}">Escribirle por WhatsApp</button>` : ""}<button class="btn ${x.cari ? "line" : ""} sm" data-c="${x.id}" data-ir="${x.ir}">${x.abrir || "Abrir"}</button><button class="btn line sm hecho" data-hecho="${esc(x.k)}" title="Quitar de la lista">✓ Hecho</button>`}</div></div>`;
   am.innerHTML = `${porRecordar().length ? `<div class="card alert"><p class="eyebrow">${porRecordar().length === 1 ? "Recordatorio por enviar" : porRecordar().length + " recordatorios por enviar"}</p><p class="small">Faltan menos de 3 h 30 min para su sesión. Pulsa el botón: se abre WhatsApp con el mensaje ya escrito y solo tienes que enviarlo.</p>${porRecordar().map(s => `<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span class="grow"><b>${esc(nombreDe(s.clienta_id))}</b><br><span class="small">Hoy a las ${esc(fHora(s.fecha))}${AD.clientas.find(c => c.id === s.clienta_id)?.telefono ? "" : " · aún no tienes su WhatsApp"}</span></span><button class="btn" data-recordar="${s.id}">Enviar por WhatsApp</button><button class="link small" data-yarec="${s.id}">Ya se lo envié</button></div>`).join("")}</div>` : ""}<div class="dia-cab"><p class="eyebrow">${esc(may(fDia(d)))}</p><h2>${hr < 12 ? "Buenos días" : hr < 20 ? "Buenas tardes" : "Buenas noches"}, Dr. Adam.</h2><p>${resumen}</p></div>
   <div class="cols dia"><div class="stack">
     <div class="card dark"><p class="eyebrow">Tus citas de hoy</p>${hoyC.map(s => filaCita(s)).join("") || `<p class="small">Hoy no tienes citas.</p>`}
@@ -1647,7 +1666,7 @@ async function activarEspacio(id) {
 function enlazarComunes(am) {
   am.querySelectorAll("[data-c]:not(.clienta)").forEach(b => b.onclick = () => irAFicha(b.dataset.c, b.dataset.ir || "resumen", b.dataset.ses || null));
   am.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => prepararSesion(AD.clientas.find(x => x.id === b.dataset.prep), b.dataset.ses || null));
-  am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => { const c = AD.clientas.find(x => x.id === b.dataset.cari); ofrecerAviso(c, `Hola, ${primerNombre(c)}. Pensaba en tu proceso y quería saber cómo estás. Tu espacio sigue disponible para ti:\n${APP_URL}`); });
+  am.querySelectorAll("[data-cari]").forEach(b => b.onclick = () => acercarse(AD.clientas.find(x => x.id === b.dataset.cari)));
   am.querySelectorAll("[data-recita]").forEach(b => b.onclick = () => { const s = (AD.ses || []).concat(AG.ses || []).find(x => x.id === b.dataset.recita), c = AD.clientas.find(x => x.id === s?.clienta_id); if (c) ofrecerAviso(c, avisoSesion(c, s)); });
   am.querySelectorAll("[data-activar]").forEach(b => b.onclick = async () => { b.disabled = true; const { c } = await activarEspacio(b.dataset.activar);
     if (S.vista === "panel") S.sel = c.id; refrescarVista();
@@ -1663,8 +1682,8 @@ function estadoC(c) {
   const M = [], nm = AD.msgs.filter(e => e.clienta_id === c.id).length;
   if (nm) M.push(nm === 1 ? "te escribió" : `te escribió ${nm} mensajes`);
   if (AD.rps.some(r => r.clienta_id === c.id)) M.push("respondió a su práctica");
-  if (AD.an.some(a => a.clienta_id === c.id && a.nivel && a.nivel <= 2 && a.dia >= sumarDias(hoy(), -1))) M.push("marcó un día difícil");
-  const d = diasSin(c); if (d !== null && d >= 7) M.push(`${d} días sin entrar`);
+  const f = enfriamiento(c), d = diasSin(c);
+  if (f) M.push(f.tipo === "animo" ? "se está enfriando: ánimo bajo" : `se está enfriando: ${f.d} días sin entrar`);
   if (c.bienvenida && !AD.temasN.some(t => t.clienta_id === c.id)) M.push("espera su ruta");
   if (M.length) return { k: "atencion", m: may(M.join(" · ")), o: 0 };
   if (!c.ultima_visita) return { k: "sinentrar", m: "Aún no ha entrado", o: 1 };
@@ -2529,6 +2548,7 @@ function aAjustes() {
   </div><div class="stack">
   <div class="card dark" id="calAdam"><p class="eyebrow">Tu Google Calendar</p><p class="small">Cargando…</p></div>
   <div class="card brown" id="avAdam"><p class="eyebrow">Avisos en tu teléfono</p><p>3 h 30 min antes de cada sesión te llega un aviso: «Laura: su sesión es hoy a las 18:00». Lo tocas y se abre WhatsApp con el recordatorio ya escrito para ella.</p>
+  <p>Y cada día a las 10:00, si alguien se está enfriando (5 días sin entrar o el ánimo bajo), te llega «Laura: quizá le venga bien saber de ti». Lo tocas y se abre WhatsApp con un mensaje ya escrito para acercarte. El aviso no dice el motivo; lo ves en «Mi día».</p>
   ${S.sub ? `<p class="small" style="color:#fff">✓ Activados en este dispositivo.</p><button class="link small" style="color:#fff;align-self:flex-start" data-avoffadam="1">Desactivar en este dispositivo</button>` : pushOK() ? `<p class="small" style="color:#fff">Actívalos desde tu teléfono, con la app instalada en la pantalla de inicio.</p><button class="btn light sm" style="align-self:flex-start" data-avon="1">Activar avisos en este dispositivo</button>` : `<p class="small" style="color:#fff">Este navegador no permite avisos. Ábrelo desde la app instalada en tu teléfono.</p>`}
   <p class="small" style="color:#fff">Aunque no los actives, el recordatorio aparece arriba en «Mi día» cuando faltan 3 h 30 min.</p></div>
   <form id="fAj" class="stack"><div class="card stack"><p class="eyebrow">Mensajes · «Escribirle a Adam»</p>

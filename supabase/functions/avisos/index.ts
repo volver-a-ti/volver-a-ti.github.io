@@ -7,7 +7,8 @@ const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 // - {tipo:"prueba"}             → aviso de prueba a quien la llama (sesión iniciada)
 // - {tipo:"nuevo", ids, cuerpo} → solo el Dr. Adam: avisa a esas personas
 // - {tipo:"diario"}             → solo el reloj de la base de datos (cabecera x-clave, cada 5 min): recordatorio diario, aviso el día antes de cada cita
-//                                  y, al Dr. Adam, 3 h 30 min antes de cada sesión: «envíale el recordatorio por WhatsApp».
+//                                  y, al Dr. Adam, 3 h 30 min antes de cada sesión: «envíale el recordatorio por WhatsApp»;
+//                                  y a las 10:00 de su hora, quién se está enfriando (5 días sin entrar o el ánimo bajo).
 //                                  También trae las citas de su Google Calendar a la app de cada persona.
 // - {tipo:"calendario"}         → solo el Dr. Adam: sincronizar su Google Calendar ahora y ver el resultado
 
@@ -252,6 +253,42 @@ async function sincronizarCalendario(forzar = false) {
 }
 // ---------- calendario: fin ----------
 
+// ---------- enfriamiento: inicio
+// Quién se está enfriando: 5 días o más sin entrar, o el ánimo bajo (dos días de los últimos cinco, o ayer u hoy).
+function diaMenos(dia, n) { return new Date(Date.parse(dia + "T12:00:00Z") - n * 864e5).toISOString().slice(0, 10); }
+function planEnfriamiento(personas, bajos, ahora, diaA) {
+  const L = [];
+  for (const p of personas) {
+    const b = bajos.filter(a => a.clienta_id === p.id && a.dia >= diaMenos(diaA, 4)).map(a => a.dia).sort();
+    if (b.length >= 2 || (b.length && b[b.length - 1] >= diaMenos(diaA, 1))) { L.push({ id: p.id, nombre: p.nombre, motivo: "animo", tipo: "frio-animo", dia: diaA }); continue; }
+    if (p.ultima_visita && Date.parse(p.ultima_visita) <= ahora - 5 * 864e5) L.push({ id: p.id, nombre: p.nombre, motivo: "dias", tipo: "frio", dia: String(p.ultima_visita).slice(0, 10) });
+  }
+  return L;
+}
+// El aviso al teléfono del Dr. Adam: solo el nombre de pila, nunca el motivo (no sale en la pantalla bloqueada si marcó un día difícil)
+function textoEnfriamiento(L) {
+  const n = x => String(x.nombre || "").trim().split(" ")[0] || "Una persona";
+  if (!L.length) return null;
+  if (L.length === 1) return { cuerpo: `${n(L[0])}: quizá le venga bien saber de ti. Toca aquí para escribirle por WhatsApp.`, url: `/?acercarse=${L[0].id}` };
+  const nom = L.length === 2 ? `${n(L[0])} y ${n(L[1])}` : `${L.slice(0, 2).map(n).join(", ")} y ${L.length === 3 ? "una persona más" : (L.length - 2) + " personas más"}`;
+  return { cuerpo: `${nom}: quizá les venga bien saber de ti. Toca aquí para verlas en «Mi día».`, url: "/?acercarse=todas" };
+}
+// ---------- enfriamiento: fin
+async function avisarEnfriamiento(subsAdam, admins, dA, ahora) {
+  try { await rest("push_log", { method: "POST", body: { clienta_id: subsAdam[0].clienta_id, dia: dA, tipo: "enfrian" }, prefer: "return=minimal" }); } catch (_) { return 0; } // ya revisado hoy
+  const personas = ((await rest("perfiles?estado=eq.activa&select=id,nombre,ultima_visita,origen")) || []).filter(p => !admins.has(p.id) && p.origen !== "app");
+  const bajos = (await rest(`animo?dia=gte.${diaMenos(dA, 5)}&nivel=lte.2&select=clienta_id,dia`)) || [];
+  const yaAnimo = new Set(((await rest(`push_log?tipo=eq.frio-animo&dia=gte.${diaMenos(dA, 5)}&select=clienta_id`)) || []).map(x => x.clienta_id));
+  const nuevos = [];
+  for (const x of planEnfriamiento(personas, bajos, ahora, dA)) {
+    if (x.tipo === "frio-animo" && yaAnimo.has(x.id)) continue; // de su ánimo, como mucho un aviso cada cinco días
+    try { await rest("push_log", { method: "POST", body: { clienta_id: x.id, dia: x.dia, tipo: x.tipo }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisado
+    nuevos.push(x);
+  }
+  const t = textoEnfriamiento(nuevos); if (!t) return 0;
+  return await enviar(subsAdam, t.cuerpo, t.url, "enfrian-" + dA);
+}
+
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -304,6 +341,11 @@ Deno.serve(async req => {
           const nombre = String(p?.nombre || "").trim().split(" ")[0] || "Una persona";
           total += await enviar(subsAdam, `${nombre}: su sesión es hoy a las ${h}. Toca aquí para enviarle el recordatorio por WhatsApp.`, `/?recordar=${c.id}`, "recordar-" + c.id);
         }
+      }
+      // Al Dr. Adam, una vez al día a las 10:00 de su hora: quién se está enfriando, con un toque para escribirle por WhatsApp.
+      if (subsAdam.length) {
+        const locA = new Date(ahora - (subsAdam[0].tz_offset || 0) * 60000);
+        if (locA.getUTCHours() === 10) { try { total += await avisarEnfriamiento(subsAdam, admins, locA.toISOString().slice(0, 10), ahora); } catch (e) { console.log("enfriamiento", String(e)); } }
       }
       for (const s of todas) {
         if (admins.has(s.clienta_id)) continue; // los avisos de ellas no son para el Dr. Adam
