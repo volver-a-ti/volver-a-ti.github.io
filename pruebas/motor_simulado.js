@@ -11,7 +11,7 @@ const DEF = {
   perfiles: () => ({ nombre: "", email: null, telefono: null, estado: "pendiente", ultima_visita: null, creado: ahora(), bienvenida: null, nota_bienvenida: "" }),
   ajustes: () => ({}),
   temas: () => ({ descripcion: "", estado: "abriendo", orden: null, para_ti: "", abre: null, audio: "", audio_seg: null, escuchado: null, creado: ahora() }),
-  sesiones: () => ({ lugar: "", enlace: "", estado: "programada", comentario: "", tarea: "", nota_clienta: "", zona: "", creado: ahora() }),
+  sesiones: () => ({ recordado: null, gcal_uid: null, lugar: "", enlace: "", estado: "programada", comentario: "", tarea: "", nota_clienta: "", zona: "", creado: ahora() }),
   recursos: () => ({ texto: "", url: "", archivo: "", duracion: "", visto: false, respuesta: null, respuesta_fecha: null, favorito: false, creado: ahora() }),
   recordatorios: () => ({ fecha: null, hecho: false, creado: ahora() }),
   practicas: () => ({ descripcion: "", url: "", activa: true, desde: null, favorito: false, duracion: "", recurso_id: null, para_que: "", cuando: "", adapta_de: null, creado: ahora() }),
@@ -25,6 +25,7 @@ const DEF = {
   biblioteca: () => ({ descripcion: "", enlace: "", practicas: [], acuerdo: "", nota: "", audio: "", audio_seg: null, usos: 0, usado: null, creado: ahora() }),
   materiales: () => ({ tipo: "audio", texto: "", url: "", archivo: "", publico: false, categoria: "", orden: 0, duracion: "", creado: ahora() }),
   admins: () => ({}),
+  calendario: () => ({ ical: "", ultima: null, resultado: {} }),
   push_subs: () => ({ tz_offset: 0, hora: 9, recordatorio: true, novedades: true, citas: true, creado: ahora() }),
   seguimientos: () => ({ tipo: "seguimiento", sesion_id: null, proxima_id: null, tema: "", trabajamos: "", acuerdo: "", retomar: "", editado: null, nota: "", practica_id: null, recurso_id: null, publicado: ahora(), creado: ahora() }),
   mensajes: () => ({ texto: "", audio: "", audio_seg: null, leido: false, origen: "", creado: ahora() }),
@@ -43,6 +44,7 @@ function sembrarBase() {
   USERS = []; FILES = {}; OPCIONES = { confirmarCorreo: false, correos: [] };
   const adam = { id: "aaaaaaaa-0000-4000-8000-000000000001", email: "adam@prueba.test", password: "clave-adam-123", nombre: "Adam" };
   USERS.push(adam); DB.perfiles.push({ ...DEF.perfiles(), id: adam.id, nombre: "Adam", email: adam.email, estado: "activa" }); DB.admins.push({ user_id: adam.id });
+  DB.calendario.push({ id: 1, ical: "", ultima: null, resultado: {} });
   DB.ajustes.push({ id: 1, whatsapp: "https://wa.me/message/PRUEBA", bienvenida: "", texto_emergencia: "", bienvenida_material: null, plazo_respuesta: "", plazo_activacion: "", aviso_whatsapp: false });
   const lect = (titulo, categoria, orden, texto) => DB.materiales.push({ ...DEF.materiales(), id: uid(), tipo: "lectura", titulo, categoria, publico: true, orden, texto });
   lect("Volver a ti empieza aquí", "Para empezar", 1, "Si estás leyendo esto, ya tomaste una decisión importante: dedicarte un espacio a ti. ".repeat(12) + "\n\nDr. Adam Arévalo");
@@ -72,7 +74,7 @@ function puedeVer(t, r, u) {
   if (t === "admins") return r.user_id === u;
   if (t === "ajustes") return true;
   if (t === "notas") return r.clienta_id === u || (esAdmin(u) && r.compartida);
-  if (t === "notas_privadas" || t === "biblioteca" || t === "plantillas_practica") return esAdmin(u);
+  if (t === "notas_privadas" || t === "biblioteca" || t === "plantillas_practica" || t === "calendario") return esAdmin(u);
   if (t === "resumenes") return (r.clienta_id === u && !!r.publicado) || esAdmin(u);
   if (t === "materiales") return esAdmin(u) || r.publico || DB.recomendaciones.some(x => x.material_id === r.id && x.clienta_id === u);
   if (t === "llaves") return r.clienta_id === u;
@@ -85,7 +87,7 @@ function puedeEscribir(t, r, u, op) {
   if (t === "notas") return r.clienta_id === u;
   if (t === "mensajes") return op === "insert" ? (r.clienta_id === u && r.de === "ella" && !r.leido && !r.origen && (!r.audio || r.audio.startsWith(u + "/voz/"))) || (esAdmin(u) && r.de === "adam") : esAdmin(u);
   if (t === "respuestas_practica") return op === "insert" ? (r.clienta_id === u && !r.atendida && DB.practicas.some(p => p.id === r.practica_id && p.clienta_id === u)) || esAdmin(u) : esAdmin(u);
-  if (t === "recomendaciones" || t === "resumenes" || t === "plantillas_practica") return esAdmin(u);
+  if (t === "recomendaciones" || t === "resumenes" || t === "plantillas_practica" || t === "calendario") return esAdmin(u);
   if (t === "llaves") return false;
   if (SOLO_ADAM_ESCRIBE.includes(t) || ["notas_privadas", "biblioteca", "materiales", "motivacion", "ajustes"].includes(t)) return esAdmin(u);
   if (ELLA_ESCRIBE.includes(t)) return r.clienta_id === u || esAdmin(u);
