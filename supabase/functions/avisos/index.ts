@@ -339,7 +339,7 @@ Deno.serve(async req => {
           try { await rest("push_log", { method: "POST", body: { clienta_id: c.clienta_id, dia: c.fecha.slice(0, 10), tipo: "wa:" + c.id }, prefer: "return=minimal" }); } catch (_) { continue; } // ya avisado
           const off = subsAdam[0].tz_offset || 0, h = new Date(Date.parse(c.fecha) - off * 60000).toISOString().slice(11, 16);
           const nombre = String(p?.nombre || "").trim().split(" ")[0] || "Una persona";
-          total += await enviar(subsAdam, `${nombre}: su sesión es hoy a las ${h}. Toca aquí para enviarle el recordatorio por WhatsApp.`, `/?recordar=${c.id}`, "recordar-" + c.id);
+          total += await enviar(subsAdam, `${nombre}: su sesión es ${new Date(Date.parse(c.fecha) - off * 60000).toISOString().slice(0, 10) === new Date(ahora - off * 60000).toISOString().slice(0, 10) ? "hoy" : "mañana"} a las ${h}. Toca aquí para enviarle el recordatorio por WhatsApp.`, `/?recordar=${c.id}`, "recordar-" + c.id);
         }
       }
       // Al Dr. Adam, una vez al día a las 10:00 de su hora: quién se está enfriando, con un toque para escribirle por WhatsApp.
