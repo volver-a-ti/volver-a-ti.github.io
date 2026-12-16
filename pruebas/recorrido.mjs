@@ -445,7 +445,10 @@ try {
   t = await dlg(adam);
   ok(/¿Avisarle por WhatsApp\?/.test(t), "al tocar el aviso del teléfono se abre el recordatorio listo para enviar");
   const txtRec = await adam.inputValue("#avTxt");
-  ok(/^Hola, Ana\. Te recuerdo que hoy tenemos nuestra sesión a las \d{1,2}:\d{2}/.test(txtRec) && /zoom\.us\/j\/888/.test(txtRec), "el mensaje lleva su nombre, la hora de hoy y el enlace");
+  // En Bogotá puede ser hoy o ya mañana, según la hora a la que corra la prueba
+  const diaBog = d => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Bogota" }).format(d);
+  const palabraDia = diaBog(new Date(pronto.fecha)) === diaBog(new Date()) ? "hoy" : "mañana";
+  ok(new RegExp(`^Hola, Ana\\. Te recuerdo que ${palabraDia} tenemos nuestra sesión a las \\d{1,2}:\\d{2}`).test(txtRec) && /zoom\.us\/j\/888/.test(txtRec), "el mensaje lleva su nombre, el día (hoy o mañana), la hora y el enlace");
   ok(!/emergencia|crisis|psic|coach/i.test(txtRec), "el recordatorio no lleva etiquetas profesionales ni avisos de crisis");
   await cerrarDialogo(adam); await esperar(300);
   ok(/Recordatorio por enviar/i.test(await texto(adam)) && await adam.locator("[data-recordar]").count() === 1, "el panel muestra el recordatorio pendiente arriba");
@@ -455,7 +458,7 @@ try {
   await adam.evaluate(() => { window.__abierto = ""; window.open = u => { window.__abierto = u; return null; }; });
   await adam.click("#avGo"); await esperar(700);
   const abierto = await adam.evaluate(() => window.__abierto);
-  ok(abierto.startsWith("https://wa.me/") && decodeURIComponent(abierto).includes("Te recuerdo que hoy"), "abre WhatsApp con el mensaje ya escrito");
+  ok(abierto.startsWith("https://wa.me/") && decodeURIComponent(abierto).includes(`Te recuerdo que ${palabraDia}`), "abre WhatsApp con el mensaje ya escrito");
   E = await estado();
   ok(!!E.DB.sesiones.find(x => x.id === pronto.id).recordado, "queda marcado que ya se lo envió");
   ok(await adam.locator("[data-recordar]").count() === 0, "y desaparece del panel");
