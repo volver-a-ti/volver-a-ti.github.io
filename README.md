@@ -30,13 +30,3 @@ App web privada entre el Dr. Adam Arévalo y cada clienta.
 
 - `plataforma/`: app Next.js (PWA) que comparte cuentas y base de datos con esta app 1:1. Ver `plataforma/ARQUITECTURA.md`.
 - `migraciones/011_plataforma.sql` (estructura, solo aditiva) y `012_contenido_inicial.sql` (contenido provisional). **No ejecutar en producción sin copia de seguridad.**
-
-## AREVALO GROUP (`/grupo`): centro de mando del Dr. Adam
-
-Todas sus marcas en un solo lugar (Dr. Adam Arévalo, Método Volver a Ti, Arevalo Media, Arevalo Mind, Arevalo Experience): contenido por plataforma (calendario y tablero de la idea a publicado), piezas que «alimentan» a otras marcas, cuentas de cada marca, tareas y lanzamientos/metas. Misma cuenta y base de datos; solo entra la cuenta de administración.
-
-Del contenido al panel: `/info?m=<marca>&c=<pieza>&o=<plataforma>` es una página pública para pedir información con el estilo de cada marca. Lo que se envía llega a «Interesados» en `/grupo` (con la pieza de la que vino y un WhatsApp ya escrito). Solo se puede escribir a través de la función `pedir_informacion` (valida, evita repeticiones y limita a 60 por hora); nadie sin cuenta de administración puede leerlo.
-
-1. En Supabase → SQL Editor, ejecutar `migraciones/020_arevalo_group.sql` (solo añade tablas nuevas `grupo_*`). Para deshacer: `migraciones/020_deshacer.sql`.
-2. Publicar (fusionar en `main`). Queda en `https://app.dradamarevalo.com/grupo`.
-- Pruebas: `node pruebas/grupo.mjs` (recorrido con datos ficticios) y los pasos 9–10 de `bash pruebas/privacidad.sh`.
