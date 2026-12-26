@@ -1562,10 +1562,12 @@ async function vistaAdam() {
   const tab = (v, t, extra = "") => `<button class="tab" data-v="${v}" aria-selected="${S.vista === v}">${t}${extra}</button>`, cv = S.cvista || "plantillas";
   if (S.vista === "ajustes") cargarAvisos().then(() => { if (S.vista === "ajustes" && $("#avAdam")) aAjustes(); });
   root.innerHTML = `<div class="app wide">${cabecera("Tu panel, Dr. Adam", `<button class="ghost" id="out">Salir</button>`)}
-  <nav class="tabs">${tab("dia", "Mi día", `<span class="cuenta hidden" id="cuentaDia"></span>`)}${tab("panel", "Acompañamientos")}${tab("animo", "Cómo están")}${tab("agenda", "Agenda")}${tab("contenidos", "Mis contenidos")}${tab("ajustes", "Ajustes")}</nav>
+  <nav class="tabs">${tab("dia", "Mi día", `<span class="cuenta hidden" id="cuentaDia"></span>`)}${tab("panel", "Acompañamientos")}${tab("animo", "Cómo están")}${tab("agenda", "Agenda")}${tab("contenidos", "Mis contenidos")}<button class="tab" id="abrirPizarra">Pizarra</button>${tab("ajustes", "Ajustes")}</nav>
   ${S.vista === "contenidos" ? `<nav class="subtabs">${SUBC.map(([k, t]) => `<button class="tab sub" data-cv="${k}" aria-selected="${cv === k}">${t}</button>`).join("")}</nav>` : ""}
   <main id="am"></main>${pie()}</div>`;
   $("#out").onclick = salir;
+  // En ventana aparte: al compartir pantalla solo se ve la pizarra, nunca los datos de las clientas
+  $("#abrirPizarra").onclick = () => window.open("/pizarra/", "_blank", "noopener");
   root.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vista = b.dataset.v; vistaAdam(); });
   root.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => { S.cvista = b.dataset.cv; vistaAdam(); });
   S.vista === "dia" ? aDia() : S.vista === "animo" ? aComoEstan() : S.vista === "agenda" ? aAgenda() : S.vista === "ajustes" ? aAjustes() :
